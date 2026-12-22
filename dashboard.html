@@ -20,7 +20,7 @@
   <input class="field" id="newShopPostal" placeholder="Postal code (optional)">
   <button class="btn gold" type="submit">＋ Create shop</button>
  </form>
- <div class="notice">New shops created here are owned by the currently signed-in admin and start active. Shop-owner transfer can be handled separately.</div>
+ <div class="notice">New shops are saved under your signed-in account. Non-platform-admin shops wait for platform approval before becoming active.</div>
  <div id="shopFormMessage" class="small muted"></div>
 </section>
 <section class="grid">
@@ -67,17 +67,28 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function say(s,error=false){$('mainMessage').textContent=s;$('mainMessage').className='notice'+(error?' error':'')}
 function roleName(r){return ({platform_admin:'Platform Admin',shop_owner:'Shop Owner',shop_staff:'Shop Staff'})[r]||r}
 async function createShop(e){
- e.preventDefault();const btn=e.submitter||$('shopForm').querySelector('button');btn.disabled=true;$('shopFormMessage').textContent='Creating shop…';
+ e.preventDefault();const btn=$('shopForm').querySelector('button[type="submit"]');btn.disabled=true;$('shopFormMessage').textContent='Saving shop to Supabase…';$('shopFormMessage').className='small muted';
  try{
-  if(!currentUser)throw new Error('Please sign in again.');
-  const name=$('newShopName').value.trim(),city=$('newShopCity').value.trim();
-  const slugBase=(name+'-'+city).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70);
-  const slug=slugBase+'-'+Math.random().toString(36).slice(2,7);
-  const payload={owner_id:currentUser.id,name,slug,phone:$('newShopPhone').value.trim()||null,address_line:$('newShopAddress').value.trim(),city,state:$('newShopState').value.trim()||'Maharashtra',postal_code:$('newShopPostal').value.trim()||null,status:'active'};
-  const {data,error}=await db.from('shops').insert(payload).select('id,name,status,owner_id').single();if(error)throw error;
-  shops.push(data);$('shopSelect').innerHTML=shops.map(s=>'<option value="'+s.id+'">'+esc(s.name)+' · '+esc(s.status||'active')+'</option>').join('');$('shopSelect').value=data.id;
-  $('shopForm').reset();$('newShopState').value='Maharashtra';$('shopFormMessage').textContent='Shop created successfully.';await loadShop();
- }catch(err){$('shopFormMessage').textContent=err.message||'Shop could not be created.';}finally{btn.disabled=false;}
+  if(!currentUser)throw new Error('Login session expired. Sign in again.');
+  const name=$('newShopName').value.trim(),city=$('newShopCity').value.trim(),address=$('newShopAddress').value.trim(),state=$('newShopState').value.trim()||'Maharashtra';
+  if(name.length<2)throw new Error('Shop name must contain at least 2 characters.');
+  if(!address||!city||!state)throw new Error('Address, city and state are required.');
+  const slugBase=(name+'-'+city).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'shop';
+  const slug=slugBase+'-'+crypto.randomUUID().slice(0,8);
+  const payload={owner_id:currentUser.id,name,slug,phone:$('newShopPhone').value.trim()||null,address_line:address,city,state,postal_code:$('newShopPostal').value.trim()||null};
+  if(roles.includes('platform_admin'))payload.status='active';
+  const {data,error}=await db.from('shops').insert(payload).select('id,name,status,owner_id').single();
+  if(error)throw new Error('Supabase shop save failed ('+(error.code||'no code')+'): '+error.message+(error.details?' · '+error.details:'')+(error.hint?' · '+error.hint:''));
+  if(!data?.id)throw new Error('Supabase did not confirm the saved shop. Please retry.');
+  shops=shops.filter(s=>s.id!==data.id);shops.push(data);
+  $('shopSelect').innerHTML=shops.map(s=>'<option value="'+s.id+'">'+esc(s.name)+' · '+esc(s.status||'pending')+'</option>').join('');
+  $('shopSelect').value=data.id;
+  $('shopForm').reset();$('newShopState').value='Maharashtra';
+  $('shopFormMessage').textContent=data.status==='active'?'Shop saved and active in Supabase.':'Shop saved in Supabase. Status: Pending platform approval.';
+  $('shopFormMessage').className='small '+(data.status==='active'?'stockok':'');
+  await loadShop();
+ }catch(err){$('shopFormMessage').textContent=err.message||'Shop could not be saved.';$('shopFormMessage').className='small error';say('Shop save failed: '+(err.message||'Unknown error'),true);}
+ finally{btn.disabled=false;}
 }
 async function createProduct(e){
  e.preventDefault();const btn=$('saveProductBtn');btn.disabled=true;$('productFormMessage').textContent='Saving product…';
