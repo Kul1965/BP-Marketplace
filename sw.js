@@ -1,5 +1,37 @@
-const CACHE='bp-marketplace-shell-clean-1';
-const CORE=['./','./index.html','./manifest.json'];
-self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);for(const u of CORE){try{const r=await fetch(u,{cache:'reload'});if(r.ok)await c.put(u,r)}catch{}}await self.skipWaiting()})()));
-self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('bp-marketplace-shell-')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith((async()=>{try{const r=await fetch(e.request);if(r.ok){const c=await caches.open(CACHE);c.put(e.request,r.clone())}return r}catch{return await caches.match(e.request)||await caches.match('./index.html')||Response.error()}})());});
+const CACHE='bp-marketplace-cloud-shell-2';
+const CORE=[
+  './',
+  './index.html',
+  './manifest.json',
+  './manifest.json?v=4',
+  './qrcode.min.js',
+  './icons/bp2-icon-v4.svg',
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0',
+  'https://cdn.tailwindcss.com',
+  'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js',
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap'
+];
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  const cache=await caches.open(CACHE);
+  await Promise.all(CORE.map(async url=>{try{const response=await fetch(url,{cache:'reload'});if(response.ok)await cache.put(url,response.clone());}catch(error){console.warn('Precache skipped:',url,error);}}));
+  await self.skipWaiting();
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+  for(const key of await caches.keys())if(key.startsWith('bp-marketplace-')&&key!==CACHE)await caches.delete(key);
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch',event=>{
+  if(event.request.method!=='GET')return;
+  event.respondWith((async()=>{
+    try{
+      const response=await fetch(event.request);
+      if(response.ok){const cache=await caches.open(CACHE);event.waitUntil(cache.put(event.request,response.clone()));}
+      return response;
+    }catch(error){
+      const cached=await caches.match(event.request);
+      if(cached)return cached;
+      if(event.request.mode==='navigate')return await caches.match('./index.html')||Response.error();
+      return Response.error();
+    }
+  })());
+});
