@@ -112,7 +112,7 @@
 
       <div class="flex items-center gap-1.5 overflow-x-auto pill-scroll">
         <div id="biz-pills" class="flex items-center gap-1.5 shrink-0"></div>
-        <button onclick="openModal('modal-biz')" class="shrink-0 px-2.5 py-1 rounded-xl bg-[#08291c] border border-dashed border-[#f4c430] text-[#f4c430] text-[10.5px] font-extrabold">+ Biz</button>
+        <button onclick="openModal('modal-biz')" class="shrink-0 px-2.5 py-1 rounded-xl bg-[#08291c] border border-dashed border-[#f4c430] text-[#f4c430] text-[10.5px] font-extrabold">+ Biz</button><button id="btn-managed-users" onclick="openManagedUserModal()" class="hidden shrink-0 px-2.5 py-1 rounded-xl bg-[#08291c] border border-dashed border-[#34d399] text-[#34d399] text-[10.5px] font-extrabold">+ User</button>
       </div>
     </div>
   </header>
@@ -679,6 +679,30 @@
       if(m==='wireless') renderWireless(); if(m==='qrmaker') renderSticker(); if(m==='porters') renderPorters(); if(m==='reports') renderReports(); if(m==='accounts') renderAccounts(); if(m==='esewa') renderEsewa(); if(m==='settings') renderShopSettings();
     }
     async function switchBiz(id){ state.activeBiz=id; cat='ALL'; ordFilter='ALL'; chatCid=null; save(); render(); await subscribeBusiness(id); toast('Switched to '+biz().name); }
+    function openManagedUserModal(){
+      if(!isPlatformAdmin)return toast('Platform admin only');
+      const select=document.getElementById('managed-businesses');
+      if(select)Array.from(select.options).forEach((option,index)=>option.selected=index===0);
+      document.getElementById('managed-user-message').textContent='';
+      openModal('modal-managed-user');
+    }
+    async function createManagedUser(){
+      if(!isPlatformAdmin)return toast('Platform admin only');
+      const full_name=document.getElementById('managed-full-name').value.trim();
+      const username=document.getElementById('managed-username').value.trim();
+      const phone=document.getElementById('managed-phone').value.trim();
+      const password=document.getElementById('managed-password').value;
+      const role=document.getElementById('managed-role').value;
+      const business_ids=Array.from(document.getElementById('managed-businesses').selectedOptions).map(x=>x.value);
+      const message=document.getElementById('managed-user-message');message.textContent='Creating account…';
+      try{
+        const {data,error}=await sb.functions.invoke('admin-create-account',{body:{full_name,username,phone,password,role,business_ids}});
+        if(error)throw error;if(data?.error)throw new Error(data.error);
+        message.textContent='Account created: '+data.username+' · '+data.business_count+' business(es)';
+        document.getElementById('managed-password').value='';toast('Login account created');
+      }catch(e){message.textContent=e.message||'Account creation failed';}
+    }
+
     async function addBiz(){
       if(!isPlatformAdmin)return toast('Only platform admin can create businesses');
       const name=document.getElementById('nb-name').value.trim().toUpperCase();if(!name)return toast('Enter name');
@@ -707,7 +731,7 @@
       document.getElementById('kpi-orders').textContent=b.orders.length;
       document.getElementById('kpi-pending').textContent=b.orders.filter(o=>o.status==='NEW').length;
       document.getElementById('kpi-stockval').textContent=fmt(b.products.reduce((s,p)=>s+(p.sell||0)*(p.stock||0),0));
-      document.getElementById('kpi-biz-meta').textContent=state.businesses.length+' Businesses';
+      document.getElementById('kpi-biz-meta').textContent=state.businesses.length+' Businesses';const managedUserBtn=document.getElementById('btn-managed-users');if(managedUserBtn)managedUserBtn.classList.toggle('hidden',!isPlatformAdmin);const managedBizSelect=document.getElementById('managed-businesses');if(managedBizSelect)managedBizSelect.innerHTML=state.businesses.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
       document.getElementById('home-biz-list').innerHTML=state.businesses.map(x=>`<button onclick="switchBiz('${x.id}')" class="w-full text-left p-2.5 rounded-xl border ${x.id===state.activeBiz?'bg-[#104731] border-[#f4c430]':'bg-[#072619] border-[#185e43]'}"><div class="flex justify-between"><b class="text-xs text-[#f4c430] truncate">${esc(x.name)}</b><span class="text-[10px] text-[#34d399] shrink-0">${x.products.length} items</span></div><div class="text-[10.5px] text-emerald-200 truncate">${esc(x.tagline)}</div></button>`).join('');
       renderBilling(); renderCart(); renderOrders(); renderChat(); renderStock(); renderMembers(); renderCustomerListNav(); renderCustomerPortal(); if(tab==='more'&&moreTab==='settings')renderShopSettings();
     }
@@ -1191,3 +1215,17 @@
     if (joinRoom) openRemoteScannerModal(joinRoom);
     }).catch(err=>{console.error(err);showAuthGate('App startup failed. Refresh and try again.');});
   </script>
+  <div id="modal-managed-user" class="fixed inset-0 z-[90] hidden bg-black/80 p-3 overflow-y-auto">
+    <div class="max-w-md mx-auto mt-8 card-3d p-4 space-y-2">
+      <div class="flex items-center justify-between"><h2 class="font-black text-[#f4c430]">Create Staff / Business Login</h2><button class="btn-dark px-3 py-1" onclick="closeModal('modal-managed-user')">✕</button></div>
+      <label class="block text-xs text-emerald-200">Full name</label><input id="managed-full-name" class="inp" maxlength="100" placeholder="Full name">
+      <label class="block text-xs text-emerald-200">Username</label><input id="managed-username" class="inp" maxlength="40" placeholder="Unique username">
+      <label class="block text-xs text-emerald-200">Mobile number</label><input id="managed-phone" class="inp" maxlength="20" placeholder="Mobile number">
+      <label class="block text-xs text-emerald-200">Password (minimum 8 characters)</label><input id="managed-password" class="inp" type="password" minlength="8" placeholder="Set password">
+      <label class="block text-xs text-emerald-200">Business access (select one or more)</label><select id="managed-businesses" class="inp" multiple size="4"></select>
+      <label class="block text-xs text-emerald-200">Role</label><select id="managed-role" class="inp"><option value="staff">Staff</option><option value="manager">Manager</option><option value="admin">Business Admin</option><option value="owner">Owner</option><option value="delivery">Delivery</option></select>
+      <button class="btn-gold w-full py-3" onclick="createManagedUser()">Create account</button>
+      <p id="managed-user-message" class="text-xs text-emerald-200"></p>
+    </div>
+  </div>
+</body></html>
