@@ -619,7 +619,7 @@
           setCloudStatus('Offline data imported · syncing');
         }
         const byId=new Map((stateRows||[]).map(x=>[x.business_id,x]));
-        const pendingIds=cached?.userId===cloudUser.id?(cached.pendingIds||[]):[],pendingRevisionMap=cached?.userId===cloudUser.id?(cached.pendingRevisions||{}):{},cachedBusinesses=new Map((cached?.state?.businesses||[]).map(x=>[x.id,x])),restorePending=[];
+        const pendingIds=cached?.userId===cloudUser.id?[...new Set([...(cached.pendingIds||[]),...(cached.conflicts||[])])]:[],pendingRevisionMap=cached?.userId===cloudUser.id?(cached.pendingRevisions||{}):{},cachedBusinesses=new Map((cached?.state?.businesses||[]).map(x=>[x.id,x])),restorePending=[];
         const businesses=rows.map(row=>{const rec=byId.get(row.id),remoteRevision=Number(rec?.revision||0);cloudRevisions.set(row.id,remoteRevision);const saved=rec?.state?.business;let result=saved?{...saved,id:row.id,name:row.name,tagline:row.tagline||saved.tagline||'',currency:row.currency||saved.currency||'Rs'}:emptyBusiness(row);if(pendingIds.includes(row.id)&&cachedBusinesses.has(row.id)){result={...cachedBusinesses.get(row.id),id:row.id};if(remoteRevision===Number(pendingRevisionMap[row.id]??remoteRevision)){restorePending.push(row.id);cloudPendingRevisions.set(row.id,remoteRevision);}else{cloudConflicts.add(row.id);}}return result;});
         const active=businesses.some(x=>x.id===state.activeBiz)?state.activeBiz:businesses[0].id,prefs=state||{};
         if(legacyLocalState?.businesses?.length&&!(stateRows||[]).length&&isPlatformAdmin){state.businesses=legacyLocalState.businesses.map((x,i)=>({...x,id:rows[i].id}));}
