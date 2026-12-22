@@ -643,9 +643,7 @@
     const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('sr_scan') : null;
     if (bc) bc.onmessage = e => { if (e.data?.sku) handleScan(e.data.sku, true); };
 
-    const biz = () => state.businesses.find(x => x.id === state.activeBiz) || state.businesses[0];
-    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); writeLocalState(); } catch(e){ toast('Storage full - use smaller image'); } };
-    const toast = m => { const e=document.getElementById('toast'); e.textContent=m; e.classList.remove('hidden'); clearTimeout(window._t); window._t=setTimeout(()=>e.classList.add('hidden'),2200); };
+        const toast = m => { const e=document.getElementById('toast'); e.textContent=m; e.classList.remove('hidden'); clearTimeout(window._t); window._t=setTimeout(()=>e.classList.add('hidden'),2200); };
     const openModal = id => document.getElementById(id).classList.remove('hidden');
     const closeModal = id => document.getElementById(id).classList.add('hidden');
     const esc = s => String(s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
