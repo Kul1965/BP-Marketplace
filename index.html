@@ -545,7 +545,7 @@
     let localDb=null;
     const sb = window.supabase.createClient('https://tnutibwpozkhsbogqtlo.supabase.co','sb_publishable_ik0XqPkIr9KIFud1Mvjysg_ZP-XXG3Z',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
     let cloudUser=null, cloudReady=false, isPlatformAdmin=false, activeCloudChannel=null;
-    const cloudRevisions=new Map(), cloudPendingRevisions=new Map(), cloudDirty=new Set(), cloudConflicts=new Set(), cloudTimers=new Map(), cloudSaving=new Set();
+    const cloudRevisions=new Map(), cloudPendingRevisions=new Map(), cloudDirty=new Set(), cloudConflicts=new Set(), cloudTimers=new Map(), cloudSaving=new Set(), businessRoles=new Map();
     let cloudStatus='Sign in required';
     function openLocalDb(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(new Error('IndexedDB unavailable'));const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(DB_STORE))req.result.createObjectStore(DB_STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
     function readLocalState(db){return new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readonly');const req=tx.objectStore(DB_STORE).get('main');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});}
