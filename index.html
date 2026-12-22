@@ -62,9 +62,22 @@
     body.delivery-public > main { padding-top:16px !important; padding-bottom:88px !important; max-width:640px; } body.delivery-public #delivery-navbar { display:block !important; } body.delivery-public .delivery-nav-btn { border-radius:12px; padding:7px 2px; } body.delivery-public .delivery-nav-btn.active { background:#174a34; color:#f4c430; } body.delivery-public .delivery-job-card { background:#04160f; border:1px solid #185e43; border-radius:14px; padding:11px; }
     body.delivery-public > main > .view:not(#view-delivery) { display:none !important; }
     body.delivery-public #view-delivery { display:block !important; }
-  </style>
+      #auth-gate{display:none;position:fixed;inset:0;z-index:100000;background:radial-gradient(circle at top,#0d3f2c 0%,#051d14 70%);padding:18px;place-items:center}#auth-gate.show{display:grid}#auth-gate .auth-card{width:min(420px,100%);background:#0d2d20;border:1px solid #2a6548;border-radius:20px;padding:22px;box-shadow:0 20px 70px #0009}#auth-gate label{display:block;color:#b7e4c7;font-size:12px;margin:12px 0 5px}#auth-gate input{width:100%;background:#04160f;border:1px solid #286044;color:white;border-radius:10px;padding:12px;font:inherit}#auth-gate button{width:100%;margin-top:15px;padding:12px}body.auth-locked>header,body.auth-locked>main,body.auth-locked>.bottom-nav,body.auth-locked>#toast{visibility:hidden}</style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body>
+<body class="auth-locked">
+  <section id="auth-gate">
+    <div class="auth-card">
+      <div class="text-center mb-4"><div class="text-3xl font-black text-[#f4c430]">BP</div><h1 class="text-xl font-black text-white mt-1">BP Marketplace</h1><p class="text-xs text-emerald-200 mt-1">Secure admin-managed sign in</p></div>
+      <form id="bp-login-form">
+        <label for="bp-login-identifier">Username / Mobile / Email</label><input id="bp-login-identifier" autocomplete="username" required placeholder="Enter username or mobile">
+        <label for="bp-login-password">Password</label><input id="bp-login-password" type="password" autocomplete="current-password" required placeholder="Password">
+        <button id="bp-login-submit" type="submit" class="btn-gold">Sign in</button>
+      </form>
+      <p id="auth-message" class="text-xs text-emerald-200 mt-3 text-center" role="status">Only accounts created by platform admin can sign in.</p>
+    </div>
+  </section>
+
   <header class="sticky top-0 z-30 border-b border-[#185e43]" style="background:rgba(5,29,20,0.96);backdrop-filter:blur(10px);">
     <div class="max-w-4xl mx-auto px-3 pt-2 pb-1.5 space-y-1.5">
       <div class="flex items-start justify-between gap-2">
@@ -81,7 +94,7 @@
             <div id="hdr-app-name" class="text-[9px] font-extrabold tracking-wide text-emerald-300 truncate">SMART POS</div>
             <h1 id="hdr-biz-name" class="text-[15px] font-black text-[#f4c430] truncate leading-tight">SMART RETAIL MART</h1>
             <p id="hdr-biz-tagline" class="text-[10.5px] text-emerald-200 truncate italic">Har Saman Mein Bharosa, Har Bill Mein Bachat</p>
-            <div class="text-[9.5px] font-bold text-[#34d399] truncate">ADMIN: <span id="hdr-admin-name">KUL PRASAD ACHARYA</span> | Local Device</div>
+            <div class="text-[9.5px] font-bold text-[#34d399] truncate">ADMIN: <span id="hdr-admin-name">ADMIN</span> | Cloud account</div>
           </div>
         </div>
         <div class="shrink-0 flex items-center bg-[#08291c] border border-[#185e43] rounded-xl p-0.5 text-[10px] font-extrabold">
@@ -91,10 +104,10 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-3 gap-1.5 text-[10px] font-bold">
+      <div class="grid grid-cols-4 gap-1.5 text-[10px] font-bold">
         <div class="bg-[#08291c] border border-[#185e43] rounded-full py-1 px-2 text-center truncate" id="live-clock">--:--:--</div>
         <div class="bg-[#08291c] border border-[#185e43] rounded-full py-1 px-2 text-center truncate" id="live-date">--/--/----</div>
-        <button onclick="toast('Offline mode · data stays on this device')" class="bg-[#08291c] border border-[#185e43] rounded-full py-1 px-2 text-center text-[#34d399] truncate" id="cloud-pill">Local Mode</button>
+        <button onclick="toast(cloudStatus)" class="bg-[#08291c] border border-[#185e43] rounded-full py-1 px-2 text-center text-[#34d399] truncate" id="cloud-pill">Connecting…</button><button onclick="signOutApp()" class="bg-[#08291c] border border-[#8b5148] rounded-full py-1 px-2 text-center text-[#ffb4a8] truncate">Logout</button>
       </div>
 
       <div class="flex items-center gap-1.5 overflow-x-auto pill-scroll">
@@ -523,34 +536,103 @@
       hi: { navHome:'होम', navBilling:'बिलिंग', navCart:'कार्ट', navOrders:'ऑर्डर', navChat:'चैट', navMore:'अन्य', todaySales:'आज की बिक्री', totalOrders:'कुल ऑर्डर', pending:'पोर्टर बाकी', stockValue:'स्टॉक मूल्य', quickActions:'त्वरित कार्य', newBill:'+ नया बिल', scanQr:'स्कैन बिल', scanAddStock:'स्कैन + स्टॉक', addCust:'+ ग्राहक', allBiz:'आपके सभी व्यवसाय', billingTitle:'QR और बारकोड बिलिंग', cartTitle:'कार्ट और चेकआउट', completeBill:'बिल पूरा करें', ordersTitle:'ऑर्डर और पोर्टर' },
       ne: { navHome:'गृह', navBilling:'बिलिङ', navCart:'कार्ट', navOrders:'अर्डर', navChat:'च्याट', navMore:'थप', todaySales:'आजको बिक्री', totalOrders:'जम्मा अर्डर', pending:'पोर्टर बाँकी', stockValue:'स्टक मूल्य', quickActions:'छिटो काम', newBill:'+ नयाँ बिल', scanQr:'स्क्यान बिल', scanAddStock:'स्कैन + स्टक', addCust:'+ ग्राहक', allBiz:'सबै व्यापार', billingTitle:'QR बिलिङ', cartTitle:'कार्ट', completeBill:'बिल पूरा गर्नुहोस्', ordersTitle:'अर्डर र पोर्टर' }
     };
-    const seed = {
-      lang:'en', activeBiz:'b1', adminName:'Kul Prasad Acharya', avatar:'', room:'SRM-1693', alert:true,
-      businesses: [
-        { id:'b1', name:'SMART RETAIL MART', tagline:'Har Saman Mein Bharosa, Har Bill Mein Bachat', currency:'Rs', esewaMerchant:'Smart Retail Mart', esewaId:'9841000000', esewaQr:'', porters:['Raju Acharya','Bikash Thapa'], customStatuses:[],
-          products:[
-            {id:'p1',name:'Q.V Moisturizer Cream',sku:'SRM-3143',cat:'Beauty',buy:350,sell:396,stock:6,sold:5,img:''},
-            {id:'p2',name:'Arahar dall',sku:'SRM-9088',cat:'Grain',buy:160,sell:170,stock:9,sold:4,img:''}
-          ],
-          customers:[{id:'c1',name:'Baby Acharya',phone:'9841112233',address:'Derabassi',pts:40,udhar:0,orders:1,spent:792},{id:'c2',name:'Babita Acharya',phone:'7696326591',address:'Golden Palm',pts:50,udhar:290,orders:1,spent:290}],
-          orders:[{id:'ORD-1001',customerId:'c1',customerName:'Baby Acharya',items:[{name:'Q.V Moisturizer Cream',qty:2,price:396,buy:350}],total:792,payment:'Nepali eSewa QR',status:'NEW',porter:'',time:'10:15 AM'}],
-          chats:{c1:[{from:'customer',text:'Order deliver garnu hai.',time:'10:16 AM'}],c2:[]}, cart:[]
-        },
-        { id:'b2', name:'ACHARYA FOOD CART', tagline:'Fresh Momo, Chowmein & Sekuwa Express', currency:'Rs', esewaMerchant:'Acharya Food Cart', esewaId:'9841000001', esewaQr:'', porters:['Raju Acharya','Hari Bahadur'], customStatuses:['Kitchen Ready'],
-          products:[{id:'f1',name:'Veg Momo',sku:'AFC-101',cat:'Momo',buy:60,sell:120,stock:25,sold:14,img:''}],
-          customers:[{id:'fc1',name:'KP Acharya',phone:'+919797122503',address:'Haibtpur Road',pts:20,udhar:0,orders:1,spent:240}],
-          orders:[{id:'ORD-2001',customerId:'fc1',customerName:'KP Acharya',items:[{name:'Veg Momo',qty:2,price:120,buy:60}],total:240,payment:'Cash',status:'ASSIGNED',porter:'Raju Acharya',time:'10:30 AM'}],
-          chats:{fc1:[]}, cart:[]
-        }
-      ]
-    };
-    let state = JSON.parse(localStorage.getItem(KEY) || 'null') || seed;
+    const seed = {lang:'en',activeBiz:'',adminName:'',avatar:'',room:'',alert:true,businesses:[]};
+    const savedLocalRaw=localStorage.getItem(KEY);
+    let state = savedLocalRaw ? JSON.parse(savedLocalRaw) : seed;
+    const legacyLocalState = savedLocalRaw && Array.isArray(state.businesses) ? JSON.parse(JSON.stringify(state)) : null;
     const DB_NAME='smartretail_local_db', DB_STORE='app_state', DB_VERSION=1;
     let localDb=null;
+    const sb = window.supabase.createClient('https://tnutibwpozkhsbogqtlo.supabase.co','sb_publishable_ik0XqPkIr9KIFud1Mvjysg_ZP-XXG3Z',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    let cloudUser=null, cloudReady=false, isPlatformAdmin=false, activeCloudChannel=null;
+    const cloudRevisions=new Map(), cloudDirty=new Set(), cloudTimers=new Map(), cloudSaving=new Set();
+    let cloudStatus='Sign in required';
     function openLocalDb(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(new Error('IndexedDB unavailable'));const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(DB_STORE))req.result.createObjectStore(DB_STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
     function readLocalState(db){return new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readonly');const req=tx.objectStore(DB_STORE).get('main');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});}
-    function writeLocalState(){if(!localDb)return;try{const tx=localDb.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put(state,'main');tx.onerror=()=>console.warn('IndexedDB save failed',tx.error);}catch(e){console.warn('IndexedDB save failed',e);}}
-    async function initialiseLocalDatabase(){try{localDb=await openLocalDb();const stored=await readLocalState(localDb);if(stored&&Array.isArray(stored.businesses)){state=stored;try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}render();}else writeLocalState();toast('Local database ready');}catch(e){console.warn('IndexedDB unavailable; using localStorage fallback',e);toast('Local storage mode');}}
-    initialiseLocalDatabase();
+    function writeLocalState(){if(!localDb)return;try{const tx=localDb.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put({userId:cloudUser?.id||null,state,updatedAt:new Date().toISOString()},'main');tx.onerror=()=>console.warn('Local cache save failed',tx.error);}catch(e){console.warn('Local cache save failed',e);}}
+    function emptyBusiness(row){return {id:row.id,name:row.name||'My Business',tagline:row.tagline||'',currency:row.currency||'Rs',esewaMerchant:row.name||'',esewaId:'',esewaQr:'',address:'',phone:'',porters:[],deliveryStaff:[],customStatuses:[],products:[],customers:[],orders:[],chats:{},cart:[],accounts:[],offers:[],promotions:[],purchases:[],purchaseRegister:[],stockPurchases:[]};}
+    function cloudSnapshot(b){return {business:JSON.parse(JSON.stringify(b)),preferences:{lang:state.lang||'en',adminName:state.adminName||'',avatar:state.avatar||'',room:state.room||'',alert:state.alert!==false}};}
+    function updateCloudPill(){const el=document.getElementById('cloud-pill');if(el){el.textContent=cloudStatus;el.title=cloudStatus;}}
+    function setCloudStatus(s){cloudStatus=s;updateCloudPill();}
+    const biz = () => state.businesses.find(x => x.id === state.activeBiz) || state.businesses[0];
+    function save(){try{localStorage.setItem(KEY,JSON.stringify(state));writeLocalState();}catch(e){toast('Storage full - export backup');}if(cloudReady&&biz()?.id)queueCloudSave(biz().id);}
+    function queueCloudSave(id){cloudDirty.add(id);if(cloudTimers.has(id))clearTimeout(cloudTimers.get(id));setCloudStatus(navigator.onLine?'Syncing…':'Offline · saved on device');cloudTimers.set(id,setTimeout(()=>flushCloudSave(id),700));}
+    async function flushCloudSave(id){
+      if(!cloudReady||!navigator.onLine||cloudSaving.has(id)||!cloudDirty.has(id))return;
+      const b=state.businesses.find(x=>x.id===id);if(!b)return;cloudDirty.delete(id);cloudSaving.add(id);
+      try{
+        const {data,error}=await sb.rpc('save_business_state',{p_business_id:id,p_state:cloudSnapshot(b),p_expected_revision:cloudRevisions.get(id)||0});if(error)throw error;
+        cloudRevisions.set(id,Number(data));
+        if(isPlatformAdmin){const {error:metaError}=await sb.from('businesses').update({name:b.name,tagline:b.tagline||'',currency:b.currency||'Rs',updated_at:new Date().toISOString()}).eq('id',id);if(metaError)console.warn('Business metadata sync:',metaError.message);}
+        setCloudStatus('Online · saved');
+      }catch(e){const msg=String(e?.message||e);if(msg.includes('STATE_CONFLICT')||msg.includes('40001'))setCloudStatus('Sync conflict · refresh needed');else{cloudDirty.add(id);setCloudStatus('Offline · pending sync');console.warn('Cloud save pending:',msg);}}
+      finally{cloudSaving.delete(id);if(cloudDirty.has(id)&&cloudReady&&navigator.onLine){if(cloudTimers.has(id))clearTimeout(cloudTimers.get(id));cloudTimers.set(id,setTimeout(()=>flushCloudSave(id),300));}}
+    }
+    async function subscribeBusiness(id){
+      if(activeCloudChannel){await sb.removeChannel(activeCloudChannel);activeCloudChannel=null;}if(!cloudReady||!id)return;
+      activeCloudChannel=sb.channel('bp-business-'+id).on('postgres_changes',{event:'*',schema:'public',table:'business_state',filter:'business_id=eq.'+id},async payload=>{
+        if(payload.new?.updated_by===cloudUser?.id)return;if(cloudDirty.has(id)||cloudSaving.has(id)){setCloudStatus('Another device changed data · conflict');return;}
+        const {data,error}=await sb.from('business_state').select('state,revision').eq('business_id',id).maybeSingle();if(error||!data)return;
+        cloudRevisions.set(id,Number(data.revision));if(data.state?.business){const i=state.businesses.findIndex(x=>x.id===id);if(i>=0)state.businesses[i]={...data.state.business,id};}
+        if(state.activeBiz===id){localStorage.setItem(KEY,JSON.stringify(state));writeLocalState();render();setCloudStatus('Online · live sync');}
+      }).subscribe();
+    }
+    function showAuthGate(messageText){const gate=document.getElementById('auth-gate');if(gate){gate.classList.add('show');if(messageText)document.getElementById('auth-message').textContent=messageText;}setCloudStatus('Sign in required');}
+    async function cloudBootstrap(){
+      try{localDb=await openLocalDb();}catch(e){console.warn('IndexedDB unavailable; localStorage cache only',e);}
+      const params=new URLSearchParams(location.search),publicShare=params.has('bill')||params.has('delivery')||params.has('customer');
+      const {data:sessionData}=await sb.auth.getSession(),session=sessionData?.session;
+      if(!session&&publicShare){state={...seed,activeBiz:'public',businesses:[emptyBusiness({id:'public',name:'Public View'})]};cloudReady=false;return true;}
+      if(!session){showAuthGate();return false;}cloudUser=session.user;
+      let cached=null;try{cached=localDb?await readLocalState(localDb):null;}catch(e){}
+      if(cached?.userId===cloudUser.id&&cached.state)state=cached.state;
+      try{
+        const {data:userData,error:userError}=await sb.auth.getUser();if(userError)throw userError;cloudUser=userData.user;
+        const [adminRes,profileRes,businessRes]=await Promise.all([
+          sb.from('platform_admins').select('user_id').eq('user_id',cloudUser.id).maybeSingle(),
+          sb.from('profiles').select('full_name,avatar_url').eq('id',cloudUser.id).maybeSingle(),
+          sb.from('businesses').select('id,name,tagline,currency,created_at').order('created_at',{ascending:true})
+        ]);
+        if(adminRes.error)throw adminRes.error;if(profileRes.error)throw profileRes.error;if(businessRes.error)throw businessRes.error;
+        isPlatformAdmin=!!adminRes.data;let rows=businessRes.data||[];
+        if(isPlatformAdmin&&!rows.length){
+          const {data:newRow,error:createError}=await sb.from('businesses').insert({name:'My Business',tagline:'',currency:'Rs',created_by:cloudUser.id}).select('id,name,tagline,currency,created_at').single();if(createError)throw createError;
+          const {error:memberError}=await sb.from('business_memberships').insert({business_id:newRow.id,user_id:cloudUser.id,role:'owner'});if(memberError)throw memberError;rows=[newRow];
+        }
+        if(!rows.length)throw new Error('No business assigned. Ask platform admin.');
+        let ids=rows.map(x=>x.id),{data:stateRows,error:stateError}=await sb.from('business_state').select('business_id,state,revision').in('business_id',ids);if(stateError)throw stateError;
+        // One-time migration: move this browser's previously saved offline businesses into the new cloud workspace.
+        if(isPlatformAdmin&&legacyLocalState?.businesses?.length&&!(stateRows||[]).length){
+          const oldBusinesses=legacyLocalState.businesses;
+          for(let i=0;i<oldBusinesses.length;i++){
+            const old=oldBusinesses[i];let row=rows[i];
+            if(!row){
+              const {data:newRow,error:createError}=await sb.from('businesses').insert({name:String(old.name||'Business').slice(0,120),tagline:old.tagline||'',currency:old.currency||'Rs',created_by:cloudUser.id}).select('id,name,tagline,currency,created_at').single();if(createError)throw createError;
+              const {error:memberError}=await sb.from('business_memberships').insert({business_id:newRow.id,user_id:cloudUser.id,role:'owner'});if(memberError)throw memberError;row=newRow;rows.push(newRow);
+            }else{
+              const {error:metaError}=await sb.from('businesses').update({name:String(old.name||row.name).slice(0,120),tagline:old.tagline||'',currency:old.currency||'Rs'}).eq('id',row.id);if(metaError)throw metaError;
+            }
+            old.id=row.id;old.name=row.name;old.tagline=row.tagline||old.tagline||'';old.currency=row.currency||old.currency||'Rs';
+          }
+          ids=rows.map(x=>x.id);
+          const {data:afterMigration,error:afterError}=await sb.from('business_state').select('business_id,state,revision').in('business_id',ids);if(afterError)throw afterError;stateRows=afterMigration||[];
+          setCloudStatus('Offline data imported · syncing');
+        }
+        const byId=new Map((stateRows||[]).map(x=>[x.business_id,x]));
+        const businesses=rows.map(row=>{const rec=byId.get(row.id);cloudRevisions.set(row.id,Number(rec?.revision||0));const saved=rec?.state?.business;return saved?{...saved,id:row.id,name:row.name,tagline:row.tagline||saved.tagline||'',currency:row.currency||saved.currency||'Rs'}:emptyBusiness(row);});
+        const active=businesses.some(x=>x.id===state.activeBiz)?state.activeBiz:businesses[0].id,prefs=state||{};
+        if(legacyLocalState?.businesses?.length&&!(stateRows||[]).length&&isPlatformAdmin){state.businesses=legacyLocalState.businesses.map((x,i)=>({...x,id:rows[i].id}));}
+        state={lang:prefs.lang||'en',activeBiz:active,adminName:profileRes.data?.full_name||cloudUser.email||'Admin',avatar:profileRes.data?.avatar_url||prefs.avatar||'',room:prefs.room||'',alert:prefs.alert!==false,businesses:legacyLocalState?.businesses?.length&&isPlatformAdmin&&!(stateRows||[]).length?state.businesses:businesses};
+        cloudReady=true;setCloudStatus('Online · connected');localStorage.setItem(KEY,JSON.stringify(state));writeLocalState();
+        for(const b of state.businesses)if(!byId.has(b.id))queueCloudSave(b.id);
+        await subscribeBusiness(state.activeBiz);return true;
+      }catch(e){
+        const msg=String(e?.message||e);if(cached?.userId===cloudUser.id&&cached.state&&!navigator.onLine){state=cached.state;cloudReady=false;setCloudStatus('Offline · local copy');return true;}
+        console.error('BP cloud bootstrap failed:',msg);alert('Supabase connection failed: '+msg+'\\nPlease check internet and sign in again.');await sb.auth.signOut();location.replace('./');return false;
+      }
+    }
+    window.addEventListener('online',()=>{if(cloudUser&&!cloudReady){location.reload();return;}if(cloudReady){for(const id of cloudDirty)flushCloudSave(id);setCloudStatus('Online · syncing');}});
+    window.addEventListener('offline',()=>setCloudStatus('Offline · local copy'));
+
     let tab='home', moreTab='stock', cat='ALL', ordFilter='ALL', chatCid=null, payMode='Cash', lowOnly=false, tempProdImg='';
     let lastScan=0, lastRemoteScan=0, lastAcceptedSku='', lastAcceptedAt=0, camMode=null, stream=null, timer=null, remStream=null, remTimer=null, tempCartCustomerImg='';
     let latestSharedOrder=null, customerPortalCid='', customerPortalShared=null;
@@ -596,12 +678,17 @@
       document.querySelectorAll('.m-tab').forEach(b=>b.className = b.dataset.m===m ? 'm-tab btn-gold px-3 py-1.5 text-[11px] whitespace-nowrap' : 'm-tab btn-dark px-3 py-1.5 text-[11px] whitespace-nowrap');
       if(m==='wireless') renderWireless(); if(m==='qrmaker') renderSticker(); if(m==='porters') renderPorters(); if(m==='reports') renderReports(); if(m==='accounts') renderAccounts(); if(m==='esewa') renderEsewa(); if(m==='settings') renderShopSettings();
     }
-    function switchBiz(id){ state.activeBiz=id; cat='ALL'; ordFilter='ALL'; chatCid=null; save(); render(); toast('Switched to '+biz().name); }
-    function addBiz(){
-      const name=document.getElementById('nb-name').value.trim().toUpperCase(); if(!name) return toast('Enter name');
-      const id='b_'+Date.now();
-      state.businesses.push({id,name,tagline:document.getElementById('nb-tag').value.trim()||'Multi-Business',currency:'Rs',esewaMerchant:name,esewaId:'',esewaQr:'',porters:['Raju Acharya'],customStatuses:[],products:[],customers:[],orders:[],chats:{},cart:[]});
-      state.activeBiz=id; closeModal('modal-biz'); save(); render();
+    async function switchBiz(id){ state.activeBiz=id; cat='ALL'; ordFilter='ALL'; chatCid=null; save(); render(); await subscribeBusiness(id); toast('Switched to '+biz().name); }
+    async function addBiz(){
+      if(!isPlatformAdmin)return toast('Only platform admin can create businesses');
+      const name=document.getElementById('nb-name').value.trim().toUpperCase();if(!name)return toast('Enter name');
+      const tagline=document.getElementById('nb-tag').value.trim()||'';
+      const {data:row,error}=await sb.from('businesses').insert({name,tagline,currency:'Rs',created_by:cloudUser.id}).select('id,name,tagline,currency').single();
+      if(error)return toast('Business create failed: '+error.message);
+      const {error:memberError}=await sb.from('business_memberships').insert({business_id:row.id,user_id:cloudUser.id,role:'owner'});
+      if(memberError){await sb.from('businesses').delete().eq('id',row.id);return toast('Membership failed: '+memberError.message);}
+      state.businesses.push(emptyBusiness(row));state.activeBiz=row.id;cloudRevisions.set(row.id,0);
+      closeModal('modal-biz');save();render();await flushCloudSave(row.id);await subscribeBusiness(row.id);toast('Business created and connected online');
     }
 
     function render(){
@@ -612,7 +699,7 @@
       document.title=state.appName||'SmartRetail POS';
       document.getElementById('hdr-biz-name').textContent=b.name;
       document.getElementById('hdr-biz-tagline').textContent=b.tagline;
-      document.getElementById('cloud-pill').textContent='Offline Ready';
+      updateCloudPill();
       document.getElementById('biz-pills').innerHTML=state.businesses.map(x=>`<button onclick="switchBiz('${x.id}')" class="px-2.5 py-1 rounded-xl text-[10.5px] font-extrabold whitespace-nowrap ${x.id===state.activeBiz?'btn-gold':'btn-dark'}">${esc(x.name)}</button>`).join('');
       document.getElementById('cart-badge').textContent=b.cart.reduce((s,i)=>s+i.qty,0);
       if(state.avatar){ document.getElementById('admin-avatar-img').src=state.avatar; document.getElementById('admin-avatar-img').classList.remove('hidden'); document.getElementById('admin-avatar-text').classList.add('hidden'); }
@@ -1097,7 +1184,10 @@
 
     if('serviceWorker' in navigator && location.protocol!=='file:') window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await reg.update();}catch(e){console.warn('Offline worker registration failed',e);}});
     const joinRoom = new URLSearchParams(location.search).get('room');
-    render();
+    async function signOutApp(){await sb.auth.signOut();location.reload();}
+    document.getElementById('bp-login-form').addEventListener('submit',async e=>{e.preventDefault();const btn=document.getElementById('bp-login-submit'),msg=document.getElementById('auth-message');btn.disabled=true;btn.textContent='Signing in…';msg.textContent='Checking account…';try{const {data,error}=await sb.functions.invoke('username-login',{body:{identifier:document.getElementById('bp-login-identifier').value.trim(),password:document.getElementById('bp-login-password').value}});if(error)throw error;if(data?.error)throw new Error(data.error);const {error:sessionError}=await sb.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});if(sessionError)throw sessionError;const ok=await cloudBootstrap();if(ok){document.body.classList.remove('auth-locked');document.getElementById('auth-gate').classList.remove('show');render();msg.textContent='Connected';}}catch(err){msg.textContent=err.message||'Sign in failed';}finally{btn.disabled=false;btn.textContent='Sign in';}});
+    cloudBootstrap().then(ok=>{if(!ok)return;document.body.classList.remove('auth-locked');document.getElementById('auth-gate').classList.remove('show');render();
     const sharedBill=new URLSearchParams(location.search).get('bill');if(sharedBill){try{const payload=JSON.parse(decodeURIComponent(escape(atob(sharedBill))));if(payload&&payload.invoice&&Array.isArray(payload.items)){const ob={id:payload.invoice,customerName:payload.customer||'Customer',customerPhone:payload.customerPhone||'',customerAddress:payload.customerAddress||'',items:payload.items,total:Number(payload.total||0),payment:payload.payment||'—'};const bb={name:payload.business||'Store',tagline:payload.tagline||'',address:payload.address||'',phone:payload.phone||'',esewaQr:'',esewaId:payload.esewaId||'',esewaMerchant:payload.esewaMerchant||payload.business||'eSewa'};openPrint(buildInvoiceHtml(bb,ob));}}catch(e){toast('Invalid bill link');}}const sharedDelivery=new URLSearchParams(location.search).get('delivery');if(sharedDelivery){try{const dp=JSON.parse(decodeURIComponent(escape(atob(sharedDelivery))));document.body.classList.add('delivery-public');renderDeliveryPublic(dp);document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));document.getElementById('view-delivery').classList.remove('hidden');}catch(e){document.body.classList.add('delivery-public');document.getElementById('view-delivery').innerHTML='<div class="card-3d p-5 text-center">Delivery profile link invalid. Ask admin for a new QR.</div>';document.getElementById('view-delivery').classList.remove('hidden');}}const sharedCustomer=new URLSearchParams(location.search).get('customer');if(sharedCustomer){try{customerPortalShared=JSON.parse(decodeURIComponent(escape(atob(sharedCustomer))));document.body.classList.add('customer-public');customerPortalCid='';switchTab('customer');renderCustomerPortal();}catch(e){document.body.classList.add('customer-public');const v=document.getElementById('view-customer');if(v)v.innerHTML='<div class="card-3d p-5 text-center"><h2 class="text-lg font-black text-[#f4c430]">Customer link invalid</h2><p class="text-sm mt-2">Please ask the shop for a new customer link.</p></div>';}}
     if (joinRoom) openRemoteScannerModal(joinRoom);
+    }).catch(err=>{console.error(err);showAuthGate('App startup failed. Refresh and try again.');});
   </script>
