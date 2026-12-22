@@ -549,7 +549,7 @@
     let cloudStatus='Sign in required';
     function openLocalDb(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(new Error('IndexedDB unavailable'));const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(DB_STORE))req.result.createObjectStore(DB_STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
     function readLocalState(db){return new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readonly');const req=tx.objectStore(DB_STORE).get('main');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});}
-    function writeLocalState(){if(!localDb)return;try{const tx=localDb.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put({userId:cloudUser?.id||null,state,pendingIds:[...cloudDirty],pendingRevisions:Object.fromEntries(cloudPendingRevisions),conflicts:[...cloudConflicts],updatedAt:new Date().toISOString()},'main');tx.onerror=()=>console.warn('Local cache save failed',tx.error);}catch(e){console.warn('Local cache save failed',e);}}
+    function writeLocalState(){if(!localDb)return;try{const tx=localDb.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put({userId:cloudUser?.id||null,state,revisions:Object.fromEntries(cloudRevisions),pendingIds:[...cloudDirty],pendingRevisions:Object.fromEntries(cloudPendingRevisions),conflicts:[...cloudConflicts],updatedAt:new Date().toISOString()},'main');tx.onerror=()=>console.warn('Local cache save failed',tx.error);}catch(e){console.warn('Local cache save failed',e);}}
     function emptyBusiness(row){return {id:row.id,name:row.name||'My Business',tagline:row.tagline||'',currency:row.currency||'Rs',esewaMerchant:row.name||'',esewaId:'',esewaQr:'',address:'',phone:'',porters:[],deliveryStaff:[],customStatuses:[],products:[],customers:[],orders:[],chats:{},cart:[],accounts:[],offers:[],promotions:[],purchases:[],purchaseRegister:[],stockPurchases:[]};}
     function cloudSnapshot(b){return {business:JSON.parse(JSON.stringify(b)),preferences:{lang:state.lang||'en',adminName:state.adminName||'',avatar:state.avatar||'',room:state.room||'',alert:state.alert!==false}};}
     function updateCloudPill(){const el=document.getElementById('cloud-pill');if(el){el.textContent=cloudStatus;el.title=cloudStatus;}}
@@ -586,7 +586,7 @@
       if(!session&&publicShare){state={...seed,activeBiz:'public',businesses:[emptyBusiness({id:'public',name:'Public View'})]};cloudReady=false;return true;}
       if(!session){showAuthGate();return false;}cloudUser=session.user;
       let cached=null;try{cached=localDb?await readLocalState(localDb):null;}catch(e){}
-      if(cached?.userId===cloudUser.id&&cached.state)state=cached.state;
+      if(cached?.userId===cloudUser.id&&cached.state){state=cached.state;for(const [id,rev] of Object.entries(cached.revisions||{}))cloudRevisions.set(id,Number(rev));}
       try{
         const {data:userData,error:userError}=await sb.auth.getUser();if(userError)throw userError;cloudUser=userData.user;
         const [adminRes,profileRes,businessRes,membershipRes]=await Promise.all([
@@ -632,7 +632,7 @@
         for(const b of state.businesses){if(!byId.has(b.id))queueCloudSave(b.id);else if(restorePending.includes(b.id))queueCloudSave(b.id);}if(cloudConflicts.size)setCloudStatus('Sync conflict · local copy preserved');
         await subscribeBusiness(state.activeBiz);return true;
       }catch(e){
-        const msg=String(e?.message||e);if(cached?.userId===cloudUser.id&&cached.state&&!navigator.onLine){state=cached.state;for(const id of cached.pendingIds||[]){cloudDirty.add(id);if(cached.pendingRevisions?.[id]!==undefined)cloudPendingRevisions.set(id,cached.pendingRevisions[id]);}for(const id of cached.conflicts||[])cloudConflicts.add(id);cloudReady=false;setCloudStatus('Offline · local copy');return true;}
+        const msg=String(e?.message||e);if(cached?.userId===cloudUser.id&&cached.state&&!navigator.onLine){state=cached.state;for(const [id,rev] of Object.entries(cached.revisions||{}))cloudRevisions.set(id,Number(rev));for(const [id,rev] of Object.entries(cached.pendingRevisions||{}))cloudPendingRevisions.set(id,Number(rev));for(const id of cached.pendingIds||[])cloudDirty.add(id);for(const id of cached.conflicts||[])cloudConflicts.add(id);cloudReady=false;setCloudStatus('Offline · local copy');return true;}
         console.error('BP cloud bootstrap failed:',msg);alert('Supabase connection failed: '+msg+'\\nPlease check internet and sign in again.');await sb.auth.signOut();location.replace('./');return false;
       }
     }
