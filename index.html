@@ -632,7 +632,7 @@
         for(const b of state.businesses){if(!byId.has(b.id))queueCloudSave(b.id);else if(restorePending.includes(b.id))queueCloudSave(b.id);}if(cloudConflicts.size)setCloudStatus('Sync conflict · local copy preserved');
         await subscribeBusiness(state.activeBiz);return true;
       }catch(e){
-        const msg=String(e?.message||e);if(cached?.userId===cloudUser.id&&cached.state&&!navigator.onLine){state=cached.state;for(const [id,rev] of Object.entries(cached.revisions||{}))cloudRevisions.set(id,Number(rev));for(const [id,rev] of Object.entries(cached.pendingRevisions||{}))cloudPendingRevisions.set(id,Number(rev));for(const id of cached.pendingIds||[])cloudDirty.add(id);for(const id of cached.conflicts||[])cloudConflicts.add(id);cloudReady=false;setCloudStatus('Offline · local copy');return true;}
+        const msg=String(e?.message||e);if(cached?.userId===cloudUser.id&&cached.state&&(!navigator.onLine||/fetch|network|timeout/i.test(msg))){state=cached.state;for(const [id,rev] of Object.entries(cached.revisions||{}))cloudRevisions.set(id,Number(rev));for(const [id,rev] of Object.entries(cached.pendingRevisions||{}))cloudPendingRevisions.set(id,Number(rev));for(const id of cached.pendingIds||[])cloudDirty.add(id);for(const id of cached.conflicts||[])cloudConflicts.add(id);cloudReady=false;setCloudStatus('Offline · local copy');return true;}
         console.error('BP cloud bootstrap failed:',msg);alert('Supabase connection failed: '+msg+'\\nPlease check internet and sign in again.');await sb.auth.signOut();location.replace('./');return false;
       }
     }
