@@ -1248,7 +1248,38 @@
     document.getElementById('admin-avatar-input').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; compressImage(f,240,u=>{ state.avatar=u; save(); render(); }); });
 
     function exportBackup(){ const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='smartretail-backup.json'; a.click(); toast('Backup exported'); }
-    function importBackup(e){ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); if(Array.isArray(d.businesses)){ state=d; save(); render(); toast('Backup imported'); } }catch(err){ toast('Invalid JSON'); } }; r.readAsText(f); }
+    async function importBackup(e){
+      const file=e.target.files?.[0];if(!file)return;
+      if(!isPlatformAdmin||!cloudReady||!navigator.onLine){toast('Backup import needs the online platform admin');e.target.value='';return;}
+      const reader=new FileReader();
+      reader.onload=async()=>{
+        let data;try{data=JSON.parse(reader.result);}catch(err){toast('Invalid JSON backup');return;}
+        if(!Array.isArray(data?.businesses)||!data.businesses.length||data.businesses.length>50){toast('Backup has no valid businesses or exceeds 50');return;}
+        if(!confirm('Import '+data.businesses.length+' business(es) into Supabase? Existing online businesses will stay unchanged.'))return;
+        const imported=[],created=[];
+        try{
+          for(const oldBiz of data.businesses){
+            const name=String(oldBiz.name||'Imported Business').trim().toUpperCase().slice(0,120)||'Imported Business';
+            const {data:row,error}=await sb.from('businesses').insert({name,tagline:String(oldBiz.tagline||'').slice(0,500),currency:String(oldBiz.currency||'Rs').slice(0,12),created_by:cloudUser.id}).select('id,name,tagline,currency').single();
+            if(error)throw error;created.push(row.id);
+            const {error:memberError}=await sb.from('business_memberships').insert({business_id:row.id,user_id:cloudUser.id,role:'owner'});
+            if(memberError){await sb.from('businesses').delete().eq('id',row.id);throw memberError;}
+            const copy=JSON.parse(JSON.stringify(oldBiz));copy.id=row.id;copy.name=row.name;copy.tagline=row.tagline||copy.tagline||'';copy.currency=row.currency||copy.currency||'Rs';
+            imported.push(copy);cloudRevisions.set(row.id,0);
+          }
+          const oldIndex=data.businesses.findIndex(x=>x.id===data.activeBiz);
+          state={lang:data.lang||state.lang||'en',activeBiz:imported[oldIndex>=0?oldIndex:0].id,adminName:state.adminName,avatar:data.avatar||state.avatar||'',room:data.room||'',alert:data.alert!==false,businesses:[...state.businesses,...imported]};
+          save();render();
+          for(const b of imported)queueCloudSave(b.id);
+          for(const b of imported)await flushCloudSave(b.id);
+          toast('Backup imported · online sync started');
+        }catch(err){
+          toast('Import stopped after '+imported.length+' business(es): '+(err?.message||'error'));
+          console.error('Backup import failed:',err,created);
+        }finally{e.target.value='';}
+      };
+      reader.readAsText(file);
+    }
     function copyVal(id){ copyText(document.getElementById(id).value); }
     function copyText(t){ navigator.clipboard?.writeText(t); toast('Copied'); }
     function buildInvoiceHtml(b,o){const customer=b.customers.find(x=>x.id===o.customerId);const customerBills=(customer?b.orders.filter(x=>x.customerId===customer.id):[o]).slice(-3).map(x=>({id:x.id,customerId:x.customerId||customer?.id||'',time:x.time||'',items:(x.items||[]).slice(0,4).map(i=>({name:String(i.name||'').slice(0,22),qty:i.qty,price:i.price})),total:x.total,payment:x.payment,status:x.status,porter:x.porter||'',rating:Number(x.rating||0)}));const portalPayload={businessId:b.id||'',customerId:customer?.id||o.customerId||'',business:String(b.name||'').slice(0,40),name:String(customer?.name||o.customerName||'Customer').slice(0,40),phone:String(customer?.phone||o.customerPhone||'').slice(0,20),address:String(customer?.address||o.customerAddress||'').slice(0,60),bills:customerBills};const customerLink=location.origin+location.pathname+'?customer='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(portalPayload)))));const sub=o.items.reduce((n,i)=>n+i.qty*i.price,0);const esewaBlock=(b.esewaQr&&/esewa/i.test(o.payment||''))?`<section style="margin-top:14px;padding:12px;border:1px solid #60bb46;border-radius:12px;text-align:center;page-break-inside:avoid"><div style="font-size:13px;font-weight:900;color:#287a22">Pay with eSewa QR</div><div style="font-size:10px;color:#287a22;margin-top:3px">यो QR eSewa payment mode छानेपछि मात्र देखिन्छ।</div><img src="${esc(b.esewaQr)}" alt="eSewa payment QR" style="display:block;width:170px;height:170px;object-fit:contain;margin:8px auto"><div style="font-size:11px;font-weight:700">${esc(b.esewaMerchant||b.name||'eSewa Merchant')}</div>${b.esewaId?`<div style="font-size:10px;margin-top:3px">eSewa ID: ${esc(b.esewaId)}</div>`:''}<div style="font-size:11px;margin-top:5px">Bill Amount: <b>${fmt(o.total)}</b></div></section>`:'';return `<div style="font-family:Arial,sans-serif;color:#14251d;background:#fff;padding:16px;max-width:420px;margin:auto"><header style="text-align:center;border-bottom:2px solid #0f766e;padding-bottom:12px"><div style="font-size:clamp(13px,4vw,18px);font-weight:900;color:#064e3b;white-space:nowrap;letter-spacing:-.45px;line-height:1.2">${esc(b.name)}</div><div style="font-size:11px">${esc(b.tagline||'')}</div>${b.address?`<div style="font-size:11px">${esc(b.address)}</div>`:''}${b.phone?`<div style="font-size:11px">Phone: ${esc(b.phone)}</div>`:''}<div style="font-size:12px;font-weight:800;margin-top:8px">TAX INVOICE / BILL</div></header><div style="display:flex;justify-content:space-between;font-size:11px;margin:12px 0"><span>Bill: <b>${esc(o.id)}</b></span><span>Date: <b>${new Date().toLocaleDateString()}</b></span></div><div style="font-size:11px;margin-bottom:10px">Customer: <b>${esc(o.customerName)}</b>${o.customerPhone?`<div>Phone: ${esc(o.customerPhone)}</div>`:""}${o.customerAddress?`<div>Address: ${esc(o.customerAddress)}</div>`:""}</div><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr style="background:#ecfdf5"><th style="padding:7px;text-align:left">Item</th><th style="padding:7px">Qty</th><th style="padding:7px;text-align:right">Rate</th><th style="padding:7px;text-align:right">Amount</th></tr></thead><tbody>${o.items.map(i=>`<tr><td style="padding:7px;border-top:1px solid #ddd">${esc(i.name)}</td><td style="padding:7px;text-align:center;border-top:1px solid #ddd">${i.qty}</td><td style="padding:7px;text-align:right;border-top:1px solid #ddd">${Number(i.price).toFixed(2)}</td><td style="padding:7px;text-align:right;border-top:1px solid #ddd">${(i.qty*i.price).toFixed(2)}</td></tr>`).join('')}</tbody></table><div style="margin-top:12px;border-top:2px solid #0f766e;padding-top:9px;text-align:right">Subtotal: <b>${fmt(sub)}</b><div style="font-size:19px;font-weight:900;color:#065f46;margin-top:5px">GRAND TOTAL: ${fmt(o.total)}</div></div><div style="font-size:11px;margin-top:8px">Payment: <b>${esc(o.payment)}</b></div>${esewaBlock}<section style="margin-top:14px;text-align:center;border:1px dashed #0f766e;border-radius:12px;padding:10px"><b style="font-size:12px;color:#065f46">Customer Dashboard Link QR</b><div id="portal-customer-link-qr" data-customer-link="${esc(customerLink)}" style="display:flex;justify-content:center;margin:8px auto"></div><div style="font-size:10px;color:#334155">View customer profile and recent purchases</div></section><div style="text-align:center;border-top:1px dashed #94a3b8;margin-top:16px;padding-top:10px;font-size:11px">Thank you! Please visit again.</div></div>`;}
