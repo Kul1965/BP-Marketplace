@@ -1272,9 +1272,10 @@
           save();render();
           for(const b of imported)queueCloudSave(b.id);
           for(const b of imported)await flushCloudSave(b.id);
-          toast('Backup imported · online sync started');
+          toast(imported.some(b=>cloudDirty.has(b.id)||cloudConflicts.has(b.id))?'Backup imported locally · cloud sync pending':'Backup imported and saved online');
         }catch(err){
-          toast('Import stopped after '+imported.length+' business(es): '+(err?.message||'error'));
+          for(const id of created){try{await sb.from('businesses').delete().eq('id',id);}catch(cleanupError){console.warn('Import rollback:',cleanupError);}}
+          toast('Import stopped · no imported business was kept: '+(err?.message||'error'));
           console.error('Backup import failed:',err,created);
         }finally{e.target.value='';}
       };
