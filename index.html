@@ -5,6 +5,41 @@
 <section id="shops" class="view"><button class="back" data-go="home">← Dashboard</button><div class="section-head"><h3>Shops & Businesses</h3><span class="pill">Module foundation</span></div><div class="panel"><div class="empty">🏪<b>Shops & Businesses workspace</b>Business registration, categories, owner accounts, service areas and approval workflow.<br><br>This module is the next implementation stage.</div></div></section><section id="customers" class="view"><button class="back" data-go="home">← Dashboard</button><div class="section-head"><h3>Customer Shopping</h3><span class="pill">Module foundation</span></div><div class="panel"><p style="font-size:11px;color:var(--muted)">Live shops approved on KP Marketplace. Sign in to place orders.</p><div id="shop-list" class="modules"><div class="empty">Loading nearby shops…</div></div><div id="product-list"></div><div id="cart-panel" class="notice" style="display:none"></div></div></section><section id="orders" class="view"><button class="back" data-go="home">← Dashboard</button><div class="section-head"><h3>Orders & Dispatch</h3><span class="pill">Module foundation</span></div><div class="panel"><div class="empty">📦<b>Orders & Dispatch workspace</b>New → Accepted → Preparing → Ready → Picked up → Delivered, with OTP checkpoints.<br><br>This module is the next implementation stage.</div></div></section><section id="delivery" class="view"><button class="back" data-go="home">← Dashboard</button><div class="section-head"><h3>Delivery Partners</h3><span class="pill">Module foundation</span></div><div class="panel"><div class="empty">🛵<b>Delivery Partners workspace</b>Multiple delivery partners, multi-order assignment, pickup OTP and delivery OTP.<br><br>This module is the next implementation stage.</div></div></section><section id="warehouse" class="view"><button class="back" data-go="home">← Dashboard</button><div class="section-head"><h3>Warehouses</h3><span class="pill">Module foundation</span></div><div class="panel"><div class="empty">🏬<b>Warehouses workspace</b>Central warehouse, shop-owned warehouses, stock transfers and inventory tracking.<br><br>This module is the next implementation stage.</div></div></section><section id="finance" class="view"><button class="back" data-go="home">← Dashboard</button><div class="section-head"><h3>Commission & Payments</h3><span class="pill">Module foundation</span></div><div class="panel"><div class="empty">💳<b>Commission & Payments workspace</b>Configurable commission, delivery fees, shop payable and settlement history.<br><br>This module is the next implementation stage.</div></div></section><section id="staff" class="view"><button class="back" data-go="home">← Dashboard</button><div class="section-head"><h3>Staff & Roles</h3><span class="pill">Module foundation</span></div><div class="panel"><div class="empty">👥<b>Staff & Roles workspace</b>Shop owner, cashier, warehouse staff, delivery partner and admin permissions.<br><br>This module is the next implementation stage.</div></div></section><section id="admin" class="view"><button class="back" data-go="home">← Dashboard</button><div class="section-head"><h3>Super Admin</h3><span class="pill">Module foundation</span></div><div class="panel"><div class="empty">🛡️<b>Super Admin workspace</b>Manage shops, users, orders, service areas, commissions and reports.<br><br>This module is the next implementation stage.</div></div></section><section id="settings" class="view"><button class="back" data-go="home">← Dashboard</button><div class="section-head"><h3>Platform Settings</h3><span class="pill">Module foundation</span></div><div class="panel"><div class="empty">⚙️<b>Platform Settings workspace</b>Supabase connection, business rules, offline queue and sync monitoring.<br><br>This module is the next implementation stage.</div></div></section>
 </main><footer class="bottom"><nav class="nav"><button class="active" data-go="home"><span>⌂</span>Home</button><button data-go="shops"><span>🏪</span>Shops</button><button data-go="customers"><span>🛍️</span>Shop</button><button data-go="orders"><span>📦</span>Orders</button><button data-go="admin"><span>☷</span>Admin</button></nav></footer><script>function go(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.go===id));window.scrollTo({top:0,behavior:'smooth'})}document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));document.getElementById('auth-open')?.addEventListener('click',()=>go('account'));if('serviceWorker'in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js"></script>
+<script>
+(function(){
+ const URL='https://tnutibwpozkhsbogqtlo.supabase.co';
+ const KEY='sb_publishable_ik0XqPkIr9KIFud1Mvjysg_ZP-XXG3Z';
+ const button=document.getElementById('auth-login');
+ const message=document.getElementById('auth-message');
+ const state=document.getElementById('auth-state');
+ const say=(t,bad)=>{if(message){message.textContent=t;message.style.color=bad?'#fca5a5':'#6ee7b7'}};
+ if(!button){if(state)state.textContent='● Login button missing';return}
+ button.addEventListener('click',async function(event){
+  event.preventDefault();
+  const identity=document.getElementById('auth-email')?.value.trim()||'';
+  const password=document.getElementById('auth-password')?.value||'';
+  if(!identity||!password){say('Username and password required.',true);return}
+  if(!window.supabase||!window.supabase.createClient){say('Login library not loaded. Check internet and reload.',true);return}
+  button.disabled=true;button.textContent='Signing in…';if(state)state.textContent='● Checking login…';say('Connecting to secure sign-in…',false);
+  try{
+   const client=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+   let result;
+   if(identity.indexOf('@')>=0){result=await client.auth.signInWithPassword({email:identity,password:password});if(result.error)throw result.error;}
+   else{
+    const response=await fetch(URL+'/functions/v1/username-login',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+KEY},body:JSON.stringify({username:identity,password:password})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.error)throw new Error(data.error||('Login service error ('+response.status+').'));
+    if(!data.access_token||!data.refresh_token)throw new Error('Login service did not return a session.');
+    result=await client.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});
+    if(result.error)throw result.error;
+   }
+   say('Login successful. Opening dashboard…',false);if(state)state.textContent='● Signed in';window.location.reload();
+  }catch(error){say(error&&error.message?error.message:'Sign-in failed. Please try again.',true);if(state)state.textContent='● Sign-in error';}
+  finally{button.disabled=false;button.textContent='Sign in'}
+ },true);
+ button.addEventListener('touchend',function(){}, {passive:true});
+})();
+</script>
 <script type="module">
 if(!window.supabase?.createClient){document.getElementById('auth-state').textContent='● SDK load failed';document.getElementById('auth-message').textContent='Marketplace login library did not load. Check internet and reload.';throw new Error('Supabase browser SDK unavailable');}
 const { createClient } = window.supabase;
