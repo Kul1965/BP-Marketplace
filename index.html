@@ -92,7 +92,7 @@
           </div>
           <div class="min-w-0">
             <div id="hdr-app-name" class="text-[9px] font-extrabold tracking-wide text-emerald-300 truncate">SMART POS</div>
-            <h1 id="hdr-biz-name" onclick="goMore('settings')" title="Edit business name and details" class="text-[15px] font-black text-[#f4c430] truncate leading-tight cursor-pointer"><span id="hdr-biz-name-text">SMART RETAIL MART</span> <span aria-hidden="true" class="inline-block text-[12px] text-[#f4c430]">✎</span></h1>
+            <h1 id="hdr-biz-name" class="text-[15px] font-black text-[#f4c430] truncate leading-tight">SMART RETAIL MART</h1>
             <p id="hdr-biz-tagline" class="text-[10.5px] text-emerald-200 truncate italic">Har Saman Mein Bharosa, Har Bill Mein Bachat</p>
             <div class="text-[9.5px] font-bold text-[#34d399] truncate">ADMIN: <span id="hdr-admin-name">ADMIN</span> | Cloud account</div>
           </div>
@@ -734,7 +734,7 @@
       document.getElementById('hdr-app-name').textContent=state.appName||'Smart POS';
       document.getElementById('hdr-admin-name').textContent=state.adminName||'Kul Prasad Acharya';
       document.title=state.appName||'SmartRetail POS';
-      document.getElementById('hdr-biz-name-text').textContent=b.name;
+      document.getElementById('hdr-biz-name').textContent=b.name;
       document.getElementById('hdr-biz-tagline').textContent=b.tagline;
       updateCloudPill();
       document.getElementById('biz-pills').innerHTML=state.businesses.map(x=>`<button onclick="switchBiz('${x.id}')" class="px-2.5 py-1 rounded-xl text-[10.5px] font-extrabold whitespace-nowrap ${x.id===state.activeBiz?'btn-gold':'btn-dark'}">${esc(x.name)}</button>`).join('');
