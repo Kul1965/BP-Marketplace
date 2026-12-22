@@ -9,6 +9,20 @@
 <main class="wrap">
 <section class="welcome"><div><h1>Shop Dashboard</h1><div class="muted" id="welcomeText">Your business at a glance</div></div><span class="tag" id="roleTag">Loading role…</span></section>
 <section class="shopbar"><div style="flex:1;min-width:190px"><label for="shopSelect">Active shop</label><select id="shopSelect" class="field" style="width:100%"><option>Loading shops…</option></select></div><div class="muted small" id="shopStatus">Loading shop access…</div></section>
+<section class="panel" id="shopManagement" style="margin-bottom:14px">
+ <div class="head"><h2>Shop Management</h2><span class="tag">Platform setup</span></div>
+ <form id="shopForm" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px">
+  <input class="field" id="newShopName" placeholder="Shop name" maxlength="120" required>
+  <input class="field" id="newShopPhone" placeholder="Shop phone (optional)" inputmode="tel">
+  <input class="field" id="newShopAddress" placeholder="Address line" required>
+  <input class="field" id="newShopCity" placeholder="City" required>
+  <input class="field" id="newShopState" placeholder="State" value="Maharashtra" required>
+  <input class="field" id="newShopPostal" placeholder="Postal code (optional)">
+  <button class="btn gold" type="submit">＋ Create shop</button>
+ </form>
+ <div class="notice">New shops created here are owned by the currently signed-in admin and start active. Shop-owner transfer can be handled separately.</div>
+ <div id="shopFormMessage" class="small muted"></div>
+</section>
 <section class="grid">
 <div class="stat"><div class="label">Products</div><strong id="productCount">—</strong><small>Active catalogue items</small></div>
 <div class="stat"><div class="label">Available stock</div><strong id="stockCount">—</strong><small>Units after reservations</small></div>
@@ -24,6 +38,21 @@
 </div><div class="notice" id="mainMessage">Dashboard data is loaded from your BP Marketplace account.</div></section>
 <section class="panel"><div class="head"><h2>Stock attention</h2><span class="tag">Low stock</span></div><div id="lowList" class="empty">Loading stock…</div></section>
 </div>
+<section class="panel" id="productManagement" style="margin-top:14px">
+ <div class="head"><h2>Add product</h2><span class="tag">Catalogue + opening stock</span></div>
+ <form id="productForm" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px">
+  <input class="field" id="newProductName" placeholder="Product name" maxlength="180" required>
+  <input class="field" id="newProductSku" placeholder="SKU (optional)">
+  <input class="field" id="newProductBarcode" placeholder="Barcode (optional)" inputmode="numeric">
+  <input class="field" id="newProductPrice" type="number" min="0" step="0.01" placeholder="Selling price ₹" required>
+  <input class="field" id="newProductUnit" placeholder="Unit" value="piece">
+  <input class="field" id="newProductQty" type="number" min="0" step="0.001" placeholder="Opening stock" value="0" required>
+  <input class="field" id="newProductLow" type="number" min="0" step="0.001" placeholder="Low-stock alert at" value="5">
+  <button class="btn gold" id="saveProductBtn" type="submit">＋ Save product</button>
+ </form>
+ <div class="notice">Choose an active shop above first. Saving a product also creates its inventory record and opening-stock movement.</div>
+ <div id="productFormMessage" class="small muted"></div>
+</section>
 <section class="panel" id="inventory" style="margin-top:14px"><div class="head"><h2>Product & inventory</h2><span class="tag" id="productTag">0 items</span></div><div id="productRows" class="product-grid"><div class="empty">Loading products…</div></div></section>
 <section class="panel" id="orders" style="margin-top:14px"><div class="head"><h2>Recent orders</h2><span class="tag">Latest activity</span></div><div id="orderList" class="empty">Loading orders…</div><div class="notice">Orders display depends on the existing shop order records. POS counter sales are not yet saved to cloud orders.</div></section>
 <div class="footer">BP Marketplace · Secure shop dashboard</div>
@@ -36,6 +65,31 @@ const money=n=>'₹'+Number(n||0).toFixed(2);
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function say(s,error=false){$('mainMessage').textContent=s;$('mainMessage').className='notice'+(error?' error':'')}
 function roleName(r){return ({platform_admin:'Platform Admin',shop_owner:'Shop Owner',shop_staff:'Shop Staff'})[r]||r}
+async function createShop(e){
+ e.preventDefault();const btn=e.submitter||$('shopForm').querySelector('button');btn.disabled=true;$('shopFormMessage').textContent='Creating shop…';
+ try{
+  if(!currentUser)throw new Error('Please sign in again.');
+  const name=$('newShopName').value.trim(),city=$('newShopCity').value.trim();
+  const slugBase=(name+'-'+city).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70);
+  const slug=slugBase+'-'+Math.random().toString(36).slice(2,7);
+  const payload={owner_id:currentUser.id,name,slug,phone:$('newShopPhone').value.trim()||null,address_line:$('newShopAddress').value.trim(),city,state:$('newShopState').value.trim()||'Maharashtra',postal_code:$('newShopPostal').value.trim()||null,status:'active'};
+  const {data,error}=await db.from('shops').insert(payload).select('id,name,status,owner_id').single();if(error)throw error;
+  shops.push(data);$('shopSelect').innerHTML=shops.map(s=>'<option value="'+s.id+'">'+esc(s.name)+' · '+esc(s.status||'active')+'</option>').join('');$('shopSelect').value=data.id;
+  $('shopForm').reset();$('newShopState').value='Maharashtra';$('shopFormMessage').textContent='Shop created successfully.';await loadShop();
+ }catch(err){$('shopFormMessage').textContent=err.message||'Shop could not be created.';}finally{btn.disabled=false;}
+}
+async function createProduct(e){
+ e.preventDefault();const btn=$('saveProductBtn');btn.disabled=true;$('productFormMessage').textContent='Saving product…';
+ try{
+  const sid=$('shopSelect').value;if(!sid)throw new Error('Create or select a shop first.');
+  const payload={shop_id:sid,name:$('newProductName').value.trim(),sku:$('newProductSku').value.trim()||null,barcode:$('newProductBarcode').value.trim()||null,price:Number($('newProductPrice').value),unit:$('newProductUnit').value.trim()||'piece',is_active:true,is_available:true};
+  if(!payload.name||!Number.isFinite(payload.price)||payload.price<0)throw new Error('Enter a valid product name and price.');
+  const {data,error}=await db.from('products').insert(payload).select('id').single();if(error)throw error;
+  const {error:stockError}=await db.rpc('admin_set_product_opening_stock',{target_product:data.id,target_quantity:Number($('newProductQty').value||0),target_low_stock_threshold:Number($('newProductLow').value||0)});
+  if(stockError)throw new Error('Product saved, but opening stock failed: '+stockError.message);
+  $('productForm').reset();$('newProductUnit').value='piece';$('newProductQty').value='0';$('newProductLow').value='5';$('productFormMessage').textContent='Product and opening stock saved.';await loadShop();
+ }catch(err){$('productFormMessage').textContent=err.message||'Product could not be saved.';}finally{btn.disabled=false;}
+}
 async function boot(){
  const {data:{session},error:se}=await db.auth.getSession();if(se)throw se;if(!session){location.replace('./index.html');return}currentUser=session.user;
  const {data:rd,error:re}=await db.from('user_roles').select('role').eq('user_id',currentUser.id);if(re)throw re;roles=(rd||[]).map(x=>x.role);
@@ -72,6 +126,7 @@ async function loadOrders(sid){
  $('orderList').innerHTML=data.length?'<div class="tablewrap"><table><thead><tr><th>Order</th><th>Status</th><th>Total</th><th>Date</th></tr></thead><tbody>'+data.map(o=>'<tr><td><strong>#'+esc(String(o.id).slice(0,8))+'</strong></td><td>'+esc(o.status||'Pending')+'</td><td>'+money(o.total_amount)+'</td><td>'+ (o.created_at?new Date(o.created_at).toLocaleDateString():'—')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No shop orders yet.</div>';
 }
 $('shopSelect').onchange=()=>loadShop().catch(e=>say(e.message,true));
+$('shopForm').addEventListener('submit',createShop);$('productForm').addEventListener('submit',createProduct);
 $('logout').onclick=async()=>{const {error}=await db.auth.signOut();if(error){say(error.message,true);return}location.replace('./index.html')};
 db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')location.replace('./index.html')});
 boot().catch(e=>say(e.message||'Dashboard could not load.',true));
