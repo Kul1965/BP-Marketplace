@@ -1,4 +1,4 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm';
+const { createClient } = window.supabase;
 const sb=createClient('https://tnutibwpozkhsbogqtlo.supabase.co','sb_publishable_ik0XqPkIr9KIFud1Mvjysg_ZP-XXG3Z',{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let user=null,roles=[],shops=[],activeShop=null,adminWarehouseChannel=null;
