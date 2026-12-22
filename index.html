@@ -1,1 +1,1103 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#051d14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json?v=4">
+  <link rel="icon" href="./icons/bp2-icon-v4.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/bp2-icon-v4.svg">
+  <title>Smart POS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; padding-bottom: 84px;
+      font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
+      background: radial-gradient(circle at top, #0d3f2c 0%, #051d14 62%);
+      color: #ecfdf5; min-height: 100vh; overflow-x: hidden;
+    }
+    .card-3d {
+      background: linear-gradient(160deg, #0d3e2b 0%, #08291c 100%);
+      border: 1px solid #185e43; border-radius: 14px;
+      box-shadow: 0 8px 20px -10px rgba(0,0,0,0.75), inset 0 1px 0 rgba(52,211,153,0.12);
+    }
+    .btn-gold { background: linear-gradient(180deg, #f4c430 0%, #eab308 100%); color: #062217; font-weight: 800; border-radius: 11px; border: 1px solid #fde047; }
+    .btn-mint { background: linear-gradient(180deg, #34d399 0%, #10b981 100%); color: #052216; font-weight: 800; border-radius: 11px; border: 1px solid #6ee7b7; }
+    .btn-dark { background: #072619; color: #d1fae5; border: 1px solid #185e43; border-radius: 11px; font-weight: 600; }
+    .btn-danger { background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); border-radius: 11px; font-weight: 700; }
+    .inp { width: 100%; background: #04160f; border: 1px solid #185e43; color: #ecfdf5; border-radius: 11px; padding: 8px 11px; font-size: 12.5px; outline: none; }
+    .inp:focus { border-color: #f4c430; }
+    .pill-scroll::-webkit-scrollbar { display: none; }
+    .order-new { background: linear-gradient(150deg, #1d300d 0%, #0b3321 100%); border: 2px solid #f4c430; border-radius: 14px; }
+    .order-assigned { background: linear-gradient(150deg, #0b3438 0%, #092c22 100%); border: 2px solid #2dd4bf; border-radius: 14px; }
+    .order-delivered { background: linear-gradient(150deg, #0c3d29 0%, #062216 100%); border: 2px solid #34d399; border-radius: 14px; }
+    .order-custom { background: linear-gradient(150deg, #153142 0%, #09291e 100%); border: 2px solid #38bdf8; border-radius: 14px; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; background: rgba(5,29,20,0.97); border-top: 1px solid #185e43; backdrop-filter: blur(10px); }
+    .nav-item.active { color: #f4c430; background: rgba(244,196,48,0.14); }
+    .nav-item { color: #a7f3d0; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area { position: fixed; left: 0; top: 0; width: 80mm; background: #fff; color: #000; padding: 8px; }
+      .no-print { display: none !important; }
+    }
+    body.customer-public > header, body.customer-public > .bottom-nav, body.customer-public > #toast { display:none !important; }
+    body.customer-public > main { padding-top:16px !important; padding-bottom:24px !important; max-width:640px; }
+    body.customer-public > main > .view:not(#view-customer) { display:none !important; }
+    body.customer-public #view-customer { display:block !important; }
+    body.customer-public #portal-customer-select, body.customer-public #portal-customer-photo-file { display:none !important; }
+    body.customer-public #view-customer label:has(#portal-customer-photo-file) { display:none !important; }
+    body.customer-public > main { padding-bottom:84px !important; }
+    body.customer-public #customer-portal-nav { position:fixed; z-index:45; left:0; right:0; bottom:0; background:rgba(5,29,20,.98); border-top:1px solid #185e43; padding:7px 4px calc(7px + env(safe-area-inset-bottom)); }
+    body.customer-public #customer-portal-nav button { min-width:0; font-weight:800; }
+    body.delivery-public > header, body.delivery-public > .bottom-nav, body.delivery-public > #toast { display:none !important; }
+    body.delivery-public > main { padding-top:16px !important; padding-bottom:88px !important; max-width:640px; } body.delivery-public #delivery-navbar { display:block !important; } body.delivery-public .delivery-nav-btn { border-radius:12px; padding:7px 2px; } body.delivery-public .delivery-nav-btn.active { background:#174a34; color:#f4c430; } body.delivery-public .delivery-job-card { background:#04160f; border:1px solid #185e43; border-radius:14px; padding:11px; }
+    body.delivery-public > main > .view:not(#view-delivery) { display:none !important; }
+    body.delivery-public #view-delivery { display:block !important; }
+  </style>
+</head>
+<body>
+  <header class="sticky top-0 z-30 border-b border-[#185e43]" style="background:rgba(5,29,20,0.96);backdrop-filter:blur(10px);">
+    <div class="max-w-4xl mx-auto px-3 pt-2 pb-1.5 space-y-1.5">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1 pr-1">
+          <div class="relative shrink-0">
+            <div class="w-11 h-11 rounded-full border-2 border-[#f4c430] bg-[#0c3827] flex items-center justify-center overflow-hidden">
+              <span id="admin-avatar-text" class="text-sm font-black text-[#f4c430]">KP</span>
+              <img id="admin-avatar-img" src="" alt="Admin" class="w-full h-full object-cover hidden">
+            </div>
+            <label for="admin-avatar-input" class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#f4c430] text-[#062217] flex items-center justify-center cursor-pointer text-[10px] font-black">+</label>
+            <input id="admin-avatar-input" type="file" accept="image/*" class="hidden">
+          </div>
+          <div class="min-w-0">
+            <div id="hdr-app-name" class="text-[9px] font-extrabold tracking-wide text-emerald-300 truncate">SMART POS</div>
+            <h1 id="hdr-biz-name" class="text-[15px] font-black text-[#f4c430] truncate leading-tight">SMART RETAIL MART</h1>
+            <p id="hdr-biz-tagline" class="text-[10.5px] text-emerald-200 truncate italic">Har Saman Mein Bharosa, Har Bill Mein Bachat</p>
+            <div class="text-[9.5px] font-bold text-[#34d399] truncate">ADMIN: <span id="hdr-admin-name">KUL PRASAD ACHARYA</span> | Local Device</div>
+          </div>
+        </div>
+        <div class="shrink-0 flex items-center bg-[#08291c] border border-[#185e43] rounded-xl p-0.5 text-[10px] font-extrabold">
+          <button onclick="setLang('en')" id="lang-en" class="px-2 py-1 rounded-lg">EN</button>
+          <button onclick="setLang('hi')" id="lang-hi" class="px-2 py-1 rounded-lg">HI</button>
+          <button onclick="setLang('ne')" id="lang-ne" class="px-2 py-1 rounded-lg">NE</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5 text-[10px] font-bold">
+        <div class="bg-[#08291c] border border-[#185e43] rounded-full py-1 px-2 text-center truncate" id="live-clock">--:--:--</div>
+        <div class="bg-[#08291c] border border-[#185e43] rounded-full py-1 px-2 text-center truncate" id="live-date">--/--/----</div>
+        <button onclick="toast('Offline mode · data stays on this device')" class="bg-[#08291c] border border-[#185e43] rounded-full py-1 px-2 text-center text-[#34d399] truncate" id="cloud-pill">Local Mode</button>
+      </div>
+
+      <div class="flex items-center gap-1.5 overflow-x-auto pill-scroll">
+        <div id="biz-pills" class="flex items-center gap-1.5 shrink-0"></div>
+        <button onclick="openModal('modal-biz')" class="shrink-0 px-2.5 py-1 rounded-xl bg-[#08291c] border border-dashed border-[#f4c430] text-[#f4c430] text-[10.5px] font-extrabold">+ Biz</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast" class="fixed top-28 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-1.5 rounded-full bg-[#f4c430] text-[#062217] text-xs font-black shadow-xl"></div>
+
+  <main class="max-w-4xl mx-auto px-3 pt-3 space-y-3">
+    <!-- HOME -->
+    <section id="view-home" class="view space-y-3">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="card-3d p-3"><div class="text-[10.5px] text-emerald-200" data-i="todaySales">Today's Sales</div><div id="kpi-sales" class="text-lg font-black text-[#f4c430] mt-0.5">Rs 0</div></div>
+        <div class="card-3d p-3"><div class="text-[10.5px] text-emerald-200" data-i="totalOrders">Total Orders</div><div id="kpi-orders" class="text-lg font-black text-white mt-0.5">0</div></div>
+        <div class="card-3d p-3"><div class="text-[10.5px] text-emerald-200" data-i="pending">Needs Porter</div><div id="kpi-pending" class="text-lg font-black text-[#f4c430] mt-0.5">0</div></div>
+        <div class="card-3d p-3"><div class="text-[10.5px] text-emerald-200" data-i="stockValue">Stock Value</div><div id="kpi-stockval" class="text-lg font-black text-[#34d399] mt-0.5">Rs 0</div></div>
+      </div>
+
+      <div class="card-3d p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-black text-[#f4c430] uppercase" data-i="quickActions">Quick Actions</span>
+          <span class="text-[10px] text-emerald-300" id="kpi-biz-meta">2 Businesses</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button onclick="switchTab('billing')" class="btn-gold py-2 text-xs" data-i="newBill">+ New Bill</button>
+          <button onclick="switchTab('billing'); startCam('bill');" class="btn-mint py-2 text-xs" data-i="scanQr">Scan Bill</button>
+          <button onclick="openProdModal(null, true)" class="btn-dark py-2 text-xs text-[#f4c430]" data-i="scanAddStock">Scan + Add Stock</button>
+          <button onclick="openCustModal()" class="btn-dark py-2 text-xs" data-i="addCust">+ Customer</button>
+        </div>
+      </div>
+
+      <div class="card-3d p-3 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-black text-[#f4c430]" data-i="allBiz">All Your Businesses</span>
+          <div class="flex gap-2 text-[10.5px] font-bold">
+            <button onclick="exportBackup()" class="text-[#34d399] underline">Export JSON</button>
+            <label class="text-[#f4c430] underline cursor-pointer">Import JSON<input type="file" accept=".json" onchange="importBackup(event)" class="hidden"></label>
+          </div>
+        </div>
+        <div id="home-biz-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- BILLING -->
+    <section id="view-billing" class="view hidden space-y-2.5">
+      <div class="card-3d p-3 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-black text-[#f4c430]" data-i="billingTitle">QR &amp; Barcode Billing</h2>
+            <p class="text-[10.5px] text-emerald-200">2s cooldown + Mobile scan</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="startCam('bill')" id="btn-cam-bill" class="btn-mint px-2.5 py-1.5 text-[11px]">Camera Scan</button>
+            <button onclick="simScan()" class="btn-gold px-2.5 py-1.5 text-[11px]">Simulate</button>
+            <button onclick="goMore('wireless')" class="btn-dark px-2.5 py-1.5 text-[11px] text-[#2dd4bf]">Connect Mobile</button>
+          </div>
+        </div>
+        <div id="cam-wrap-bill" class="hidden relative rounded-xl overflow-hidden border-2 border-[#34d399] bg-black">
+          <video id="cam-video-bill" playsinline muted class="w-full max-h-52 object-cover"></video>
+        </div>
+        <input id="bill-search" type="text" oninput="renderBilling()" placeholder="Search name or SKU..." class="inp">
+        <div id="bill-cats" class="flex gap-1.5 overflow-x-auto pill-scroll"></div>
+      </div>
+      <div id="bill-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+    </section>
+
+    <!-- CART -->
+    <section id="view-cart" class="view hidden space-y-2.5">
+      <div class="card-3d p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-black text-[#f4c430]" data-i="cartTitle">Cart &amp; Checkout</h2>
+          <button onclick="clearCart()" class="text-[11px] font-bold text-red-400">Clear</button>
+        </div>
+        <div id="cart-list" class="space-y-1.5"></div>
+        <div class="rounded-xl border border-[#185e43] bg-[#04160f] p-2.5 space-y-2">
+          <b class="text-xs text-[#f4c430]">ग्राहक विवरण / Customer</b>
+          <select id="cart-cust" onchange="loadCartCustomer(this.value)" class="inp"><option value="">नयाँ ग्राहक / Walk-in</option></select>
+          <div class="grid grid-cols-2 gap-2"><input id="cart-cust-name" placeholder="ग्राहकको नाम" class="inp"><input id="cart-cust-phone" type="tel" placeholder="फोन नम्बर" class="inp"></div>
+          <input id="cart-cust-address" placeholder="ठेगाना / Address" class="inp">
+          <label class="flex items-center gap-2 text-[11px] text-emerald-200">तस्बिर <input id="cart-cust-image" type="file" accept="image/*" class="min-w-0 flex-1 text-[10px]"><span id="cart-cust-image-status">Optional</span></label>
+          <div class="text-[10px] text-emerald-200">बिल पूरा गर्दा ग्राहक स्वतः सुरक्षित हुनेछ।</div>
+        </div>
+        <div class="grid grid-cols-2 gap-2"><input id="cart-disc" type="number" value="0" min="0" oninput="calcCart()" placeholder="Discount" class="inp"><input id="cart-gst" type="number" value="0" min="0" max="100" oninput="calcCart()" placeholder="GST %" class="inp"></div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+          <button onclick="setPay('Cash')" data-pay="Cash" class="pay-btn btn-dark py-2 text-xs">Cash</button>
+          <button onclick="setPay('Nepali eSewa QR')" data-pay="Nepali eSewa QR" class="pay-btn btn-dark py-2 text-xs">Nepali eSewa QR</button>
+          <button onclick="setPay('Fonepay/UPI')" data-pay="Fonepay/UPI" class="pay-btn btn-dark py-2 text-xs">Fonepay/UPI</button>
+          <button onclick="setPay('Udhar')" data-pay="Udhar" class="pay-btn btn-dark py-2 text-xs">Udhar</button>
+        </div>
+        <div id="esewa-pay-box" class="hidden rounded-2xl bg-white text-slate-900 p-3 text-center space-y-1 border-4 border-[#60bb46]">
+          <div class="text-xs font-black text-[#3b8f26]">Nepali eSewa QR</div>
+          <div id="esewa-pay-qr" class="flex justify-center"></div>
+          <div id="esewa-pay-meta" class="text-xs font-bold"></div>
+        </div>
+        <div class="rounded-xl bg-[#04160f] border border-[#185e43] p-2.5 text-xs space-y-1">
+          <div class="flex justify-between"><span>Subtotal</span><span id="c-sub">Rs 0</span></div>
+          <div class="flex justify-between text-sm font-black text-[#f4c430] pt-1 border-t border-[#185e43]"><span>Grand Total</span><span id="c-total">Rs 0</span></div>
+        </div>
+        <button onclick="checkoutOrder()" class="btn-gold w-full py-2.5 text-sm" data-i="completeBill">Complete Bill &amp; Save Order</button>
+      </div>
+    </section>
+
+    <!-- ORDERS -->
+    <section id="view-orders" class="view hidden space-y-2.5">
+      <div class="card-3d p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-black text-[#f4c430]" data-i="ordersTitle">Orders &amp; Porter Assign</h2>
+          <span id="ord-count" class="text-[11px] font-bold text-[#34d399]">0 Orders</span>
+        </div>
+        <div id="ord-filters" class="flex gap-1.5 overflow-x-auto pill-scroll"></div>
+        <div class="flex gap-1.5 pt-1 border-t border-[#185e43]">
+          <input id="new-status-inp" type="text" placeholder="Create Custom Status (e.g. Packing)" class="inp py-1.5 text-xs">
+          <button onclick="addStatus()" class="btn-mint px-3 text-xs whitespace-nowrap">+ Status</button>
+        </div>
+      </div>
+      <div id="orders-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- CHAT -->
+    <section id="view-chat" class="view hidden space-y-2.5">
+      <div class="card-3d p-3 space-y-2">
+        <div class="flex items-center justify-between text-[11px] font-bold text-[#34d399]">
+          <span>Private one-to-one customer chat</span>
+          <button onclick="toggleAlert()" id="btn-alert" class="text-[#f4c430]">Alert ON</button>
+        </div>
+        <div id="chat-avatars" class="flex gap-2 overflow-x-auto pill-scroll pb-0.5"></div>
+        <input id="chat-search" type="text" oninput="renderChat()" placeholder="Search customer..." class="inp py-1.5 text-xs">
+        <div class="flex items-center justify-between bg-[#072619] border border-[#185e43] rounded-xl px-3 py-1.5">
+          <div>
+            <div id="chat-name" class="text-xs font-black">Select Customer</div>
+            <div id="chat-porter" class="text-[10px] text-[#f4c430] font-bold">Porter: Raju Acharya</div>
+          </div>
+          <button onclick="clearChat()" class="text-[11px] text-red-400 font-bold">Clear</button>
+        </div>
+        <div id="chat-box" class="bg-[#04160f] border border-[#185e43] rounded-xl p-2.5 min-h-[180px] max-h-[270px] overflow-y-auto space-y-1.5"></div>
+        <div class="flex gap-1.5">
+          <input id="chat-inp" type="text" onkeydown="if(event.key==='Enter') sendChat()" placeholder="Type message..." class="inp flex-1">
+          <button onclick="sendChat()" class="btn-gold px-4 text-xs">Send</button>
+        </div>
+      </div>
+    </section>
+
+<section id="view-customers" class="view hidden space-y-2.5">
+      <div class="card-3d p-3 space-y-2">
+        <div class="flex items-center justify-between"><h2 class="text-sm font-black text-[#f4c430]">👥 Customers</h2><span id="customer-nav-count" class="text-[10px] text-emerald-200">0 customers</span></div>
+        <input id="customer-nav-search" class="inp" placeholder="Search customer by name or phone..." oninput="renderCustomerListNav()">
+        <div id="customer-nav-list" class="space-y-2"></div>
+      </div>
+    </section>
+<section id="view-customer" class="view hidden space-y-2.5">
+      <div class="card-3d p-3 space-y-3">
+        <div class="flex items-center justify-between"><h2 class="text-base font-black text-[#f4c430]">👤 My Customer Dashboard</h2><span class="text-[10px] text-emerald-200">Welcome</span></div>
+        <select id="portal-customer-select" onchange="customerPortalCid=this.value;renderCustomerPortal()" class="inp"></select>
+        <div class="flex items-center gap-3 rounded-2xl border border-[#8a7339] bg-[#104731] p-3">
+          <img id="portal-customer-photo" class="w-16 h-16 rounded-full object-cover border-2 border-[#f4c430] bg-[#072619]" src="" alt="Customer photo">
+          <div class="min-w-0 flex-1"><b id="portal-customer-name" class="text-[#f4c430] text-base"></b><div id="portal-customer-phone" class="text-xs"></div><div id="portal-customer-address" class="text-xs"></div></div>
+        </div>
+        <label class="text-xs">Update customer photo<input id="portal-customer-photo-file" type="file" accept="image/*" class="inp mt-1"></label>
+        <div class="grid grid-cols-3 gap-2"><div class="card-3d p-2 text-center"><b id="portal-order-count" class="text-lg">0</b><small class="block text-[10px]">Orders</small></div><div class="card-3d p-2 text-center"><b id="portal-spent" class="text-sm">Rs 0</b><small class="block text-[10px]">Total spent</small></div><div class="card-3d p-2 text-center"><b id="portal-rating">—</b><small class="block text-[10px]">My rating</small></div></div>
+      </div>
+      <div class="card-3d p-2">
+        <div class="grid grid-cols-6 gap-1 text-center" id="customer-portal-nav">
+          <button onclick="switchCustomerPanel('home')" data-cpanel="home" class="cpanel-btn btn-gold rounded-xl py-2 text-[10px]">🏠<br>Home</button>
+          <button onclick="switchCustomerPanel('orders')" data-cpanel="orders" class="cpanel-btn btn-dark rounded-xl py-2 text-[10px]">📦<br>Orders</button>
+          <button onclick="switchCustomerPanel('bills')" data-cpanel="bills" class="cpanel-btn btn-dark rounded-xl py-2 text-[10px]">🧾<br>Bills</button>
+          <button onclick="switchCustomerPanel('ratings')" data-cpanel="ratings" class="cpanel-btn btn-dark rounded-xl py-2 text-[10px]">⭐<br>Rating</button>
+          <button onclick="switchCustomerPanel('chat')" data-cpanel="chat" class="cpanel-btn btn-dark rounded-xl py-2 text-[10px]">💬<br>Chat</button>
+          <button onclick="switchCustomerPanel('cart')" data-cpanel="cart" class="cpanel-btn btn-dark rounded-xl py-2 text-[10px]">🛒<br>Cart</button>
+        </div>
+      </div>
+      <div id="cpanel-home" class="customer-panel card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">Welcome to your dashboard</h3><p class="text-xs text-emerald-100">यहाँ आफ्नो खरिद, अर्डर, बिल र पसलसँगको कुराकानी हेर्न सक्नुहुन्छ।</p><div id="portal-home-summary" class="text-xs"></div></div>
+      <div id="cpanel-orders" class="customer-panel hidden card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">📦 My Orders</h3><div id="portal-orders-list" class="space-y-2"></div></div>
+      <div id="cpanel-bills" class="customer-panel hidden card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">🧾 My Bills & Purchases</h3><div id="portal-purchases" class="space-y-2"></div></div>
+      <div id="cpanel-ratings" class="customer-panel hidden card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">⭐ Rate your purchase</h3><div id="portal-rating-list" class="space-y-2"></div></div>
+      <div id="cpanel-chat" class="customer-panel hidden card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">💬 Shop Chat</h3><div id="portal-chat-list" class="space-y-2"></div><p class="text-[10px] text-amber-200">Messages are a shared snapshot until online sync is enabled.</p></div>
+      <div id="cpanel-cart" class="customer-panel hidden card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">🛒 My Cart</h3><div id="portal-cart-content" class="text-xs text-emerald-100">Shopping cart and order placement will be connected when customer online sync is enabled. Your current offline POS cart stays private to the shop device.</div></div>
+      <div class="card-3d p-3 text-center"><b class="text-xs text-[#f4c430]">eSewa Payment</b><div id="portal-esewa" class="flex justify-center mt-2"></div><div id="portal-esewa-meta" class="text-[11px]"></div></div>
+    </section>
+    <!-- MORE -->
+    <section id="view-more" class="view hidden space-y-2.5">
+      <div class="flex gap-1.5 overflow-x-auto pill-scroll pb-0.5">
+        <button onclick="switchMore('stock')" data-m="stock" class="m-tab btn-gold px-3 py-1.5 text-[11px] whitespace-nowrap">Stock</button>
+        <button onclick="switchMore('wireless')" data-m="wireless" class="m-tab btn-dark px-3 py-1.5 text-[11px] whitespace-nowrap">Mobile Scan</button>
+        <button onclick="switchMore('qrmaker')" data-m="qrmaker" class="m-tab btn-dark px-3 py-1.5 text-[11px] whitespace-nowrap">QR Maker</button>
+        <button onclick="switchMore('members')" data-m="members" class="m-tab btn-dark px-3 py-1.5 text-[11px] whitespace-nowrap">Members</button>
+        <button onclick="switchMore('porters')" data-m="porters" class="m-tab btn-dark px-3 py-1.5 text-[11px] whitespace-nowrap">Porters</button>
+        <button onclick="switchMore('reports')" data-m="reports" class="m-tab btn-dark px-3 py-1.5 text-[11px] whitespace-nowrap">Profit/Loss</button>
+        <button onclick="switchMore('accounts')" data-m="accounts" class="m-tab btn-dark px-3 py-1.5 text-[11px] whitespace-nowrap">Accounts</button>
+        <button onclick="switchMore('esewa')" data-m="esewa" class="m-tab btn-dark px-3 py-1.5 text-[11px] whitespace-nowrap">eSewa QR</button>
+        <button onclick="switchMore('settings')" data-m="settings" class="m-tab btn-dark px-3 py-1.5 text-[11px] whitespace-nowrap">Settings &amp; Data</button>
+      </div>
+
+      <div id="m-stock" class="m-panel space-y-2.5">
+        <div class="card-3d p-2.5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-black text-[#f4c430] uppercase">Stock &amp; Inventory</h3>
+            <div class="flex gap-1.5">
+              <button onclick="openProdModal(null, true)" class="btn-mint px-2.5 py-1.5 text-[11px]">Scan + Add</button>
+              <button onclick="openProdModal(null, false)" class="btn-gold px-2.5 py-1.5 text-[11px]">+ Item</button>
+            </div>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="stock-search" oninput="renderStock()" placeholder="Search SKU or name..." class="inp py-1.5 text-xs">
+            <button onclick="toggleLowStock()" id="btn-low-stock" class="btn-dark px-2.5 text-[11px] whitespace-nowrap">Low Only</button>
+          </div>
+        </div>
+        <div id="stock-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      </div>
+
+      <div id="m-wireless" class="m-panel hidden card-3d p-4 text-center space-y-2.5">
+        <h3 class="text-sm font-black text-[#f4c430]">Wireless Mobile Scanner</h3>
+        <p class="text-[11px] text-emerald-200">Same Wi-Fi / hotspot par multiple phones ko direct POS se pair karein. Pair hone ke baad scan local network se aayega.</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="openLanPair('host')" class="btn-gold py-2 text-xs">Main POS · Add Scanner</button>
+          <button onclick="openLanPair('scanner')" class="btn-mint py-2 text-xs">Connect Another Mobile</button>
+        </div>
+        <div id="lan-peer-status" class="text-[10px] text-emerald-200">No mobile scanners connected</div>
+        <div class="text-xs font-mono text-[#2dd4bf]">Room ID: <b id="room-id-txt">SRM-1693</b></div>
+        <div id="room-qr" class="bg-white p-2.5 rounded-2xl inline-block mx-auto"></div>
+        <div class="flex gap-1.5"><input id="room-url" readonly class="inp text-xs font-mono"><button onclick="copyVal('room-url')" class="btn-gold px-3 text-xs">Copy</button></div>
+        <div class="flex gap-1.5">
+          <button onclick="openRemoteScannerModal(state.room)" class="btn-dark flex-1 py-2 text-xs text-[#f4c430]">Open Scanner Mode</button>
+          <select id="test-sku" class="inp text-xs flex-1"></select>
+          <button onclick="sendTestScan()" class="btn-mint px-3 text-xs whitespace-nowrap">Test Scan</button>
+        </div>
+      </div>
+
+      <div id="m-qrmaker" class="m-panel hidden card-3d p-3.5 space-y-2.5">
+        <h3 class="text-sm font-black text-[#f4c430]">QR &amp; Barcode Sticker Maker</h3>
+        <select id="stk-select" onchange="renderSticker()" class="inp"></select>
+        <div id="sticker-box" class="bg-white text-slate-900 rounded-2xl p-3 text-center space-y-1.5 max-w-xs mx-auto">
+          <img id="stk-img" src="" class="w-14 h-14 object-cover rounded-lg mx-auto hidden">
+          <div id="stk-title" class="text-xs font-black"></div>
+          <div id="stk-qr" class="flex justify-center"></div>
+          <svg id="stk-bar" class="mx-auto"></svg>
+          <div id="stk-meta" class="text-xs font-extrabold"></div>
+        </div>
+        <button onclick="printBox('sticker-box')" class="btn-gold w-full py-2 text-xs">Print Sticker</button>
+      </div>
+
+      <div id="m-members" class="m-panel hidden space-y-2">
+        <div class="flex justify-between items-center"><h3 class="text-sm font-black text-[#f4c430]">Members &amp; Udhar</h3><button onclick="openCustModal()" class="btn-gold px-3 py-1.5 text-xs">+ Add</button></div>
+        <div id="members-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      </div>
+
+      <div id="m-porters" class="m-panel hidden space-y-2.5">
+        <div id="porter-form-card" class="card-3d p-3 space-y-2"><h3 id="porter-form-title" class="text-sm font-black text-[#f4c430]">🛵 Add Delivery Staff</h3><p class="text-[10px] text-emerald-200">Profile details and hourly salary rate.</p>
+          <input id="porter-edit-id" type="hidden" value="">
+          <label class="block text-[10px] text-emerald-200">Full name<input id="porter-inp" placeholder="Full name" class="inp mt-1 text-xs"></label>
+          <div class="grid grid-cols-2 gap-2"><label class="block text-[10px] text-emerald-200">Phone<input id="porter-phone" placeholder="Phone number" class="inp mt-1 text-xs"></label><label class="block text-[10px] text-emerald-200">Hourly rate (Rs/hour)<input id="porter-rate" type="number" min="0" step="0.01" placeholder="e.g. 100" class="inp mt-1 text-xs"></label></div>
+          <label class="block text-[10px] text-emerald-200">Address<input id="porter-address" placeholder="Address" class="inp mt-1 text-xs"></label>
+          <label class="text-[11px] text-emerald-200">Profile photo<input id="porter-photo" type="file" accept="image/*" class="inp mt-1 text-xs"></label>
+          <div class="grid grid-cols-2 gap-2"><button id="porter-save-btn" onclick="addPorter()" class="btn-gold py-2 text-xs">+ Add Delivery Staff</button><button id="porter-cancel-btn" onclick="cancelEditDeliveryStaff()" class="btn-dark py-2 text-xs hidden">Cancel Edit</button></div>
+        </div><div id="porters-list" class="space-y-2"></div>
+      </div>
+
+      <div id="m-reports" class="m-panel hidden card-3d p-3.5 space-y-2 text-xs">
+        <h3 class="text-sm font-black text-[#f4c430]">Profit &amp; Loss</h3>
+        <div class="flex justify-between"><span>Revenue</span><b id="rep-rev" class="text-[#f4c430]">Rs 0</b></div>
+        <div class="flex justify-between"><span>Cost (COGS)</span><b id="rep-cogs">Rs 0</b></div>
+        <div class="flex justify-between"><span>Net Profit</span><b id="rep-profit" class="text-[#34d399]">Rs 0</b></div>
+        <div class="flex justify-between"><span>Udhar Pending</span><b id="rep-udhar" class="text-amber-300">Rs 0</b></div>
+      </div>
+
+      <div id="m-accounts" class="m-panel hidden space-y-2.5">
+        <div class="card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">💼 Accounts &amp; Hisab-Kitab</h3><p class="text-[10px] text-emerald-200">Income and expenses are saved on this device.</p>
+          <div class="grid grid-cols-2 gap-2"><label class="text-[11px]">Type<select id="acc-type" class="inp mt-1"><option value="expense">Expense / खर्च</option><option value="income">Other income / आम्दानी</option></select></label><label class="text-[11px]">Amount (Rs)<input id="acc-amount" type="number" min="0.01" step="0.01" class="inp mt-1" placeholder="0.00"></label></div>
+          <div class="grid grid-cols-2 gap-2"><label class="text-[11px]">Category<select id="acc-category" class="inp mt-1"><option>Stock Purchase</option><option>Rent</option><option>Salary</option><option>Electricity</option><option>Transport</option><option>Bank Fee</option><option>Other</option></select></label><label class="text-[11px]">Date<input id="acc-date" type="date" class="inp mt-1"></label></div>
+          <input id="acc-note" class="inp" placeholder="Description / विवरण"><button onclick="saveAccountEntry()" class="btn-gold w-full py-2 text-xs">+ Save Account Entry</button>
+        </div>
+        <div class="card-3d p-3 space-y-2"><h3 class="text-xs font-black text-[#f4c430]">Account Summary</h3><div class="grid grid-cols-2 gap-2">
+          <div class="rounded-xl bg-[#04160f] p-2"><small>Sales</small><b id="acc-sales" class="block text-sm text-[#f4c430]">Rs 0</b></div><div class="rounded-xl bg-[#04160f] p-2"><small>Other income</small><b id="acc-income" class="block text-sm">Rs 0</b></div><div class="rounded-xl bg-[#04160f] p-2"><small>Expenses</small><b id="acc-expenses" class="block text-sm text-amber-300">Rs 0</b></div><div class="rounded-xl bg-[#04160f] p-2"><small>Estimated net</small><b id="acc-net" class="block text-sm text-emerald-300">Rs 0</b></div></div>
+          <div class="text-[10px] text-emerald-200">Estimated net = sales − COGS − expenses + other income. Udhar is tracked separately.</div><div class="flex justify-between items-center"><b class="text-xs">Payment Breakdown</b><button onclick="exportAccountsCsv()" class="btn-dark px-2 py-1 text-[10px]">Export CSV</button></div><div id="acc-payments" class="space-y-1 text-[11px]"></div>
+        </div>
+        <div class="card-3d p-3 space-y-2"><h3 class="text-xs font-black text-[#f4c430]">Ledger / Entry History</h3><div id="acc-ledger" class="space-y-2"></div></div>
+      </div>
+
+      <div id="m-settings" class="m-panel hidden card-3d p-3.5 space-y-3"><h3 class="text-sm font-black text-[#f4c430]">Shop &amp; App Settings</h3>
+<label class="block text-xs">App name (header &amp; browser tab)<input id="set-app-name" class="inp mt-1" maxlength="40" placeholder="My POS App"></label><label class="block text-xs">Admin name<input id="set-admin-name" class="inp mt-1" maxlength="60" placeholder="Enter admin name"></label><label class="block text-xs">Shop name<input id="set-shop-name" class="inp mt-1"></label><label class="block text-xs">Tagline<input id="set-shop-tag" class="inp mt-1"></label><label class="block text-xs">Phone<input id="set-shop-phone" class="inp mt-1"></label><label class="block text-xs">Address<input id="set-shop-address" class="inp mt-1"></label>
+<button onclick="saveShopSettings()" class="btn-gold w-full py-2 text-xs">Save Shop &amp; Bill Details</button><div class="border-t border-rose-900/60 pt-3 space-y-2.5">
+  <div class="flex items-center justify-between"><h4 class="text-sm font-black text-rose-300">🗑️ Manual Data Delete</h4><span class="text-[10px] text-emerald-300">Admin only</span></div>
+  <p class="text-[11px] text-emerald-200">तल छानेका business records मात्र हट्छन्। App pages, settings, products र current stock सुरक्षित रहन्छन्। Automatic deletion हुँदैन।</p>
+  <div class="grid grid-cols-2 gap-2"><button onclick="selectAllDeleteData(true)" class="btn-mint py-2 text-xs">Select All</button><button onclick="selectAllDeleteData(false)" class="btn-dark py-2 text-xs">Clear Selection</button></div>
+  <div id="delete-data-options" class="space-y-1.5"></div>
+  <p class="text-[10px] text-amber-200">Delete गर्नु अघि JSON backup आफैँ डाउनलोड हुन्छ। Products, stock, staff, login र shop settings delete हुँदैनन्।</p>
+  <button onclick="deleteSelectedBusinessData()" class="btn-danger w-full py-2.5 text-xs">🗑️ Delete Selected Records</button>
+</div><div class="border-t border-[#185e43] pt-3 space-y-1.5"><h4 class="text-xs font-black text-[#f4c430]">Where is my data saved?</h4><div class="text-xs">Storage: <b id="storage-engine" class="text-[#34d399]">Checking…</b></div><div class="text-xs">Database: <b>smartretail_local_db</b></div><div class="text-xs">Store: <b>app_state / main</b></div><p class="text-[10px] text-emerald-200">Data isi mobile/browser ke private storage mein rehta hai. Bills GitHub par upload nahi hote. App uninstall ya browser data clear karne par data mit sakta hai. Safe copy ke liye Export Backup karein.</p><div class="grid grid-cols-2 gap-2"><button onclick="exportBackup()" class="btn-mint py-2 text-xs">Export Backup</button><label class="btn-dark py-2 text-xs text-center cursor-pointer">Import Backup<input type="file" accept="application/json" onchange="importBackup(event)" class="hidden"></label></div></div></div>
+      <div id="m-esewa" class="m-panel hidden card-3d p-3.5 space-y-2">
+        <h3 class="text-sm font-black text-[#f4c430]">Nepali eSewa QR Settings</h3>
+        <input id="es-merch" placeholder="Merchant Name" class="inp">
+        <input id="es-id" placeholder="eSewa ID / Mobile" class="inp">
+        <input id="es-file" type="file" accept="image/*" class="inp text-xs">
+        <img id="es-img" src="" class="max-h-36 mx-auto rounded-xl hidden">
+        <button onclick="saveEsewa()" class="btn-gold w-full py-2 text-xs">Save eSewa QR</button>
+      </div>
+
+
+    </section>
+    <section id="view-delivery" class="view hidden space-y-3 pb-20">
+      <div class="card-3d p-3 space-y-3"><div class="flex items-center justify-between"><span class="text-[10px] text-emerald-200 font-bold">DELIVERY PARTNER PORTAL</span><span id="delivery-duty-pill" class="rounded-full px-2.5 py-1 text-[10px] font-black bg-[#08291c]">Duty OFF</span></div>
+        <div class="flex items-center gap-3"><img id="delivery-avatar" class="w-16 h-16 rounded-full object-cover border-2 border-[#f4c430] bg-[#072619]" alt="Delivery staff"><div class="min-w-0 flex-1"><h2 id="delivery-name" class="text-lg font-black text-[#f4c430]">Delivery Partner</h2><p id="delivery-business" class="text-xs text-emerald-200"></p><p id="delivery-phone" class="text-xs"></p></div><span class="text-2xl">🛵</span></div>
+        <div class="grid grid-cols-3 gap-2"><div class="card-3d p-2 text-center"><b id="delivery-hours" class="text-sm">0 h</b><small class="block text-[10px]">Duty hours</small></div><div class="card-3d p-2 text-center"><b id="delivery-earned" class="text-sm">Rs 0</b><small class="block text-[10px]">Earned</small></div><div class="card-3d p-2 text-center"><b id="delivery-paid" class="text-sm">Rs 0</b><small class="block text-[10px]">Paid</small></div></div>
+        <div class="rounded-xl bg-[#04160f] border border-[#185e43] p-2 flex items-center justify-between gap-2"><div><small class="text-emerald-200">Hourly rate</small><b id="delivery-rate" class="block text-[#f4c430]">Rs 0 / hour</b></div><div class="text-right"><small class="text-emerald-200">Salary balance</small><b id="delivery-balance" class="block text-[#f4c430]">Rs 0</b></div></div><p class="text-[11px] text-emerald-200">Duty status Admin ले मात्र परिवर्तन गर्न सक्छ।</p>
+      </div>
+      <div id="delivery-panel-home" class="delivery-panel space-y-3"><div class="grid grid-cols-2 gap-2"><button onclick="deliveryShowTab('jobs')" class="btn-mint py-3 text-xs">📦 My Delivery Jobs</button><button onclick="deliveryShowTab('salary')" class="btn-gold py-3 text-xs">💰 Salary Statement</button></div><div class="card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">Today at a glance</h3><div class="grid grid-cols-2 gap-2 text-xs"><div class="bg-[#04160f] rounded-xl p-2">Assigned jobs <b id="delivery-today-jobs" class="block text-lg">0</b></div><div class="bg-[#04160f] rounded-xl p-2">Completed <b id="delivery-done-jobs" class="block text-lg">0</b></div></div><p class="text-[11px] text-emerald-200">नयाँ काम आएपछि Jobs मा हेर्नुहोस्। ग्राहकको ठेगानाबाट Map खोल्न सक्नुहुन्छ।</p></div></div>
+      <div id="delivery-panel-jobs" class="delivery-panel hidden space-y-2"><div class="flex items-center justify-between"><h3 class="text-sm font-black text-[#f4c430]">📦 My Delivery Jobs</h3><span id="delivery-job-count" class="text-[10px] text-emerald-200">0 jobs</span></div><div id="delivery-jobs" class="space-y-2"></div><h3 class="text-sm font-black text-[#f4c430] pt-2">Delivery History</h3><div id="delivery-history" class="space-y-2"></div></div>
+      <div id="delivery-panel-chat" class="delivery-panel hidden space-y-2"><div class="card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">💬 Admin Chat</h3><p class="text-[10px] text-amber-200">Messages are saved on this phone in offline mode. Admin लाई live पठाउन Online Sync चाहिन्छ।</p><div id="delivery-chat-list" class="space-y-2 max-h-72 overflow-y-auto"></div><textarea id="delivery-chat-input" rows="2" class="inp text-xs" placeholder="Write message to admin..."></textarea><button onclick="deliverySendMessage()" class="btn-gold w-full py-2 text-xs">Send Message</button></div></div>
+      <div id="delivery-panel-salary" class="delivery-panel hidden space-y-2"><div class="card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">💰 My Salary Statement</h3><div id="delivery-salary" class="space-y-1 text-xs"></div><button onclick="deliveryPrintSalary()" class="btn-gold w-full py-2 text-xs">🖨 Print / Save PDF</button></div></div>
+      <div id="delivery-panel-profile" class="delivery-panel hidden space-y-2"><div class="card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">👤 My Profile</h3><div class="text-xs space-y-2"><div class="flex justify-between"><span>Name</span><b id="delivery-profile-name">—</b></div><div class="flex justify-between"><span>Phone</span><b id="delivery-profile-phone">—</b></div><div class="flex justify-between"><span>Business</span><b id="delivery-profile-business">—</b></div><div class="flex justify-between"><span>Hourly rate</span><b id="delivery-profile-rate">—</b></div></div><div class="rounded-xl border border-[#185e43] p-2 text-[10px] text-emerald-200">For profile changes or salary corrections, contact the admin.</div></div></div>
+      <nav id="delivery-navbar" class="fixed bottom-0 left-0 right-0 z-40 border-t border-[#185e43] bg-[#041b12]/[.98] px-1 pt-2 pb-2" style="padding-bottom:calc(8px + env(safe-area-inset-bottom))"><div class="max-w-xl mx-auto grid grid-cols-5 gap-1 text-center"><button onclick="deliveryShowTab('home')" data-dnav="home" class="delivery-nav-btn active text-[#f4c430] text-[10px] font-black">🏠<span class="block">Home</span></button><button onclick="deliveryShowTab('jobs')" data-dnav="jobs" class="delivery-nav-btn text-emerald-200 text-[10px] font-bold">📦<span class="block">Jobs</span></button><button onclick="deliveryShowTab('chat')" data-dnav="chat" class="delivery-nav-btn text-emerald-200 text-[10px] font-bold">💬<span class="block">Chat</span></button><button onclick="deliveryShowTab('salary')" data-dnav="salary" class="delivery-nav-btn text-emerald-200 text-[10px] font-bold">💰<span class="block">Salary</span></button><button onclick="deliveryShowTab('profile')" data-dnav="profile" class="delivery-nav-btn text-emerald-200 text-[10px] font-bold">👤<span class="block">Profile</span></button></div></nav>
+    </section>
+  </main>
+
+  <nav class="bottom-nav no-print">
+    <div class="max-w-4xl mx-auto flex items-stretch gap-1 px-2 py-1.5 text-[10px] font-bold text-center overflow-x-auto whitespace-nowrap" style="scrollbar-width:none;-webkit-overflow-scrolling:touch">
+      <button onclick="switchTab('home')" data-nav="home" class="nav-item active flex-none min-w-[54px] px-2 py-2 rounded-xl" data-i="navHome">Home</button>
+      <button onclick="switchTab('billing')" data-nav="billing" class="nav-item flex-none min-w-[58px] px-2 py-2 rounded-xl" data-i="navBilling">Billing</button>
+      <button onclick="switchTab('cart')" data-nav="cart" class="nav-item relative flex-none min-w-[54px] px-2 py-2 rounded-xl"><span id="cart-badge" class="px-1 rounded-full bg-[#f4c430] text-[#062217] text-[9px] font-black mr-0.5">0</span><span data-i="navCart">Cart</span></button>
+      <button onclick="switchTab('orders')" data-nav="orders" class="nav-item flex-none min-w-[58px] px-2 py-2 rounded-xl" data-i="navOrders">Orders</button>
+      <button onclick="switchTab('chat')" data-nav="chat" class="nav-item flex-none min-w-[54px] px-2 py-2 rounded-xl" data-i="navChat">Chat</button>
+      <button onclick="switchTab('customers')" data-nav="customers" class="nav-item flex-none min-w-[78px] px-2 py-2 rounded-xl">👥 Customer</button>
+      <button onclick="switchTab('more')" data-nav="more" class="nav-item flex-none min-w-[54px] px-2 py-2 rounded-xl" data-i="navMore">More</button>
+    </div>
+  </nav>
+
+  <!-- MODALS -->
+  <div id="modal-delivery-qr" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 no-print"><div class="card-3d w-full max-w-sm p-4 space-y-3"><div class="flex justify-between"><b id="delivery-qr-title" class="text-sm text-[#f4c430]">Delivery Dashboard</b><button onclick="document.getElementById('modal-delivery-qr').classList.add('hidden')" class="text-xl">×</button></div><div id="delivery-qr-code" class="bg-white p-3 rounded-xl flex justify-center"></div><p class="text-center text-xs text-emerald-200">Scan this QR to open the Delivery Boy Dashboard.</p><p id="delivery-qr-link" class="hidden" aria-hidden="true"></p><button onclick="GenUICopyDeliveryLink()" class="btn-gold w-full py-2 text-xs">🔗 Copy Dashboard Link</button></div></div>
+  <div id="modal-biz" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 no-print">
+    <div class="card-3d w-full max-w-sm p-4 space-y-2">
+      <h3 class="text-sm font-black text-[#f4c430]">New Business</h3>
+      <input id="nb-name" placeholder="Business Name" class="inp">
+      <input id="nb-tag" placeholder="Tagline" class="inp">
+      <div class="flex gap-2"><button onclick="addBiz()" class="btn-gold flex-1 py-2 text-xs">Create</button><button onclick="closeModal('modal-biz')" class="btn-dark px-4 py-2 text-xs">Cancel</button></div>
+    </div>
+  </div>
+
+  <div id="modal-prod" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 no-print overflow-y-auto">
+    <div class="card-3d w-full max-w-md p-4 space-y-2 my-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="mp-title" class="text-sm font-black text-[#f4c430]">Add / Edit Product</h3>
+        <button onclick="startCam('stock')" class="btn-mint px-2.5 py-1 text-[10.5px]">Scan SKU</button>
+      </div>
+      <div id="cam-wrap-stock" class="hidden relative rounded-xl overflow-hidden border-2 border-[#34d399] bg-black">
+        <video id="cam-video-stock" playsinline muted class="w-full max-h-40 object-cover"></video>
+      </div>
+      <input id="mp-id" type="hidden">
+      <input id="mp-name" placeholder="Product Name" class="inp">
+      <div class="grid grid-cols-2 gap-2">
+        <input id="mp-sku" placeholder="SKU / Barcode" class="inp font-mono">
+        <input id="mp-cat" placeholder="Category" class="inp">
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <input id="mp-buy" type="number" placeholder="Kharid" class="inp">
+        <input id="mp-sell" type="number" placeholder="Bechne" class="inp">
+        <input id="mp-stock" type="number" placeholder="Stock" class="inp">
+      </div>
+      <div class="flex items-center gap-2.5 pt-1">
+        <img id="mp-img-prev" src="" class="w-12 h-12 rounded-xl object-cover border border-[#185e43] bg-[#04160f] hidden shrink-0">
+        <input id="mp-img-file" type="file" accept="image/*" class="inp text-[11px] flex-1">
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="saveProd()" class="btn-gold flex-1 py-2 text-xs">Save Item</button>
+        <button onclick="closeModal('modal-prod'); stopCam();" class="btn-dark px-4 py-2 text-xs">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-prod-view" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 no-print">
+    <div id="mpv-body" class="card-3d w-full max-w-sm p-4 space-y-2.5 text-xs"></div>
+  </div>
+
+  <div id="modal-cust" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 no-print">
+    <div class="card-3d w-full max-w-sm p-4 space-y-2">
+      <h3 class="text-sm font-black text-[#f4c430]">Add Customer</h3>
+      <input id="mc-name" placeholder="Name" class="inp">
+      <input id="mc-phone" placeholder="Phone" class="inp">
+      <input id="mc-addr" placeholder="Address" class="inp">
+      <div class="flex gap-2"><button onclick="saveCust()" class="btn-gold flex-1 py-2 text-xs">Save</button><button onclick="closeModal('modal-cust')" class="btn-dark px-4 py-2 text-xs">Cancel</button></div>
+    </div>
+  </div>
+
+  <div id="modal-customer-manage" class="hidden fixed inset-0 z-[55] bg-black/85 flex items-center justify-center p-3 no-print"><div class="card-3d w-full max-w-md max-h-[88vh] overflow-y-auto p-4 space-y-3"><div class="flex items-center justify-between"><h3 id="cm-title" class="text-sm font-black text-[#f4c430]">Customer</h3><button onclick="closeModal('modal-customer-manage')" class="btn-dark px-3 py-1">✕</button></div><div id="cm-view" class="hidden space-y-2"><div class="flex items-center gap-3"><img id="cm-photo" class="w-14 h-14 rounded-full object-cover border border-[#f4c430]" alt="Customer"><div><b id="cm-name-view" class="text-sm"></b><div id="cm-phone-view" class="text-xs text-emerald-200"></div><div id="cm-address-view" class="text-xs"></div></div></div><div class="grid grid-cols-3 gap-2 text-center"><div class="card-3d p-2"><b id="cm-orders" class="block"></b><small>Orders</small></div><div class="card-3d p-2"><b id="cm-spent" class="block"></b><small>Spent</small></div><div class="card-3d p-2"><b id="cm-due" class="block"></b><small>Udhar</small></div></div><h4 class="text-xs font-bold text-[#f4c430]">Purchase History</h4><div id="cm-history" class="space-y-1"></div><button onclick="editCustomer(customerManageId)" class="btn-gold w-full py-2 text-xs">✏️ Edit Customer</button></div><div id="cm-edit" class="hidden space-y-2"><input id="cm-name" class="inp" placeholder="Customer name"><input id="cm-phone" class="inp" placeholder="Phone"><textarea id="cm-address" class="inp" rows="2" placeholder="Address"></textarea><div class="flex gap-2"><button onclick="saveCustomerEdit()" class="btn-gold flex-1 py-2 text-xs">Save Changes</button><button onclick="viewCustomer(customerManageId)" class="btn-dark px-3 py-2 text-xs">Cancel</button></div></div><button id="cm-delete" onclick="deleteCustomer(customerManageId)" class="btn-dark w-full py-2 text-xs text-rose-300">🗑 Delete Customer</button></div></div>
+
+  <div id="modal-lan-pair" class="hidden fixed inset-0 z-[60] bg-black/90 flex items-center justify-center p-3 no-print">
+    <div class="card-3d w-full max-w-sm p-3 space-y-2.5 text-center">
+      <h3 class="text-sm font-black text-[#f4c430]" id="lan-title">Connect Scanner</h3>
+      <p class="text-[10px] text-emerald-200" id="lan-help">Keep both phones on the same Wi-Fi or hotspot.</p>
+      <video id="lan-video" playsinline muted class="w-full max-h-40 rounded-xl bg-black border border-[#185e43] hidden"></video>
+      <div id="lan-qr" class="bg-white rounded-xl p-2 mx-auto inline-block"></div>
+      <textarea id="lan-signal" class="inp text-[10px] font-mono" rows="3" placeholder="Pairing code appears here"></textarea>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="lan-primary" onclick="lanPrimaryAction()" class="btn-gold py-2 text-xs">Start</button>
+        <button onclick="lanScanCode()" class="btn-mint py-2 text-xs">Scan QR</button>
+      </div>
+      <div id="lan-status" class="text-[10px] text-emerald-200">Not connected</div>
+      <button onclick="closeLanPair()" class="btn-dark w-full py-2 text-xs">Close</button>
+    </div>
+  </div>
+  <div id="modal-remote-scan" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 no-print">
+    <div class="card-3d w-full max-w-sm p-4 space-y-3 text-center">
+      <div class="text-xs font-mono text-[#2dd4bf]">Room: <b id="rem-room-lbl">SRM-1693</b></div>
+      <h3 class="text-sm font-black text-[#f4c430]">Wireless Scanner Mode</h3>
+      <video id="rem-video" playsinline muted class="w-full max-h-52 rounded-xl bg-black border border-[#185e43]"></video>
+      <div class="flex gap-1.5">
+        <input id="rem-sku-inp" placeholder="Enter or scan SKU..." class="inp font-mono text-xs">
+        <button onclick="sendRemoteScan()" class="btn-gold px-3 text-xs whitespace-nowrap">Send</button>
+      </div>
+      <button onclick="closeRemoteScannerModal()" class="btn-dark w-full py-2 text-xs">Close Scanner</button>
+    </div>
+  </div>
+
+  <div id="modal-print" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="card-3d w-full max-w-xs p-3 space-y-2.5">
+      <div id="print-area" class="bg-white text-slate-900 rounded-xl p-3 text-xs font-mono"></div>
+      <div class="grid grid-cols-2 gap-2 no-print"><button onclick="window.print()" class="btn-gold py-2 text-xs">Print Bill</button><button onclick="sendLatestInvoiceToChat()" class="btn-mint py-2 text-xs">यही Messenger मा बिल पठाउनुहोस्</button></div><button onclick="closeModal('modal-print')" class="btn-dark w-full py-2 text-xs no-print">Close</button>
+    </div>
+  </div>
+
+  <script>
+    const KEY = 'smartretail_pro_v6';
+    const I18N = {
+      en: { navHome:'Home', navBilling:'Billing', navCart:'Cart', navOrders:'Orders', navChat:'Chat', navMore:'More', todaySales:"Today's Sales", totalOrders:'Total Orders', pending:'Needs Porter', stockValue:'Stock Value', quickActions:'Quick Actions', newBill:'+ New Bill', scanQr:'Scan Bill', scanAddStock:'Scan + Add Stock', addCust:'+ Customer', allBiz:'All Your Businesses', billingTitle:'QR & Barcode Billing', cartTitle:'Cart & Checkout', completeBill:'Complete Bill & Save Order', ordersTitle:'Orders & Porter Assign' },
+      hi: { navHome:'होम', navBilling:'बिलिंग', navCart:'कार्ट', navOrders:'ऑर्डर', navChat:'चैट', navMore:'अन्य', todaySales:'आज की बिक्री', totalOrders:'कुल ऑर्डर', pending:'पोर्टर बाकी', stockValue:'स्टॉक मूल्य', quickActions:'त्वरित कार्य', newBill:'+ नया बिल', scanQr:'स्कैन बिल', scanAddStock:'स्कैन + स्टॉक', addCust:'+ ग्राहक', allBiz:'आपके सभी व्यवसाय', billingTitle:'QR और बारकोड बिलिंग', cartTitle:'कार्ट और चेकआउट', completeBill:'बिल पूरा करें', ordersTitle:'ऑर्डर और पोर्टर' },
+      ne: { navHome:'गृह', navBilling:'बिलिङ', navCart:'कार्ट', navOrders:'अर्डर', navChat:'च्याट', navMore:'थप', todaySales:'आजको बिक्री', totalOrders:'जम्मा अर्डर', pending:'पोर्टर बाँकी', stockValue:'स्टक मूल्य', quickActions:'छिटो काम', newBill:'+ नयाँ बिल', scanQr:'स्क्यान बिल', scanAddStock:'स्कैन + स्टक', addCust:'+ ग्राहक', allBiz:'सबै व्यापार', billingTitle:'QR बिलिङ', cartTitle:'कार्ट', completeBill:'बिल पूरा गर्नुहोस्', ordersTitle:'अर्डर र पोर्टर' }
+    };
+    const seed = {
+      lang:'en', activeBiz:'b1', adminName:'Kul Prasad Acharya', avatar:'', room:'SRM-1693', alert:true,
+      businesses: [
+        { id:'b1', name:'SMART RETAIL MART', tagline:'Har Saman Mein Bharosa, Har Bill Mein Bachat', currency:'Rs', esewaMerchant:'Smart Retail Mart', esewaId:'9841000000', esewaQr:'', porters:['Raju Acharya','Bikash Thapa'], customStatuses:[],
+          products:[
+            {id:'p1',name:'Q.V Moisturizer Cream',sku:'SRM-3143',cat:'Beauty',buy:350,sell:396,stock:6,sold:5,img:''},
+            {id:'p2',name:'Arahar dall',sku:'SRM-9088',cat:'Grain',buy:160,sell:170,stock:9,sold:4,img:''}
+          ],
+          customers:[{id:'c1',name:'Baby Acharya',phone:'9841112233',address:'Derabassi',pts:40,udhar:0,orders:1,spent:792},{id:'c2',name:'Babita Acharya',phone:'7696326591',address:'Golden Palm',pts:50,udhar:290,orders:1,spent:290}],
+          orders:[{id:'ORD-1001',customerId:'c1',customerName:'Baby Acharya',items:[{name:'Q.V Moisturizer Cream',qty:2,price:396,buy:350}],total:792,payment:'Nepali eSewa QR',status:'NEW',porter:'',time:'10:15 AM'}],
+          chats:{c1:[{from:'customer',text:'Order deliver garnu hai.',time:'10:16 AM'}],c2:[]}, cart:[]
+        },
+        { id:'b2', name:'ACHARYA FOOD CART', tagline:'Fresh Momo, Chowmein & Sekuwa Express', currency:'Rs', esewaMerchant:'Acharya Food Cart', esewaId:'9841000001', esewaQr:'', porters:['Raju Acharya','Hari Bahadur'], customStatuses:['Kitchen Ready'],
+          products:[{id:'f1',name:'Veg Momo',sku:'AFC-101',cat:'Momo',buy:60,sell:120,stock:25,sold:14,img:''}],
+          customers:[{id:'fc1',name:'KP Acharya',phone:'+919797122503',address:'Haibtpur Road',pts:20,udhar:0,orders:1,spent:240}],
+          orders:[{id:'ORD-2001',customerId:'fc1',customerName:'KP Acharya',items:[{name:'Veg Momo',qty:2,price:120,buy:60}],total:240,payment:'Cash',status:'ASSIGNED',porter:'Raju Acharya',time:'10:30 AM'}],
+          chats:{fc1:[]}, cart:[]
+        }
+      ]
+    };
+    let state = JSON.parse(localStorage.getItem(KEY) || 'null') || seed;
+    const DB_NAME='smartretail_local_db', DB_STORE='app_state', DB_VERSION=1;
+    let localDb=null;
+    function openLocalDb(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(new Error('IndexedDB unavailable'));const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(DB_STORE))req.result.createObjectStore(DB_STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+    function readLocalState(db){return new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readonly');const req=tx.objectStore(DB_STORE).get('main');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});}
+    function writeLocalState(){if(!localDb)return;try{const tx=localDb.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put(state,'main');tx.onerror=()=>console.warn('IndexedDB save failed',tx.error);}catch(e){console.warn('IndexedDB save failed',e);}}
+    async function initialiseLocalDatabase(){try{localDb=await openLocalDb();const stored=await readLocalState(localDb);if(stored&&Array.isArray(stored.businesses)){state=stored;try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}render();}else writeLocalState();toast('Local database ready');}catch(e){console.warn('IndexedDB unavailable; using localStorage fallback',e);toast('Local storage mode');}}
+    initialiseLocalDatabase();
+    let tab='home', moreTab='stock', cat='ALL', ordFilter='ALL', chatCid=null, payMode='Cash', lowOnly=false, tempProdImg='';
+    let lastScan=0, lastRemoteScan=0, lastAcceptedSku='', lastAcceptedAt=0, camMode=null, stream=null, timer=null, remStream=null, remTimer=null, tempCartCustomerImg='';
+    let latestSharedOrder=null, customerPortalCid='', customerPortalShared=null;
+    let lanRole=null, lanPc=null, lanChannel=null, lanScanStream=null, lanScanTimer=null, lanScanStage=''; 
+    const lanPeers=new Set();
+    const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('sr_scan') : null;
+    if (bc) bc.onmessage = e => { if (e.data?.sku) handleScan(e.data.sku, true); };
+
+    const biz = () => state.businesses.find(x => x.id === state.activeBiz) || state.businesses[0];
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); writeLocalState(); } catch(e){ toast('Storage full - use smaller image'); } };
+    const toast = m => { const e=document.getElementById('toast'); e.textContent=m; e.classList.remove('hidden'); clearTimeout(window._t); window._t=setTimeout(()=>e.classList.add('hidden'),2200); };
+    const openModal = id => document.getElementById(id).classList.remove('hidden');
+    const closeModal = id => document.getElementById(id).classList.add('hidden');
+    const esc = s => String(s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const fmt = v => biz().currency + ' ' + Number(v||0).toLocaleString();
+
+    function compressImage(file, maxW, cb){
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxW / img.width);
+          const cv = document.createElement('canvas');
+          cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          cb(cv.toDataURL('image/jpeg', 0.72));
+        };
+        img.src = r.result;
+      };
+      r.readAsDataURL(file);
+    }
+
+    function setLang(l){ state.lang=l; save(); applyLang(); }
+    function applyLang(){
+      const d = I18N[state.lang]||I18N.en;
+      document.querySelectorAll('[data-i]').forEach(e=>{ const k=e.getAttribute('data-i'); if(d[k]) e.textContent=d[k]; });
+      ['en','hi','ne'].forEach(l=>{ const b=document.getElementById('lang-'+l); b.className = l===state.lang ? 'px-2 py-1 rounded-lg bg-[#f4c430] text-[#062217]' : 'px-2 py-1 rounded-lg text-emerald-200'; });
+    }
+    function switchTab(t){ tab=t; document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden')); const target=document.getElementById('view-'+t);if(!target)return;target.classList.remove('hidden');document.querySelectorAll('.nav-item').forEach(n=>{const active=n.dataset.nav===t;n.classList.toggle('active',active);if(active&&n.scrollIntoView)n.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});});if(t!=='billing')stopCam();render(); }
+    function goMore(m){ switchTab('more'); switchMore(m); }
+    function switchMore(m){
+      moreTab=m; document.querySelectorAll('.m-panel').forEach(p=>p.classList.add('hidden')); document.getElementById('m-'+m).classList.remove('hidden');
+      document.querySelectorAll('.m-tab').forEach(b=>b.className = b.dataset.m===m ? 'm-tab btn-gold px-3 py-1.5 text-[11px] whitespace-nowrap' : 'm-tab btn-dark px-3 py-1.5 text-[11px] whitespace-nowrap');
+      if(m==='wireless') renderWireless(); if(m==='qrmaker') renderSticker(); if(m==='porters') renderPorters(); if(m==='reports') renderReports(); if(m==='accounts') renderAccounts(); if(m==='esewa') renderEsewa(); if(m==='settings') renderShopSettings();
+    }
+    function switchBiz(id){ state.activeBiz=id; cat='ALL'; ordFilter='ALL'; chatCid=null; save(); render(); toast('Switched to '+biz().name); }
+    function addBiz(){
+      const name=document.getElementById('nb-name').value.trim().toUpperCase(); if(!name) return toast('Enter name');
+      const id='b_'+Date.now();
+      state.businesses.push({id,name,tagline:document.getElementById('nb-tag').value.trim()||'Multi-Business',currency:'Rs',esewaMerchant:name,esewaId:'',esewaQr:'',porters:['Raju Acharya'],customStatuses:[],products:[],customers:[],orders:[],chats:{},cart:[]});
+      state.activeBiz=id; closeModal('modal-biz'); save(); render();
+    }
+
+    function render(){
+      applyLang();
+      const b=biz();
+      document.getElementById('hdr-app-name').textContent=state.appName||'Smart POS';
+      document.getElementById('hdr-admin-name').textContent=state.adminName||'Kul Prasad Acharya';
+      document.title=state.appName||'SmartRetail POS';
+      document.getElementById('hdr-biz-name').textContent=b.name;
+      document.getElementById('hdr-biz-tagline').textContent=b.tagline;
+      document.getElementById('cloud-pill').textContent='Offline Ready';
+      document.getElementById('biz-pills').innerHTML=state.businesses.map(x=>`<button onclick="switchBiz('${x.id}')" class="px-2.5 py-1 rounded-xl text-[10.5px] font-extrabold whitespace-nowrap ${x.id===state.activeBiz?'btn-gold':'btn-dark'}">${esc(x.name)}</button>`).join('');
+      document.getElementById('cart-badge').textContent=b.cart.reduce((s,i)=>s+i.qty,0);
+      if(state.avatar){ document.getElementById('admin-avatar-img').src=state.avatar; document.getElementById('admin-avatar-img').classList.remove('hidden'); document.getElementById('admin-avatar-text').classList.add('hidden'); }
+      document.getElementById('kpi-sales').textContent=fmt(b.orders.reduce((s,o)=>s+o.total,0));
+      document.getElementById('kpi-orders').textContent=b.orders.length;
+      document.getElementById('kpi-pending').textContent=b.orders.filter(o=>o.status==='NEW').length;
+      document.getElementById('kpi-stockval').textContent=fmt(b.products.reduce((s,p)=>s+(p.sell||0)*(p.stock||0),0));
+      document.getElementById('kpi-biz-meta').textContent=state.businesses.length+' Businesses';
+      document.getElementById('home-biz-list').innerHTML=state.businesses.map(x=>`<button onclick="switchBiz('${x.id}')" class="w-full text-left p-2.5 rounded-xl border ${x.id===state.activeBiz?'bg-[#104731] border-[#f4c430]':'bg-[#072619] border-[#185e43]'}"><div class="flex justify-between"><b class="text-xs text-[#f4c430] truncate">${esc(x.name)}</b><span class="text-[10px] text-[#34d399] shrink-0">${x.products.length} items</span></div><div class="text-[10.5px] text-emerald-200 truncate">${esc(x.tagline)}</div></button>`).join('');
+      renderBilling(); renderCart(); renderOrders(); renderChat(); renderStock(); renderMembers(); renderCustomerListNav(); renderCustomerPortal(); if(tab==='more'&&moreTab==='settings')renderShopSettings();
+    }
+
+    async function startCam(mode){
+      if(stream && camMode===mode) return stopCam();
+      stopCam(); unlockLanAudio(); camMode=mode;
+      const wrap=document.getElementById('cam-wrap-'+mode), vid=document.getElementById('cam-video-'+mode);
+      wrap.classList.remove('hidden');
+      try{
+        stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+        vid.srcObject=stream; await vid.play();
+        if('BarcodeDetector' in window){
+          const det=new BarcodeDetector({formats:['qr_code','code_128','ean_13','ean_8']});
+          timer=setInterval(async()=>{ try{ const r=await det.detect(vid); if(r[0]) handleScan(r[0].rawValue,false); }catch(e){} },400);
+        }
+      }catch(e){ stopCam(); toast('Camera unavailable'); }
+    }
+    function stopCam(){ clearInterval(timer); if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } ['bill','stock'].forEach(m=>document.getElementById('cam-wrap-'+m)?.classList.add('hidden')); camMode=null; }
+    function handleScan(code, bypass){
+      const clean=String(code||'').trim(); if(!clean) return false;
+      const now=Date.now(); if(clean===lastAcceptedSku && now-lastAcceptedAt<2200) return false;
+      if(!bypass && now-lastScan<650) return false;
+      lastAcceptedSku=clean; lastAcceptedAt=now; lastScan=now; unlockLanAudio(); playScanBeep();
+      if(camMode==='stock'){
+        document.getElementById('mp-sku').value=clean;
+        stopCam();
+        const existing=biz().products.find(x=>x.sku.toLowerCase()===clean.toLowerCase());
+        if(existing){ openProdModal(existing.id, false); toast('Existing SKU: '+existing.name); }
+        else toast('New SKU scanned: '+clean);
+        return true;
+      }
+      const p=biz().products.find(x=>x.sku.toLowerCase()===clean.toLowerCase());
+      if(p){ addCart(p.id); toast('Scanned: '+p.name); } else toast('SKU not found: '+clean);
+      return true;
+    }
+    function simScan(){ const ps=biz().products; if(ps.length) handleScan(ps[Math.floor(Math.random()*ps.length)].sku, true); }
+
+    function openRemoteScannerModal(roomId){
+      state.room = roomId || state.room || 'SRM-1693';
+      document.getElementById('rem-room-lbl').textContent = state.room;
+      openModal('modal-remote-scan');
+      startRemoteCamera();
+    }
+    async function startRemoteCamera(){
+      stopRemoteCamera();
+      try{
+        remStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+        const v = document.getElementById('rem-video');
+        v.srcObject = remStream; await v.play();
+        if('BarcodeDetector' in window){
+          const det = new BarcodeDetector({formats:['qr_code','code_128','ean_13','ean_8']});
+          remTimer = setInterval(async()=>{ try{ const r=await det.detect(v); if(r[0]?.rawValue) pushRemoteSku(r[0].rawValue); }catch(e){} },450);
+        }
+      }catch(e){ toast('Camera blocked - type SKU'); }
+    }
+    function stopRemoteCamera(){ clearInterval(remTimer); if(remStream){ remStream.getTracks().forEach(t=>t.stop()); remStream=null; } }
+    function closeRemoteScannerModal(){ stopRemoteCamera(); closeModal('modal-remote-scan'); }
+    function sendRemoteScan(){ const i=document.getElementById('rem-sku-inp'); if(!i.value.trim()) return; pushRemoteSku(i.value.trim()); i.value=''; }
+    async function pushRemoteSku(sku){
+       const clean=String(sku||'').trim(); if(!clean) return;
+       const now=Date.now(); if(clean===lastRemoteSku && now-lastRemoteScan<2200) return;
+       if(!handleScan(clean, true)) return;
+       lastRemoteSku=clean; lastRemoteScan=now;
+       if(bc) bc.postMessage({sku:clean, room:state.room});
+     }
+
+     function renderBilling(){
+      const b=biz(), q=(document.getElementById('bill-search').value||'').toLowerCase();
+      const cats=['ALL',...new Set(b.products.map(p=>p.cat))];
+      document.getElementById('bill-cats').innerHTML=cats.map(c=>`<button onclick="cat='${esc(c)}';renderBilling()" class="px-2.5 py-1 rounded-full text-[10.5px] font-bold whitespace-nowrap ${cat===c?'btn-gold':'btn-dark'}">${c}</button>`).join('');
+      const list=b.products.filter(p=>(cat==='ALL'||p.cat===cat)&&(p.name.toLowerCase().includes(q)||p.sku.toLowerCase().includes(q)));
+      document.getElementById('bill-grid').innerHTML=list.map(p=>`
+        <div class="card-3d p-2.5 flex items-center gap-2.5">
+          ${p.img?`<img src="${p.img}" class="w-12 h-12 rounded-xl object-cover border border-[#185e43] shrink-0">`:`<div class="w-12 h-12 rounded-xl bg-[#04160f] border border-[#185e43] flex items-center justify-center text-[10px] font-black text-[#34d399] shrink-0">${esc(p.sku.slice(-4))}</div>`}
+          <div class="min-w-0 flex-1">
+            <div class="text-[10px] font-mono text-[#34d399]">${esc(p.sku)} | Bacha: ${p.stock}</div>
+            <div class="text-xs font-black truncate">${esc(p.name)}</div>
+            <div class="text-xs font-bold text-[#f4c430]">${fmt(p.sell)}</div>
+          </div>
+          <button onclick="addCart('${p.id}')" class="btn-gold px-3 py-2 text-xs shrink-0">+ Cart</button>
+        </div>`).join('');
+    }
+    function addCart(id){ const b=biz(), p=b.products.find(x=>x.id===id); if(!p) return; const e=b.cart.find(c=>c.id===id); if(e) e.qty++; else b.cart.push({id:p.id,name:p.name,img:p.img||'',price:p.sell,buy:p.buy,qty:1}); save(); render(); toast('Added '+p.name); }
+    function renderCart(){
+      const b=biz();
+      document.getElementById('cart-list').innerHTML=b.cart.length?b.cart.map(c=>`<div class="flex justify-between items-center bg-[#072619] border border-[#185e43] rounded-xl p-2 text-xs"><div class="flex items-center gap-2 min-w-0">${c.img?`<img src="${c.img}" class="w-9 h-9 rounded-lg object-cover shrink-0">`:''}<div class="truncate"><b>${esc(c.name)}</b><div class="text-[#f4c430]">${fmt(c.price)} x ${c.qty}</div></div></div><div class="flex gap-1 shrink-0"><button onclick="chgQty('${c.id}',-1)" class="btn-dark px-2">-</button><button onclick="chgQty('${c.id}',1)" class="btn-dark px-2">+</button></div></div>`).join(''):'<div class="text-xs text-emerald-300 text-center py-3">Cart empty</div>';
+      const customerSelect=document.getElementById('cart-cust'), previous=customerSelect.value;
+      customerSelect.innerHTML='<option value="">नयाँ ग्राहक / Walk-in</option>'+b.customers.map(c=>`<option value="${c.id}">${esc(c.name)} · ${esc(c.phone||'')}</option>`).join('');
+      if(previous && b.customers.some(c=>c.id===previous)) customerSelect.value=previous;
+      setPay(payMode); calcCart();
+    }
+    function chgQty(id,d){ const b=biz(), c=b.cart.find(x=>x.id===id); if(!c) return; c.qty+=d; if(c.qty<=0) b.cart=b.cart.filter(x=>x.id!==id); save(); render(); }
+    function clearCart(){ biz().cart=[]; save(); render(); }
+    function calcCart(){
+      const b=biz(), sub=b.cart.reduce((s,c)=>s+c.price*c.qty,0), disc=Number(document.getElementById('cart-disc').value||0), gst=Number(document.getElementById('cart-gst').value||0);
+      const tot=Math.round(Math.max(0,sub-disc)*(1+gst/100));
+      document.getElementById('c-sub').textContent=fmt(sub); document.getElementById('c-total').textContent=fmt(tot);
+      document.getElementById('esewa-pay-meta').textContent=(b.esewaMerchant||b.name)+' | '+(b.esewaId||'')+' | '+fmt(tot);
+      return tot;
+    }
+    function setPay(m){
+      payMode=m; document.querySelectorAll('.pay-btn').forEach(btn=>btn.className='pay-btn py-2 text-xs '+(btn.dataset.pay===m?'btn-gold':'btn-dark'));
+      const box=document.getElementById('esewa-pay-box'), qr=document.getElementById('esewa-pay-qr');
+      if(m==='Nepali eSewa QR'){ box.classList.remove('hidden'); const b=biz(); qr.innerHTML=b.esewaQr?`<img src="${b.esewaQr}" class="max-h-36">`:''; if(!b.esewaQr) try{ new QRCode(qr,{text:'esewa:'+(b.esewaId||'9841000000'),width:120,height:120}); }catch(e){} } else box.classList.add('hidden');
+    }
+    function loadCartCustomer(id){const c=biz().customers.find(x=>x.id===id);document.getElementById('cart-cust-name').value=c?.name||'';document.getElementById('cart-cust-phone').value=c?.phone||'';document.getElementById('cart-cust-address').value=c?.address||'';tempCartCustomerImg=c?.img||'';document.getElementById('cart-cust-image-status').textContent=c?.img?'Photo saved':'Optional';}
+    document.getElementById('cart-cust-image').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;compressImage(f,320,u=>{tempCartCustomerImg=u;document.getElementById('cart-cust-image-status').textContent='Photo ready';});});
+    function checkoutOrder(){
+      const b=biz();if(!b.cart.length)return toast('Cart empty');
+      const tot=calcCart(),selectedId=document.getElementById('cart-cust').value,name=document.getElementById('cart-cust-name').value.trim(),phone=document.getElementById('cart-cust-phone').value.trim(),address=document.getElementById('cart-cust-address').value.trim();
+      let cust=b.customers.find(c=>c.id===selectedId);
+      if(name){if(!cust&&phone)cust=b.customers.find(c=>(c.phone||'').replace(/\D/g,'')===phone.replace(/\D/g,''));if(!cust){cust={id:'c_'+Date.now(),name,phone,address,img:tempCartCustomerImg||'',pts:0,udhar:0,orders:0,spent:0};b.customers.unshift(cust);b.chats[cust.id]=[];}else{cust.name=name;cust.phone=phone;cust.address=address;if(tempCartCustomerImg)cust.img=tempCartCustomerImg;}}
+      const ord={id:'ORD-'+Math.floor(1000+Math.random()*9000),customerId:cust?.id||'',customerName:cust?.name||'Walk-in',customerPhone:cust?.phone||'',customerAddress:cust?.address||'',items:[...b.cart],total:tot,payment:payMode,status:'NEW',porter:'',time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
+      b.cart.forEach(c=>{const p=b.products.find(x=>x.id===c.id);if(p){p.stock=Math.max(0,p.stock-c.qty);p.sold=(p.sold||0)+c.qty;}});
+      if(cust){cust.orders=(cust.orders||0)+1;cust.spent=(cust.spent||0)+tot;cust.pts=(cust.pts||0)+Math.floor(tot/20);if(payMode==='Udhar')cust.udhar=(cust.udhar||0)+tot;}
+      b.orders.unshift(ord);latestSharedOrder={...ord,shopName:b.name};b.cart=[];save();render();
+      document.getElementById('cart-cust').value='';document.getElementById('cart-cust-name').value='';document.getElementById('cart-cust-phone').value='';document.getElementById('cart-cust-address').value='';document.getElementById('cart-cust-image').value='';tempCartCustomerImg='';
+      openPrint(buildInvoiceHtml(b,ord));
+    }
+    function sendLatestInvoiceToChat(){
+      const o=latestSharedOrder;if(!o)return toast('बिल भेटिएन');
+      if(!o.customerId)return toast('पहिले बिलमा ग्राहक छान्नुहोस्');
+      const b=biz(),cust=b.customers.find(x=>x.id===o.customerId);if(!cust)return toast('ग्राहक भेटिएन');
+      const rows=o.items.map(i=>'• '+i.name+' × '+i.qty+' = '+fmt(i.price*i.qty)).join('\n');
+      const message='🙏 नमस्कार '+(o.customerName||'आदरणीय ग्राहक')+' ज्यू!\n\n'+(o.shopName||'हाम्रो पसल')+' बाट तपाईंको खरिदका लागि धन्यवाद। तपाईंको बिल तल छुट्टै पठाइएको छ।\n\nहामीलाई विश्वास गर्नुभएकोमा धेरै धन्यवाद। फेरि भेटौँला! 🌸';
+      b.chats[cust.id]=b.chats[cust.id]||[];
+      b.chats[cust.id].push({from:'admin',text:message,time:Date.now()});
+      b.chats[cust.id].push({from:'admin',text:'',invoice:{id:o.id,items:o.items.map(i=>({name:i.name,qty:i.qty,price:i.price})),total:o.total,payment:o.payment,esewaQr:(/esewa/i.test(o.payment||'')?b.esewaQr||'':''),esewaMerchant:b.esewaMerchant||b.name,esewaId:b.esewaId||''},time:Date.now()});
+      chatCid=cust.id;save();closeModal('modal-print');switchTab('chat');toast('बिल यही Messenger मा पठाइयो');
+    }
+
+    function renderOrders(){
+      const b=biz(), sts=['NEW','ASSIGNED','DELIVERED','CANCELLED',...b.customStatuses];
+      document.getElementById('ord-count').textContent=b.orders.length+' Orders';
+      document.getElementById('ord-filters').innerHTML=['ALL',...sts].map(s=>`<button onclick="ordFilter='${esc(s)}';renderOrders()" class="px-2.5 py-1 rounded-full text-[10.5px] font-bold whitespace-nowrap ${ordFilter===s?'btn-gold':'btn-dark'}">${esc(s)}</button>`).join('');
+      const list=ordFilter==='ALL'?b.orders:b.orders.filter(o=>o.status===ordFilter);
+      document.getElementById('orders-list').innerHTML=list.map(o=>{
+        const cls=o.status==='NEW'?'order-new':o.status==='ASSIGNED'?'order-assigned':o.status==='DELIVERED'?'order-delivered':'order-custom';
+        return `<div class="${cls} p-3 space-y-2"><div class="flex justify-between"><div><b>${o.id}</b> <span class="text-[10px] px-2 py-0.5 rounded bg-black/40 text-[#f4c430] font-black">${esc(o.status)}</span><div class="text-xs text-emerald-100">${esc(o.customerName)} | ${esc(o.payment)}</div></div><b class="text-[#f4c430]">${fmt(o.total)}</b></div><div class="grid grid-cols-2 gap-1.5"><select onchange="setPorter('${o.id}',this.value)" class="inp py-1.5 text-xs"><option value="">-- Porter --</option>${b.porters.map(p=>`<option ${o.porter===p?'selected':''}>${esc(p)}</option>`).join('')}</select><select onchange="setStatus('${o.id}',this.value)" class="inp py-1.5 text-xs">${sts.map(s=>`<option ${o.status===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div><button onclick="shareOrderChat('${o.id}')" class="btn-dark w-full py-1.5 text-[11px]">Share Status to Chat</button></div>`;
+      }).join('');
+    }
+    function addStatus(){ const v=document.getElementById('new-status-inp').value.trim(); if(!v) return; if(!biz().customStatuses.includes(v)) biz().customStatuses.push(v); document.getElementById('new-status-inp').value=''; save(); renderOrders(); }
+    function setPorter(id,p){ const o=biz().orders.find(x=>x.id===id); if(o){ o.porter=p; if(p&&o.status==='NEW') o.status='ASSIGNED'; save(); renderOrders(); } }
+    function setStatus(id,s){ const o=biz().orders.find(x=>x.id===id); if(o){ o.status=s; save(); renderOrders(); } }
+    function shareOrderChat(id){
+      const b=biz(), o=b.orders.find(x=>x.id===id); if(!o) return;
+      const cid=o.customerId||b.customers[0]?.id; if(!cid) return toast('No customer');
+      (b.chats[cid]=b.chats[cid]||[]).push({from:'admin',text:`Order ${o.id}: ${o.status}${o.porter?' ('+o.porter+')':''} - ${fmt(o.total)}`});
+      chatCid=cid; save(); switchTab('chat');
+    }
+
+    function renderChat(){
+      const b=biz(), q=(document.getElementById('chat-search').value||'').toLowerCase(), cs=b.customers.filter(c=>c.name.toLowerCase().includes(q));
+      if(!chatCid && cs[0]) chatCid=cs[0].id;
+      document.getElementById('chat-avatars').innerHTML=cs.map(c=>`<button onclick="chatCid='${c.id}';renderChat()" class="shrink-0 w-16 p-1.5 rounded-xl border text-[10px] font-bold truncate ${c.id===chatCid?'bg-[#104731] border-[#f4c430]':'bg-[#072619] border-[#185e43]'}">${esc(c.name)}</button>`).join('');
+      const cur=b.customers.find(c=>c.id===chatCid);
+      document.getElementById('chat-name').textContent=cur?cur.name:'No Customer';
+      const msgs=cur?(b.chats[cur.id]||[]):[];
+      document.getElementById('chat-box').innerHTML=msgs.map(m=>`<div class="flex ${m.from==='admin'?'justify-end':'justify-start'}"><div class="max-w-[92%] px-3 py-2 rounded-2xl text-xs ${m.from==='admin'?'bg-[#f4c430] text-[#062217] font-bold':'bg-[#0d3e2b] border border-[#185e43]'}"><div class="whitespace-pre-wrap">${esc(m.text||'')}</div>${m.invoice?`<div class="mt-2 rounded-xl bg-white text-slate-900 p-2.5 space-y-1.5"><div class="font-black text-center text-emerald-800">🧾 ${esc(m.invoice.id)}</div><div class="text-[11px]">${m.invoice.items.map(i=>`<div class="flex justify-between gap-2"><span>${esc(i.name)} × ${i.qty}</span><b>${fmt(i.qty*i.price)}</b></div>`).join('')}</div><div class="border-t pt-1 font-black flex justify-between"><span>जम्मा रकम</span><span>${fmt(m.invoice.total)}</span></div><div class="text-[10px]">भुक्तानी: ${esc(m.invoice.payment)}</div>${m.invoice.esewaQr?`<div class="border-t pt-2 text-center"><b class="text-emerald-700">eSewa QR बाट भुक्तानी</b><img src="${m.invoice.esewaQr}" alt="eSewa QR" class="w-32 h-32 object-contain mx-auto mt-1"><div class="text-[10px]">${esc(m.invoice.esewaMerchant||'eSewa')}</div>${m.invoice.esewaId?`<div class="text-[10px]">eSewa ID: ${esc(m.invoice.esewaId)}</div>`:''}</div>`:''}</div>`:''}</div></div>`).join('');
+    }
+    function sendChat(){ const b=biz(), i=document.getElementById('chat-inp'), t=i.value.trim(); if(!t||!chatCid) return; (b.chats[chatCid]=b.chats[chatCid]||[]).push({from:'admin',text:t}); i.value=''; save(); renderChat(); }
+    function clearChat(){ if(chatCid){ biz().chats[chatCid]=[]; save(); renderChat(); } }
+    function toggleAlert(){ state.alert=!state.alert; document.getElementById('btn-alert').textContent=state.alert?'Alert ON':'Muted'; save(); }
+
+    function toggleLowStock(){ lowOnly=!lowOnly; document.getElementById('btn-low-stock').className=(lowOnly?'btn-gold':'btn-dark')+' px-2.5 text-[11px] whitespace-nowrap'; renderStock(); }
+    function renderStock(){
+      const b=biz(), q=(document.getElementById('stock-search')?.value||'').toLowerCase();
+      const list=b.products.filter(p=>(!lowOnly||p.stock<=5)&&(p.name.toLowerCase().includes(q)||p.sku.toLowerCase().includes(q)));
+      document.getElementById('stock-list').innerHTML=list.map(p=>`
+        <div class="card-3d p-2.5 space-y-2">
+          <div class="flex items-center gap-2.5">
+            ${p.img?`<img src="${p.img}" class="w-12 h-12 rounded-xl object-cover border border-[#185e43] shrink-0">`:`<div class="w-12 h-12 rounded-xl bg-[#04160f] border border-[#185e43] flex items-center justify-center text-[10px] font-black text-[#34d399] shrink-0">IMG</div>`}
+            <div class="min-w-0 flex-1">
+              <div class="flex justify-between text-[10px] font-mono text-[#34d399]"><span>${esc(p.sku)}</span><b class="${p.stock<=5?'text-amber-300':'text-[#34d399]'}">Bacha: ${p.stock}</b></div>
+              <div class="text-xs font-black truncate">${esc(p.name)}</div>
+              <div class="text-[11px] text-[#f4c430]">Buy ${fmt(p.buy)} / Sell ${fmt(p.sell)}</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-4 gap-1 text-[10.5px]">
+            <button onclick="viewProd('${p.id}')" class="btn-dark py-1">View</button>
+            <button onclick="openProdModal('${p.id}',false)" class="btn-dark py-1">Edit</button>
+            <button onclick="restock('${p.id}')" class="btn-gold py-1">+5</button>
+            <button onclick="delProd('${p.id}')" class="btn-danger py-1">Del</button>
+          </div>
+        </div>`).join('');
+    }
+    function openProdModal(id, autoScan){
+      const p = id ? biz().products.find(x=>x.id===id) : null;
+      document.getElementById('mp-title').textContent = p ? 'Edit Product' : 'Add Product';
+      document.getElementById('mp-id').value = p?.id || '';
+      document.getElementById('mp-name').value = p?.name || '';
+      document.getElementById('mp-sku').value = p?.sku || ('SRM-'+Math.floor(1000+Math.random()*9000));
+      document.getElementById('mp-cat').value = p?.cat || 'General';
+      document.getElementById('mp-buy').value = p?.buy ?? '';
+      document.getElementById('mp-sell').value = p?.sell ?? '';
+      document.getElementById('mp-stock').value = p?.stock ?? 10;
+      tempProdImg = p?.img || '';
+      const prev = document.getElementById('mp-img-prev');
+      if(tempProdImg){ prev.src=tempProdImg; prev.classList.remove('hidden'); } else prev.classList.add('hidden');
+      openModal('modal-prod');
+      if(autoScan) startCam('stock');
+    }
+    document.getElementById('mp-img-file').addEventListener('change', e=>{
+      const f=e.target.files[0]; if(!f) return;
+      compressImage(f, 320, url=>{ tempProdImg=url; const prev=document.getElementById('mp-img-prev'); prev.src=url; prev.classList.remove('hidden'); });
+    });
+    function saveProd(){
+      const b=biz(), id=document.getElementById('mp-id').value, name=document.getElementById('mp-name').value.trim();
+      const sku=document.getElementById('mp-sku').value.trim()||'SKU';
+      if(!name) return toast('Enter name');
+      const item={id:id||('p_'+Date.now()),name,sku,cat:document.getElementById('mp-cat').value.trim()||'General',buy:Number(document.getElementById('mp-buy').value||0),sell:Number(document.getElementById('mp-sell').value||0),stock:Number(document.getElementById('mp-stock').value||0),sold:0,img:tempProdImg};
+      if(id){ const i=b.products.findIndex(x=>x.id===id); if(i>=0){ item.sold=b.products[i].sold||0; b.products[i]=item; } }
+      else b.products.unshift(item);
+      stopCam(); closeModal('modal-prod'); save(); render(); toast('Saved');
+    }
+    function viewProd(id){
+      const p=biz().products.find(x=>x.id===id); if(!p) return;
+      document.getElementById('mpv-body').innerHTML=`
+        <div class="flex justify-between items-center"><b class="text-sm text-[#f4c430]">${esc(p.name)}</b><button onclick="closeModal('modal-prod-view')" class="text-red-400 font-bold">X</button></div>
+        ${p.img?`<img src="${p.img}" class="w-full h-40 object-cover rounded-xl border border-[#185e43]">`:''}
+        <div class="grid grid-cols-2 gap-1.5 bg-[#04160f] p-2.5 rounded-xl border border-[#185e43]">
+          <div>SKU: <b>${esc(p.sku)}</b></div><div>Cat: <b>${esc(p.cat)}</b></div>
+          <div>Buy: <b>${fmt(p.buy)}</b></div><div>Sell: <b class="text-[#f4c430]">${fmt(p.sell)}</b></div>
+          <div>Stock: <b class="text-[#34d399]">${p.stock}</b></div><div>Sold: <b>${p.sold||0}</b></div>
+        </div>
+        <div class="flex gap-2"><button onclick="closeModal('modal-prod-view');openProdModal('${p.id}',false)" class="btn-gold flex-1 py-2">Edit</button><button onclick="closeModal('modal-prod-view');addCart('${p.id}')" class="btn-mint flex-1 py-2">+ Cart</button></div>`;
+      openModal('modal-prod-view');
+    }
+    function delProd(id){ if(!confirm('Delete this item?')) return; biz().products=biz().products.filter(x=>x.id!==id); save(); render(); toast('Deleted'); }
+    function restock(id){ const p=biz().products.find(x=>x.id===id); if(p){ p.stock+=5; save(); render(); } }
+
+    let customerManageId='';
+    function openCustModal(){document.getElementById('mc-name').value='';document.getElementById('mc-phone').value='';document.getElementById('mc-addr').value='';openModal('modal-cust');}
+    function saveCust(){const name=document.getElementById('mc-name').value.trim();if(!name)return toast('Customer name required');const id='c_'+Date.now(),b=biz();b.customers.unshift({id,name,phone:document.getElementById('mc-phone').value.trim(),address:document.getElementById('mc-addr').value.trim(),pts:0,udhar:0,orders:0,spent:0});if(!b.chats)b.chats={};b.chats[id]=[];closeModal('modal-cust');save();render();toast('Customer added');}
+    function viewCustomer(id){const b=biz(),c=b.customers.find(x=>x.id===id);if(!c)return;customerManageId=id;const orders=b.orders.filter(o=>o.customerId===id);document.getElementById('cm-title').textContent='Customer Details';document.getElementById('cm-view').classList.remove('hidden');document.getElementById('cm-edit').classList.add('hidden');document.getElementById('cm-delete').classList.remove('hidden');document.getElementById('cm-photo').src=c.img||'';document.getElementById('cm-name-view').textContent=c.name||'';document.getElementById('cm-phone-view').textContent=c.phone||'Phone not added';document.getElementById('cm-address-view').textContent=c.address||'Address not added';document.getElementById('cm-orders').textContent=orders.length;document.getElementById('cm-spent').textContent=fmt(orders.reduce((n,o)=>n+Number(o.total||0),0));document.getElementById('cm-due').textContent=fmt(c.udhar||0);document.getElementById('cm-history').innerHTML=orders.length?orders.slice().reverse().slice(0,20).map(o=>'<div class="rounded-lg bg-[#04160f] p-2 text-xs flex justify-between gap-2"><span><b>'+esc(o.id)+'</b><small class="block text-emerald-200">'+esc(o.time||'')+' · '+esc(o.status||'')+'</small></span><b>'+fmt(o.total)+'</b></div>').join(''):'<div class="text-xs text-emerald-200">No purchase history.</div>';openModal('modal-customer-manage');}
+    function editCustomer(id){const c=biz().customers.find(x=>x.id===id);if(!c)return;customerManageId=id;document.getElementById('cm-title').textContent='Edit Customer';document.getElementById('cm-view').classList.add('hidden');document.getElementById('cm-edit').classList.remove('hidden');document.getElementById('cm-delete').classList.add('hidden');document.getElementById('cm-name').value=c.name||'';document.getElementById('cm-phone').value=c.phone||'';document.getElementById('cm-address').value=c.address||'';openModal('modal-customer-manage');}
+    function saveCustomerEdit(){const c=biz().customers.find(x=>x.id===customerManageId);if(!c)return;const name=document.getElementById('cm-name').value.trim();if(!name)return toast('Customer name required');c.name=name;c.phone=document.getElementById('cm-phone').value.trim();c.address=document.getElementById('cm-address').value.trim();save();closeModal('modal-customer-manage');render();toast('Customer updated');}
+    function deleteCustomer(id){const b=biz(),c=b.customers.find(x=>x.id===id);if(!c)return;const linked=b.orders.filter(o=>o.customerId===id).length;if(!confirm('Delete customer '+c.name+'?\n'+linked+' past bill(s) will remain in sales history. This cannot be undone.'))return;b.customers=b.customers.filter(x=>x.id!==id);if(b.chats)delete b.chats[id];save();closeModal('modal-customer-manage');render();toast('Customer deleted; old bills kept');}
+    function settleUdhar(id){ const c=biz().customers.find(x=>x.id===id); if(!c) return; c.udhar=0; save(); renderMembers(); renderReports(); toast('Udhar settled'); }
+    function renderMembers(){
+      document.getElementById('members-list').innerHTML=biz().customers.map(c=>`
+        <div class="card-3d p-2.5 space-y-2">
+          <div class="flex justify-between items-start gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">${c.img?`<img src="${c.img}" alt="Customer" class="w-9 h-9 rounded-full object-cover border border-[#185e43] shrink-0">`:`<div class="w-9 h-9 rounded-full bg-[#08291c] border border-[#185e43] flex items-center justify-center shrink-0">👤</div>`}<b class="text-xs truncate block">${esc(c.name)}</b></div>
+              <div class="text-[10.5px] text-[#34d399] truncate">${esc(c.phone)} | Udhar: <b class="text-amber-300">${fmt(c.udhar)}</b></div>
+              ${c.address?`<a href="https://maps.google.com/?q=${encodeURIComponent(c.address)}" target="_blank" class="text-[10px] text-[#2dd4bf] underline">Maps</a>`:''}
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#f4c430] text-[#062217] font-black">${c.pts||0} Pts</span>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="chatCid='${c.id}';switchTab('chat')" class="btn-dark flex-1 py-1 text-[11px]">Chat</button><button data-customer="${esc(c.id)}" onclick="viewCustomer(this.dataset.customer)" class="btn-mint px-2 py-1 text-[10px]">View</button><button data-customer="${esc(c.id)}" onclick="editCustomer(this.dataset.customer)" class="btn-dark px-2 py-1 text-[10px]">Edit</button><button data-customer="${esc(c.id)}" onclick="deleteCustomer(this.dataset.customer)" class="btn-dark px-2 py-1 text-[10px] text-rose-300">Delete</button>
+            ${c.udhar>0?`<button onclick="settleUdhar('${c.id}')" class="btn-mint px-2.5 py-1 text-[11px]">Settle</button>`:''}
+          </div>
+        </div>`).join('');
+    }
+    function renderCustomerListNav(){
+      const box=document.getElementById('customer-nav-list');if(!box)return;
+      const q=(document.getElementById('customer-nav-search')?.value||'').toLowerCase();
+      const customers=biz().customers.filter(c=>(c.name||'').toLowerCase().includes(q)||(c.phone||'').toLowerCase().includes(q));
+      document.getElementById('customer-nav-count').textContent=customers.length+' customers';
+      box.innerHTML=customers.length?customers.map(c=>'<div class="flex items-center gap-2 rounded-xl border border-[#185e43] bg-[#04160f] p-2"><div class="w-10 h-10 rounded-full overflow-hidden border border-[#f4c430] shrink-0">'+(c.img?'<img src="'+c.img+'" class="w-full h-full object-cover">':'<div class="w-full h-full flex items-center justify-center">👤</div>')+'</div><div class="min-w-0 flex-1"><b class="block text-xs truncate">'+esc(c.name)+'</b><div class="text-[10px] text-emerald-200">'+esc(c.phone||'No phone')+'</div></div><div class="grid grid-cols-2 gap-1"><button data-customer="'+esc(c.id)+'" onclick="viewCustomer(this.dataset.customer)" class="btn-mint px-2 py-1 text-[10px]">View</button><button data-customer="'+esc(c.id)+'" onclick="editCustomer(this.dataset.customer)" class="btn-dark px-2 py-1 text-[10px]">Edit</button><button data-customer="'+esc(c.id)+'" onclick="customerPortalCid=this.dataset.customer;customerPortalShared=null;switchTab(\'customer\')" class="btn-mint px-2 py-1 text-[10px]">Dashboard</button><button data-customer="'+esc(c.id)+'" onclick="deleteCustomer(this.dataset.customer)" class="btn-dark px-2 py-1 text-[10px] text-rose-300">Delete</button></div></div>').join(''):'<div class="text-xs text-emerald-200 text-center py-4">No customers found.</div>';
+    }
+    let customerPanel='home';
+    function switchCustomerPanel(panel){
+      customerPanel=panel;
+      document.querySelectorAll('.customer-panel').forEach(el=>el.classList.toggle('hidden',el.id!=='cpanel-'+panel));
+      document.querySelectorAll('.cpanel-btn').forEach(el=>{const active=el.dataset.cpanel===panel;el.className='cpanel-btn '+(active?'btn-gold':'btn-dark')+' rounded-xl py-2 text-[10px]';});
+    }
+    function choosePortalRating(orderId,rating){
+      if(!customerPortalShared)return;
+      const key='smartpos_customer_ratings_'+(customerPortalShared.phone||'guest');
+      let ratings={};try{ratings=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}
+      const old=ratings[orderId];ratings[orderId]={rating:Number(rating),review:typeof old==='object'?(old.review||''):'',submittedAt:typeof old==='object'?(old.submittedAt||0):0};
+      localStorage.setItem(key,JSON.stringify(ratings));renderCustomerPortal();
+    }
+    function submitPortalRating(orderId){
+      if(!customerPortalShared){toast('Customer link not available');return;}
+      const key='smartpos_customer_ratings_'+(customerPortalShared.phone||'guest');
+      let ratings={};try{ratings=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}
+      const current=ratings[orderId];const rating=typeof current==='object'?Number(current.rating||0):Number(current||0);
+      const field=document.getElementById('portal-review-'+orderId),review=(field?.value||'').trim();
+      if(!rating){toast('Please select stars first');return;}
+      ratings[orderId]={rating,review,submittedAt:Date.now()};
+      try{localStorage.setItem(key,JSON.stringify(ratings));toast('धन्यवाद! Rating यस फोनमा सुरक्षित भयो।');renderCustomerPortal();}
+      catch(e){toast('Rating save भएन, storage जाँच्नुहोस्');}
+    }
+    function renderCustomerPortal(){
+      if(customerPortalShared){
+        const p=customerPortalShared,sel=document.getElementById('portal-customer-select');sel.classList.add('hidden');document.getElementById('portal-customer-photo-file').classList.add('hidden');
+        document.getElementById('portal-customer-name').textContent=p.name||'Customer';document.getElementById('portal-customer-phone').textContent=p.phone||'';document.getElementById('portal-customer-address').textContent=p.address||'';
+        const img=document.getElementById('portal-customer-photo');img.src=p.photo||'';
+        const bills=Array.isArray(p.bills)?p.bills:[];document.getElementById('portal-order-count').textContent=bills.length;document.getElementById('portal-spent').textContent=fmt(bills.reduce((n,x)=>n+Number(x.total||0),0));document.getElementById('portal-rating').textContent='—';
+        const billCards=bills.length?bills.map(o=>'<div class="rounded-xl border border-[#185e43] bg-[#04160f] p-2.5"><div class="flex justify-between gap-2"><b class="text-xs text-[#f4c430]">'+esc(o.id)+'</b><b class="text-xs">'+fmt(o.total)+'</b></div><div class="text-[10px] text-emerald-200">'+esc(o.time||'')+' · '+esc(o.status||'')+' · '+esc(o.payment||'')+'</div><div class="text-[11px] mt-1">'+(o.items||[]).map(i=>esc(i.name)+' × '+Number(i.qty||0)+' · '+fmt(Number(i.price||0)*Number(i.qty||0))).join('<br>')+'</div></div>').join(''):'<div class="text-xs">No purchase history in this link.</div>';
+        document.getElementById('portal-purchases').innerHTML=billCards;
+        document.getElementById('portal-orders-list').innerHTML=bills.length?bills.map(o=>'<div class="rounded-xl border border-[#185e43] bg-[#04160f] p-2.5"><div class="flex justify-between"><b class="text-xs text-[#f4c430]">'+esc(o.id)+'</b><span class="text-xs">'+esc(o.status||'NEW')+'</span></div><div class="text-[10px] text-emerald-200">Porter: '+esc(o.porter||'Not assigned')+' · '+esc(o.time||'')+'</div><b class="text-xs">'+fmt(o.total)+'</b></div>').join(''):'<div class="text-xs">No orders yet.</div>';
+        document.getElementById('portal-home-summary').textContent=bills.length+' recent orders · '+fmt(bills.reduce((n,x)=>n+Number(x.total||0),0))+' total in this link';
+        document.getElementById('portal-chat-list').innerHTML=(p.chat||[]).length?(p.chat||[]).map(m=>'<div class="flex '+(m.from==='shop'?'justify-start':'justify-end')+'"><div class="rounded-xl px-3 py-2 text-xs '+(m.from==='shop'?'bg-[#0d3e2b] border border-[#185e43]':'bg-[#f4c430] text-[#062217]')+'">'+esc(m.text)+'</div></div>').join(''):'<div class="text-xs text-emerald-200">No messages yet.</div>';
+        const localRatingKey='smartpos_customer_ratings_'+(p.phone||'guest');let localRatings={};try{localRatings=JSON.parse(localStorage.getItem(localRatingKey)||'{}')}catch(e){}
+        const submittedRatings=bills.map(o=>{const v=localRatings[o.id];return typeof v==='object'?Number(v.rating||0):Number(v||0)}).filter(Boolean);
+        document.getElementById('portal-rating').textContent=submittedRatings.length?(submittedRatings.reduce((a,b)=>a+b,0)/submittedRatings.length).toFixed(1)+' ★':'—';
+        document.getElementById('portal-rating-list').innerHTML=bills.length?bills.map(o=>{const v=localRatings[o.id];const rating=typeof v==='object'?Number(v.rating||0):Number(v||0);const review=typeof v==='object'?(v.review||''):'';const submitted=typeof v==='object'&&v.submittedAt;return '<div class="rounded-xl border border-[#185e43] bg-[#04160f] p-3 space-y-2"><div class="flex items-center justify-between"><b class="text-xs">'+esc(o.id)+'</b><span class="text-[10px] text-emerald-200">'+(submitted?'Submitted':'Not submitted')+'</span></div><div class="text-xs text-emerald-100">How was your purchase?</div><div class="flex gap-2">'+[1,2,3,4,5].map(n=>'<button onclick="choosePortalRating(&quot;'+esc(o.id)+'&quot;,'+n+')" aria-label="'+n+' stars" class="text-2xl '+(rating>=n?'text-[#f4c430]':'text-emerald-900')+'">★</button>').join('')+'</div><textarea id="portal-review-'+esc(o.id)+'" class="inp min-h-[64px]" placeholder="Write your review...">'+esc(review)+'</textarea><button onclick="submitPortalRating(&quot;'+esc(o.id)+'&quot;)" class="btn-gold w-full py-2 text-xs">Submit Rating &amp; Review</button><p class="text-[10px] text-amber-200">अहिले यस फोनमा सुरक्षित हुन्छ। Admin मा पठाउन पछि Online Sync जोडिनेछ।</p></div>'}).join(''):'<div class="text-xs">A purchase is needed before rating.</div>';
+
+        document.getElementById('portal-esewa').innerHTML='';document.getElementById('portal-esewa-meta').textContent='';switchCustomerPanel('home');return;
+      }
+
+      const b=biz(),sel=document.getElementById('portal-customer-select');if(!sel)return;
+      const prior=customerPortalCid||sel.value;
+      sel.innerHTML='<option value="">Choose customer…</option>'+b.customers.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' · '+esc(c.phone||'')+'</option>').join('');
+      customerPortalCid=b.customers.some(c=>c.id===prior)?prior:(b.customers[0]?.id||'');sel.value=customerPortalCid;
+      const c=b.customers.find(x=>x.id===customerPortalCid),photo=document.getElementById('portal-customer-photo');
+      if(!c){photo.src='';document.getElementById('portal-customer-name').textContent='No customer added';document.getElementById('portal-customer-phone').textContent='Add a customer in Members';document.getElementById('portal-customer-address').textContent='';document.getElementById('portal-order-count').textContent='0';document.getElementById('portal-spent').textContent=fmt(0);document.getElementById('portal-rating').textContent='—';document.getElementById('portal-purchases').innerHTML='<div class="text-xs text-emerald-200 py-3">No purchases yet.</div>';document.getElementById('portal-rating-list').innerHTML='';document.getElementById('portal-esewa').innerHTML='';document.getElementById('portal-esewa-meta').textContent='';return;}
+      photo.src=c.img||'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2250%22 fill=%22%2308291c%22/%3E%3Ctext x=%2250%25%22 y=%2258%25%22 font-size=%2248%22 text-anchor=%22middle%22 fill=%22%23f4c430%22%3E%F0%9F%91%A4%3C/text%3E%3C/svg%3E';
+      document.getElementById('portal-customer-name').textContent=c.name||'Customer';document.getElementById('portal-customer-phone').textContent=c.phone||'Phone not added';document.getElementById('portal-customer-address').textContent=c.address||'Address not added';
+      const orders=b.orders.filter(o=>o.customerId===c.id),rated=orders.filter(o=>Number(o.rating)>0),avg=rated.length?(rated.reduce((n,o)=>n+Number(o.rating),0)/rated.length).toFixed(1):'—';
+      document.getElementById('portal-order-count').textContent=orders.length;document.getElementById('portal-spent').textContent=fmt(orders.reduce((n,o)=>n+Number(o.total||0),0));document.getElementById('portal-rating').textContent=avg==='—'?'—':avg+' ★';
+      document.getElementById('portal-purchases').innerHTML=orders.length?orders.map(o=>'<div class="rounded-xl border border-[#185e43] bg-[#04160f] p-2.5 space-y-1.5"><div class="flex justify-between gap-2"><b class="text-xs text-[#f4c430]">'+esc(o.id)+'</b><b class="text-xs">'+fmt(o.total)+'</b></div><div class="text-[10px] text-emerald-200">'+esc(o.time||'')+' · '+esc(o.status||'NEW')+' · '+esc(o.payment||'')+'</div><div class="text-[11px]">'+(o.items||[]).map(i=>esc(i.name)+' × '+Number(i.qty||0)).join(' · ')+'</div><button class="btn-dark w-full py-1.5 text-[11px]" onclick="openCustomerBillLink(\''+esc(o.id)+'\')">View Bill / QR Link</button></div>').join(''):'<div class="text-xs text-emerald-200 py-3">No purchases found for this customer.</div>';
+      document.getElementById('portal-rating-list').innerHTML=orders.length?orders.map(o=>'<div class="rounded-xl border border-[#185e43] bg-[#04160f] p-2.5"><div class="text-xs font-bold">'+esc(o.id)+' · '+fmt(o.total)+'</div><div class="flex gap-1 mt-2">'+[1,2,3,4,5].map(n=>'<button type="button" onclick="rateCustomerOrder(\''+esc(o.id)+'\','+n+')" class="text-xl '+(Number(o.rating)>=n?'text-[#f4c430]':'text-emerald-900')+'">★</button>').join('')+'</div><textarea id="portal-review-'+esc(o.id)+'" class="inp mt-2 text-xs" rows="2" placeholder="Write your review…">'+esc(o.review||'')+'</textarea><button class="btn-mint mt-2 w-full py-1.5 text-[11px]" onclick="saveCustomerReview(\''+esc(o.id)+'\')">Save rating & review</button></div>').join(''):'<div class="text-xs text-emerald-200">A purchase is needed before rating.</div>';
+      document.getElementById('portal-esewa').innerHTML=b.esewaQr?'<img src="'+esc(b.esewaQr)+'" class="max-h-32 max-w-full object-contain bg-white rounded-lg p-1">':'<div class="text-xs text-emerald-300">eSewa QR not configured yet.</div>';document.getElementById('portal-esewa-meta').textContent=(b.esewaMerchant||b.name)+(b.esewaId?' · '+b.esewaId:'');
+    }
+    function rateCustomerOrder(id,n){const o=biz().orders.find(x=>x.id===id);if(!o)return;o.rating=Math.max(1,Math.min(5,Number(n)||5));save();renderCustomerPortal();}
+    function saveCustomerReview(id){const o=biz().orders.find(x=>x.id===id);if(!o)return;o.review=document.getElementById('portal-review-'+id)?.value.trim()||'';save();toast('Rating and review saved');renderCustomerPortal();}
+    function openCustomerBillLink(id){const b=biz(),o=b.orders.find(x=>x.id===id);if(!o)return toast('Bill not found');openPrint(buildInvoiceHtml(b,o));}
+    document.getElementById('portal-customer-photo-file').addEventListener('change',e=>{const f=e.target.files?.[0],c=biz().customers.find(x=>x.id===customerPortalCid);if(!f||!c)return;compressImage(f,320,u=>{c.img=u;save();renderCustomerPortal();toast('Customer photo updated');});});
+
+    function ensureDeliveryStaff(b){if(!Array.isArray(b.deliveryStaff))b.deliveryStaff=[];(b.porters||[]).forEach(name=>{if(!b.deliveryStaff.some(s=>s.name===name))b.deliveryStaff.push({id:'drv_'+Math.random().toString(36).slice(2,9),name,phone:'',address:'',hourlyRate:0,photo:'',duty:false,dutySessions:[],salaryPayments:[]});});b.porters=b.deliveryStaff.map(s=>s.name);b.deliveryStaff.forEach(s=>{if(!Array.isArray(s.dutySessions))s.dutySessions=[];if(!Array.isArray(s.salaryPayments))s.salaryPayments=[];if(!s.duty&&s.dutySessions.length===0)s.salaryPayments=[];});return b.deliveryStaff;}
+    function deliveryTotals(s){const ms=(s.dutySessions||[]).reduce((n,x)=>n+Math.max(0,Number(x.end||Date.now())-Number(x.start||0)),0),hours=ms/3600000,earned=hours*Number(s.hourlyRate||0),paid=(s.salaryPayments||[]).reduce((n,x)=>n+Number(x.amount||0),0);return {hours,earned,paid,balance:Math.max(0,earned-paid)};}
+    function renderPorters(){const b=biz(),staff=ensureDeliveryStaff(b);document.getElementById('porters-list').innerHTML=staff.length?staff.map(s=>{const t=deliveryTotals(s),active=!!s.duty;return `<div class="card-3d p-3 space-y-2"><div class="flex gap-3 items-center"><img src="${s.photo||''}" class="w-14 h-14 rounded-full object-cover border-2 border-[#f4c430] bg-[#072619]" alt=""><div class="min-w-0 flex-1"><b class="text-sm text-[#f4c430]">${esc(s.name)}</b><div class="text-[10px] text-emerald-200">${esc(s.phone||'Phone not added')} · ${esc(s.address||'Address not added')}</div><label class="mt-1 inline-flex flex-col rounded-lg border border-[#f4c430]/60 bg-[#04160f] px-2.5 py-1"><small class="text-[9px] text-emerald-200">✏️ HOURLY RATE · EDIT HERE</small><span class="flex items-center gap-1"><b class="text-sm text-[#f4c430]">Rs</b><input aria-label="Hourly rate in rupees" type="number" min="0" step="0.01" value="${Number(s.hourlyRate||0)}" onchange="updateDeliveryRate('${s.id}',this.value)" class="w-20 bg-transparent text-sm font-black text-[#f4c430] outline-none"></span><small class="text-[9px] text-emerald-200">per hour</small></label><div class="text-[10px]">${active?'<span class="text-emerald-300">● Duty ON</span>':'<span class="text-amber-300">● Duty OFF</span>'}</div></div></div><div class="grid grid-cols-3 gap-1 text-center"><div class="rounded-lg bg-[#04160f] p-2"><b class="text-xs">${t.hours.toFixed(2)} h</b><small class="block text-[9px]">Hours</small></div><div class="rounded-lg bg-[#04160f] p-2"><b class="text-xs">${fmt(t.earned)}</b><small class="block text-[9px]">Salary earned</small></div><div class="rounded-lg bg-[#04160f] p-2"><b class="text-xs">${fmt(t.balance)}</b><small class="block text-[9px]">Balance</small></div></div><div class="grid grid-cols-2 gap-2"><button onclick="toggleDeliveryDuty('${s.id}')" class="${active?'btn-dark':'btn-mint'} py-2 text-[11px]">${active?'End Duty / OFF':'Start Duty / ON'}</button><button onclick="payDeliverySalary('${s.id}')" class="btn-gold py-2 text-[11px]">Pay Salary</button></div><div class="grid grid-cols-2 gap-2"><button onclick="editDeliveryStaff('${s.id}')" class="btn-mint py-2 text-[11px]">✏️ Edit Profile / Rate</button><button onclick="showDeliveryQr('${s.id}')" class="btn-dark py-2 text-[11px]">Profile Link / QR</button></div><button onclick="showDeliveryStatement('${s.id}')" class="btn-dark w-full py-2 text-[11px]">Salary Statement</button><button onclick="removeDeliveryStaff('${s.id}')" class="text-rose-300 text-[10px] text-right">Remove staff</button></div>`}).join(''):'<div class="card-3d p-3 text-xs">No delivery staff added yet.</div>';save();}
+    function clearDeliveryStaffForm(){['porter-edit-id','porter-inp','porter-phone','porter-rate','porter-address'].forEach(id=>document.getElementById(id).value='');document.getElementById('porter-photo').value='';document.getElementById('porter-form-title').textContent='🛵 Add Delivery Staff';document.getElementById('porter-save-btn').textContent='+ Add Delivery Staff';document.getElementById('porter-cancel-btn').classList.add('hidden');}
+    function cancelEditDeliveryStaff(){clearDeliveryStaffForm();}
+    function editDeliveryStaff(id){const s=ensureDeliveryStaff(biz()).find(x=>x.id===id);if(!s)return;document.getElementById('porter-edit-id').value=s.id;document.getElementById('porter-inp').value=s.name||'';document.getElementById('porter-phone').value=s.phone||'';document.getElementById('porter-rate').value=Number(s.hourlyRate||0);document.getElementById('porter-address').value=s.address||'';document.getElementById('porter-photo').value='';document.getElementById('porter-form-title').textContent='✏️ Edit Delivery Staff';document.getElementById('porter-save-btn').textContent='💾 Save Staff Changes';document.getElementById('porter-cancel-btn').classList.remove('hidden');document.getElementById('porter-form-card').scrollIntoView({behavior:'smooth',block:'start'});}
+    function updateDeliveryRate(id,value){const rate=Number(value);if(!Number.isFinite(rate)||rate<0){toast('Enter a valid hourly rate');renderPorters();return;}const s=ensureDeliveryStaff(biz()).find(x=>x.id===id);if(!s)return;s.hourlyRate=rate;save();renderPorters();toast('Hourly rate saved · salary recalculated');}
+    function addPorter(){const name=document.getElementById('porter-inp').value.trim(),phone=document.getElementById('porter-phone').value.trim(),rate=Number(document.getElementById('porter-rate').value||0),address=document.getElementById('porter-address').value.trim(),file=document.getElementById('porter-photo').files?.[0],editId=document.getElementById('porter-edit-id').value; if(!name)return toast('Enter delivery staff name');if(rate<0||!Number.isFinite(rate))return toast('Enter valid hourly rate');const b=biz(),staff=ensureDeliveryStaff(b),existing=editId?staff.find(s=>s.id===editId):null;if(editId&&!existing)return toast('Staff profile not found');if(staff.some(s=>s.id!==editId&&s.name.toLowerCase()===name.toLowerCase()))return toast('Staff already exists');const finish=photo=>{if(existing){existing.name=name;existing.phone=phone;existing.address=address;existing.hourlyRate=rate;if(photo)existing.photo=photo;toast('Delivery profile updated');}else{staff.push({id:'drv_'+Date.now().toString(36),name,phone,address,hourlyRate:rate,photo:photo||'',duty:false,dutySessions:[],salaryPayments:[]});toast('Delivery staff added');}b.porters=staff.map(s=>s.name);clearDeliveryStaffForm();save();renderPorters();};if(file)compressImage(file,320,finish);else finish('');}
+    function toggleDeliveryDuty(id){const s=ensureDeliveryStaff(biz()).find(x=>x.id===id);if(!s)return;if(s.duty){const open=[...s.dutySessions].reverse().find(x=>!x.end);if(open)open.end=Date.now();s.duty=false;toast('Duty OFF · hours saved');}else{s.dutySessions.push({start:Date.now(),end:0});s.duty=true;toast('Duty ON · timer started');}save();renderPorters();}
+    
+    function payDeliverySalary(id){const s=ensureDeliveryStaff(biz()).find(x=>x.id===id);if(!s)return;const t=deliveryTotals(s),available=Math.max(0,t.balance);if(available<0.01)return toast('अहिले भुक्तानी गर्न मिल्ने कमाएको तलब छैन। पहिले Duty ON/OFF गरेर तलब कमाउनुहोस् वा Hourly Rate मिलाउनुहोस्।');const raw=prompt('Salary payment amount (Rs). Earned balance: '+available.toFixed(2),available.toFixed(2));if(raw===null)return;const amount=Number(raw);if(!Number.isFinite(amount)||amount<=0)return toast('Enter a valid payment amount');if(amount>available+0.001)return toast('Payment earned balance भन्दा बढी हुन मिल्दैन');s.salaryPayments.push({id:'pay_'+Date.now(),amount,date:new Date().toISOString(),note:'Salary paid'});save();renderPorters();toast('Salary payment recorded');}
+    function removeDeliveryStaff(id){const b=biz(),s=ensureDeliveryStaff(b).find(x=>x.id===id);if(!s)return;if(!confirm('Remove '+s.name+'? Assigned orders will keep the old porter name.'))return;b.deliveryStaff=b.deliveryStaff.filter(x=>x.id!==id);b.porters=b.deliveryStaff.map(x=>x.name);save();renderPorters();}
+    function showDeliveryStatement(id){
+      const b=biz(),s=ensureDeliveryStaff(b).find(x=>x.id===id);if(!s)return;const t=deliveryTotals(s),rows=[];
+      (s.dutySessions||[]).forEach(x=>{const end=Number(x.end||Date.now()),hours=Math.max(0,end-Number(x.start||0))/3600000;rows.push({date:new Date(Number(x.start)).toLocaleDateString(),type:'Duty / तलव',particular:'Duty hours',hours,rate:Number(s.hourlyRate||0),earned:hours*Number(s.hourlyRate||0),paid:0,stamp:Number(x.start||0)});});
+      (s.salaryPayments||[]).forEach(x=>rows.push({date:new Date(x.date).toLocaleDateString(),type:'Payment',particular:x.note||'Salary paid',hours:0,rate:Number(s.hourlyRate||0),earned:0,paid:Number(x.amount||0),stamp:new Date(x.date).getTime()}));
+      rows.sort((a,z)=>a.stamp-z.stamp);let balance=0;const body=rows.map(r=>{balance+=r.earned-r.paid;return '<tr><td>'+esc(r.date)+'</td><td>'+esc(r.type)+'</td><td>'+esc(r.particular)+'</td><td>'+r.hours.toFixed(2)+'</td><td>'+fmt(r.rate)+'</td><td>'+fmt(r.earned)+'</td><td>'+fmt(r.paid)+'</td><td>'+fmt(balance)+'</td></tr>';}).join('');
+      const html='<div style="font-family:Arial,sans-serif;color:#18352a;background:#fff;padding:16px;max-width:900px;margin:auto"><header style="border-bottom:2px solid #0b6b4d;padding-bottom:10px"><h2 style="margin:0;color:#075b42;font-size:20px">Salary Statement / तलब विवरण</h2><div style="font-size:12px;margin-top:5px">'+esc(b.name)+' · '+esc(s.name)+'</div><div style="font-size:11px;margin-top:3px">Phone: '+esc(s.phone||'—')+' · Address: '+esc(s.address||'—')+'</div></header><section style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0"><div style="border:1px solid #b8d4c7;padding:9px;background:#effaf3"><small>Hourly Rate / प्रति घण्टा</small><div style="font-size:18px;font-weight:800">'+fmt(s.hourlyRate||0)+'</div></div><div style="border:1px solid #b8d4c7;padding:9px;background:#effaf3"><small>Total Duty Hours</small><div style="font-size:18px;font-weight:800">'+t.hours.toFixed(2)+' h</div></div><div style="border:1px solid #b8d4c7;padding:9px;background:#effaf3"><small>Salary Earned</small><div style="font-size:18px;font-weight:800">'+fmt(t.earned)+'</div></div><div style="border:1px solid #b8d4c7;padding:9px;background:#effaf3"><small>Paid / Balance</small><div style="font-size:16px;font-weight:800">'+fmt(t.paid)+' / '+fmt(t.balance)+'</div></div></section><h3 style="color:#075b42;margin:14px 0 7px">तलब लेजर / Salary Ledger</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr style="background:#eaf7ef"><th style="border:1px solid #cbd5d1;padding:7px">Date</th><th style="border:1px solid #cbd5d1;padding:7px">Type</th><th style="border:1px solid #cbd5d1;padding:7px">Details</th><th style="border:1px solid #cbd5d1;padding:7px">Hours</th><th style="border:1px solid #cbd5d1;padding:7px">Rate</th><th style="border:1px solid #cbd5d1;padding:7px">Earned</th><th style="border:1px solid #cbd5d1;padding:7px">Paid</th><th style="border:1px solid #cbd5d1;padding:7px">Balance</th></tr></thead><tbody>'+(body||'<tr><td colspan="8" style="padding:12px;text-align:center">No duty or payment records yet</td></tr>')+'</tbody></table></div><footer style="margin-top:16px;border-top:1px solid #b8d4c7;padding-top:8px;font-size:10px;color:#456">Generated: '+new Date().toLocaleString()+' · '+esc(s.name)+'</footer></div>';
+      openPrint(html);
+    }
+    function showDeliveryQr(id){const b=biz(),s=ensureDeliveryStaff(b).find(x=>x.id===id);if(!s)return;const jobs=b.orders.filter(o=>o.porter===s.name).slice(-8).map(o=>({id:o.id,customer:String(o.customerName||'').slice(0,24),phone:String(o.customerPhone||'').slice(0,14),address:String(o.customerAddress||'').slice(0,42),status:String(o.status||'NEW').slice(0,12),total:Number(o.total||0)})),t=deliveryTotals(s),payload={id:s.id,name:String(s.name||'').slice(0,28),phone:String(s.phone||'').slice(0,16),business:String(b.name||'').slice(0,28),hourlyRate:Number(s.hourlyRate||0),duty:!!s.duty,dutyStartedAt:Number(s.dutyStartedAt||0),baseHours:Number(((s.dutySessions||[]).filter(x=>x.end).reduce((n,x)=>n+Math.max(0,Number(x.end)-Number(x.start||0)),0)/3600000).toFixed(2)),baseEarned:Number((((s.dutySessions||[]).filter(x=>x.end).reduce((n,x)=>n+Math.max(0,Number(x.end)-Number(x.start||0)),0)/3600000)*Number(s.hourlyRate||0)).toFixed(2)),basePaid:Number(t.paid.toFixed(2)),jobs},link=location.origin+location.pathname+'?delivery='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(payload)))));document.getElementById('delivery-qr-title').textContent=s.name+' · Delivery Dashboard';document.getElementById('delivery-qr-link').textContent=link;const q=document.getElementById('delivery-qr-code');q.innerHTML='';new QRCode(q,{text:link,width:230,height:230,correctLevel:QRCode.CorrectLevel.L});document.getElementById('modal-delivery-qr').classList.remove('hidden');}
+    function GenUICopyDeliveryLink(){const v=document.getElementById('delivery-qr-link').textContent;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(v).then(()=>toast('Link copied')).catch(()=>toast('Copy not available'));else toast('Please copy link manually');}
+    let deliveryPublicData=null,deliveryActiveTab='home';
+    function deliveryStoreKey(){return 'smartpos_delivery_'+String(deliveryPublicData?.id||'guest');}
+    function deliveryPersist(){if(!deliveryPublicData)return;try{localStorage.setItem(deliveryStoreKey(),JSON.stringify(deliveryPublicData));}catch(e){}}
+    function deliveryTotalsPublic(){const p=deliveryPublicData||{},sessions=p.dutySessions||[],now=Date.now(),ms=sessions.reduce((n,x)=>n+Math.max(0,Number(x.end||now)-Number(x.start||0)),0)+(p.duty&&p.dutyStartedAt?Math.max(0,now-Number(p.dutyStartedAt)):0),localHours=ms/3600000,hours=Number(p.baseHours||0)+localHours,earned=Number(p.baseEarned||0)+localHours*Number(p.hourlyRate||0),paid=Number(p.basePaid||0)+(p.salaryPayments||[]).reduce((n,x)=>n+Number(x.amount||0),0);return {hours,earned,paid,balance:Math.max(0,earned-paid)};}
+    function renderDeliveryPublic(p){const key='smartpos_delivery_'+String(p.id||'guest');let local=null;try{local=JSON.parse(localStorage.getItem(key)||'null');}catch(e){}deliveryPublicData=local&&local.id===p.id?{...p,...local,jobs:Array.isArray(local.jobs)?local.jobs:(p.jobs||[])}:{...p,jobs:p.jobs||[],dutySessions:[],salaryPayments:[],messages:[],baseHours:Number(p.baseHours||0),baseEarned:Number(p.baseEarned||0),basePaid:Number(p.basePaid||0),dutyStartedAt:Number(p.dutyStartedAt||0)};if(!Array.isArray(deliveryPublicData.dutySessions))deliveryPublicData.dutySessions=[];if(!Array.isArray(deliveryPublicData.salaryPayments))deliveryPublicData.salaryPayments=[];if(!Array.isArray(deliveryPublicData.messages))deliveryPublicData.messages=[];const d=deliveryPublicData;document.getElementById('delivery-name').textContent=d.name||'Delivery Partner';document.getElementById('delivery-business').textContent=d.business||'';document.getElementById('delivery-phone').textContent=d.phone||'Phone not added';document.getElementById('delivery-avatar').src=d.photo||'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2250%22 fill=%22%2308291c%22/%3E%3Ctext x=%2250%25%22 y=%2258%25%22 font-size=%2248%22 text-anchor=%22middle%22 fill=%22%23f4c430%22%3E%F0%9F%9B%B5%3C/text%3E%3C/svg%3E';document.getElementById('delivery-profile-name').textContent=d.name||'—';document.getElementById('delivery-profile-phone').textContent=d.phone||'—';document.getElementById('delivery-profile-business').textContent=d.business||'—';document.getElementById('delivery-profile-rate').textContent='Rs '+Number(d.hourlyRate||0).toFixed(2)+' / hour';const t=deliveryTotalsPublic();document.getElementById('delivery-hours').textContent=t.hours.toFixed(2)+' h';document.getElementById('delivery-earned').textContent='Rs '+t.earned.toFixed(2);document.getElementById('delivery-paid').textContent='Rs '+t.paid.toFixed(2);document.getElementById('delivery-balance').textContent='Rs '+t.balance.toFixed(2);document.getElementById('delivery-rate').textContent='Rs '+Number(d.hourlyRate||0).toFixed(2)+' / hour';document.getElementById('delivery-duty-pill').textContent=d.duty?'● Duty ON':'● Duty OFF';document.getElementById('delivery-duty-pill').className='rounded-full px-2.5 py-1 text-[10px] font-black '+(d.duty?'bg-emerald-900 text-emerald-200':'bg-[#08291c] text-amber-200');document.getElementById('delivery-today-jobs').textContent=(d.jobs||[]).length;document.getElementById('delivery-done-jobs').textContent=(d.jobs||[]).filter(x=>x.status==='DELIVERED').length;renderDeliveryJobs();renderDeliverySalary();}
+    function deliveryShowTab(tab){deliveryActiveTab=tab;document.querySelectorAll('.delivery-panel').forEach(x=>x.classList.add('hidden'));const panel=document.getElementById('delivery-panel-'+tab);if(panel)panel.classList.remove('hidden');document.querySelectorAll('.delivery-nav-btn').forEach(x=>{const active=x.dataset.dnav===tab;x.classList.toggle('active',active);x.classList.toggle('text-[#f4c430]',active);x.classList.toggle('text-emerald-200',!active);});if(tab==='jobs')renderDeliveryJobs();if(tab==='chat')renderDeliveryChat();if(tab==='salary')renderDeliverySalary();window.scrollTo({top:0,behavior:'smooth'});}
+    function deliveryShowMap(address){if(!address)return alert('Customer address not available');window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address),'_blank','noopener');}function deliveryCallCustomer(phone){if(phone)location.href='tel:'+String(phone).replace(/[^+0-9]/g,'');else alert('Customer phone not available');}
+    function deliveryAdvanceJob(id){const o=(deliveryPublicData.jobs||[]).find(x=>x.id===id);if(!o)return;if(o.status==='DELIVERED')return;const next=o.status==='ASSIGNED'?'PICKED UP':o.status==='PICKED UP'?'DELIVERED':o.status==='NEW'?'ASSIGNED':'DELIVERED';if(next==='DELIVERED'&&!confirm('Confirm that '+o.id+' has been delivered?'))return;o.status=next;o.updatedAt=new Date().toISOString();deliveryPersist();renderDeliveryJobs();document.getElementById('delivery-today-jobs').textContent=deliveryPublicData.jobs.length;document.getElementById('delivery-done-jobs').textContent=deliveryPublicData.jobs.filter(x=>x.status==='DELIVERED').length;toast('Delivery status saved on this phone');}
+    function renderDeliveryJobs(){if(!deliveryPublicData)return;const jobs=deliveryPublicData.jobs||[],active=jobs.filter(x=>x.status!=='DELIVERED'&&x.status!=='CANCELLED'),done=jobs.filter(x=>x.status==='DELIVERED'||x.status==='CANCELLED');document.getElementById('delivery-job-count').textContent=active.length+' active';document.getElementById('delivery-jobs').innerHTML=active.length?active.map(o=>'<div class="delivery-job-card space-y-2"><div class="flex justify-between gap-2"><b class="text-[#f4c430]">'+esc(o.id)+'</b><span class="text-[10px] font-bold text-emerald-200">'+esc(o.status||'ASSIGNED')+'</span></div><b class="text-sm">'+esc(o.customer||'Customer')+'</b><div class="text-xs text-emerald-200">'+esc(o.phone||'Phone not added')+'</div><div class="text-xs">'+esc(o.address||'Address not added')+'</div><div class="text-xs text-[#f4c430]">Bill total: Rs '+Number(o.total||0).toFixed(2)+'</div><div class="grid grid-cols-2 gap-2"><button data-phone="'+esc(o.phone||'')+'" onclick="deliveryCallCustomer(this.dataset.phone)" class="btn-dark py-2 text-[11px]">📞 Call Customer</button><button data-address="'+esc(o.address||'')+'" onclick="deliveryShowMap(this.dataset.address)" class="btn-dark py-2 text-[11px]">📍 Open Map</button></div><div class="grid grid-cols-1 gap-2"><button data-job="'+esc(o.id)+'" onclick="deliveryAdvanceJob(this.dataset.job)" class="btn-gold py-2 text-[11px]">'+(o.status==='PICKED UP'?'✓ Mark Delivered':'Update Status')+'</button></div></div>').join(''):'<div class="card-3d p-3 text-xs text-emerald-200">No active delivery assigned.</div>';document.getElementById('delivery-history').innerHTML=done.length?done.map(o=>'<div class="delivery-job-card text-xs flex justify-between gap-2"><span><b>'+esc(o.id)+'</b><small class="block">'+esc(o.customer||'Customer')+'</small></span><b class="text-emerald-300">'+esc(o.status)+'</b></div>').join(''):'<div class="text-xs text-emerald-200">No completed delivery history.</div>';}
+    function renderDeliveryChat(){if(!deliveryPublicData)return;const box=document.getElementById('delivery-chat-list');box.innerHTML=(deliveryPublicData.messages||[]).map(m=>'<div class="flex '+(m.from==='delivery'?'justify-end':'justify-start')+'"><div class="max-w-[88%] rounded-xl p-2 text-xs '+(m.from==='delivery'?'bg-[#f4c430] text-[#062217]':'bg-[#0d3e2b] border border-[#185e43]')+'"><b class="block text-[9px]">'+esc(m.from==='delivery'?'You':'Admin')+'</b>'+esc(m.text)+'</div></div>').join('')||'<div class="text-xs text-emerald-200">No messages on this phone yet.</div>';box.scrollTop=box.scrollHeight;}
+    function deliverySendMessage(){if(!deliveryPublicData)return;const input=document.getElementById('delivery-chat-input'),message=input.value.trim();if(!message)return;deliveryPublicData.messages.push({from:'delivery',text:message,time:new Date().toISOString()});deliveryPersist();input.value='';renderDeliveryChat();toast('Message saved on this phone; admin sync requires online connection.');}
+    function renderDeliverySalary(){if(!deliveryPublicData)return;const t=deliveryTotalsPublic(),rows=[{date:'Before QR',type:'Previous records',hours:Number(deliveryPublicData.baseHours||0),earned:Number(deliveryPublicData.baseEarned||0),paid:Number(deliveryPublicData.basePaid||0),stamp:0}];(deliveryPublicData.dutySessions||[]).forEach(x=>{const end=Number(x.end||Date.now()),hours=Math.max(0,end-Number(x.start||0))/3600000;rows.push({date:new Date(Number(x.start)).toLocaleDateString(),type:'Duty',hours,earned:hours*Number(deliveryPublicData.hourlyRate||0),paid:0,stamp:Number(x.start||0)});});(deliveryPublicData.salaryPayments||[]).forEach(x=>rows.push({date:new Date(x.date).toLocaleDateString(),type:'Salary Paid',hours:0,earned:0,paid:Number(x.amount||0),stamp:new Date(x.date).getTime()}));rows.sort((a,b)=>a.stamp-b.stamp);let bal=0;const body=rows.map(r=>{bal+=r.earned-r.paid;return '<tr><td>'+esc(r.date)+'</td><td>'+r.type+'</td><td>'+r.hours.toFixed(2)+'</td><td>Rs '+Number(deliveryPublicData.hourlyRate||0).toFixed(2)+'</td><td>Rs '+r.earned.toFixed(2)+'</td><td>Rs '+r.paid.toFixed(2)+'</td><td>Rs '+bal.toFixed(2)+'</td></tr>';}).join('');document.getElementById('delivery-salary').innerHTML='<div class="grid grid-cols-2 gap-2"><div class="bg-[#04160f] rounded-xl p-2">Earned <b class="block text-[#f4c430]">Rs '+t.earned.toFixed(2)+'</b></div><div class="bg-[#04160f] rounded-xl p-2">Balance <b class="block text-[#f4c430]">Rs '+t.balance.toFixed(2)+'</b></div></div><div class="overflow-x-auto"><table class="w-full text-[10px] border-collapse mt-2"><thead><tr class="bg-[#0d3e2b]"><th class="p-2 border border-[#185e43]">Date</th><th class="p-2 border border-[#185e43]">Type</th><th class="p-2 border border-[#185e43]">Hours</th><th class="p-2 border border-[#185e43]">Rate</th><th class="p-2 border border-[#185e43]">Earned</th><th class="p-2 border border-[#185e43]">Paid</th><th class="p-2 border border-[#185e43]">Balance</th></tr></thead><tbody>'+(body||'<tr><td colspan="7" class="p-3 text-center">No salary entries yet</td></tr>')+'</tbody></table></div>';}
+    function deliveryPrintSalary(){if(!deliveryPublicData)return;const t=deliveryTotalsPublic(),html='<div style="font-family:Arial;color:#163b2c;padding:18px"><h2>Delivery Salary Statement</h2><p>'+esc(deliveryPublicData.name)+' · '+esc(deliveryPublicData.business)+'</p><p>Rate: Rs '+Number(deliveryPublicData.hourlyRate||0).toFixed(2)+'/hour · Hours: '+t.hours.toFixed(2)+'</p><h3>Earned Rs '+t.earned.toFixed(2)+' · Paid Rs '+t.paid.toFixed(2)+' · Balance Rs '+t.balance.toFixed(2)+'</h3><p>Generated '+new Date().toLocaleString()+'</p></div>';openPrint(html);}
+
+    let lanLastSku='',lanLastSkuAt=0;
+    let lanAudioCtx=null;
+    function unlockLanAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(C){if(!lanAudioCtx)lanAudioCtx=new C();if(lanAudioCtx.state==='suspended')lanAudioCtx.resume();}}catch(e){}}
+    function playScanBeep(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!lanAudioCtx)lanAudioCtx=new C();const ctx=lanAudioCtx;if(ctx.state==='suspended')ctx.resume();const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=1450;gain.gain.setValueAtTime(0.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(0.18,ctx.currentTime+0.012);gain.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.16);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+0.17);}catch(e){}}
+    function updateLanPeerStatus(){const n=lanPeers.size;const el=document.getElementById('lan-peer-status');if(el)el.textContent=n? n+' mobile scanner connection(s) ready':'No mobile scanners connected';}
+    function waitIce(pc){return new Promise(resolve=>{if(pc.iceGatheringState==='complete')return resolve();const done=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',done);resolve();}};pc.addEventListener('icegatheringstatechange',done);setTimeout(resolve,12000);});}
+    function showLanQr(value){const q=document.getElementById('lan-qr');q.innerHTML='';document.getElementById('lan-signal').value=value;try{new QRCode(q,{text:value,width:220,height:220});}catch(e){document.getElementById('lan-status').textContent='QR unavailable; use pairing text.';}}
+     function attachLanChannel(ch){lanChannel=ch;ch.onopen=()=>{lanPeers.add(ch);document.getElementById('lan-status').textContent='Connected · camera scanner ready';updateLanPeerStatus();if(lanRole==='scanner')startLanProductScan();};ch.onclose=()=>{lanPeers.delete(ch);updateLanPeerStatus();};ch.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.sku){const accepted=handleScan(d.sku,true);document.getElementById('lan-status').textContent=(accepted?'Item sent to POS · ':'Duplicate ignored · ')+d.sku;}}catch(err){}};}
+     function openLanPair(role){unlockLanAudio();lanRole=role;lanPc=null;lanChannel=null;document.getElementById('lan-qr').innerHTML='';document.getElementById('lan-signal').value='';document.getElementById('lan-video').classList.add('hidden');document.getElementById('lan-title').textContent=role==='host'?'Main POS · Add Scanner':'Connect Another Mobile';document.getElementById('lan-help').textContent=role==='host'?'First-time connection: scan the OFFER QR shown on the scanner mobile.':'First-time connection needs one QR exchange. After connection, this phone camera opens automatically for product barcodes.';document.getElementById('lan-status').textContent='Same Wi-Fi / hotspot required · secure direct connection';document.getElementById('lan-primary').textContent=role==='host'?'Scan Scanner QR':'Create Pair QR';openModal('modal-lan-pair');if(role==='scanner')createLanOffer();}
+    async function createLanOffer(){try{lanPc=new RTCPeerConnection({iceServers:[]});const ch=lanPc.createDataChannel('pos-scan');attachLanChannel(ch);const offer=await lanPc.createOffer();await lanPc.setLocalDescription(offer);await waitIce(lanPc);showLanQr(JSON.stringify(lanPc.localDescription));document.getElementById('lan-status').textContent='Offer ready · show this QR to Main POS';}catch(e){document.getElementById('lan-status').textContent='Could not create offer: '+e.message;}}
+    async function acceptLanOffer(raw){try{const offer=JSON.parse(raw);if(!offer?.type||!offer?.sdp)throw Error('Invalid offer QR');if(lanPc)lanPc.close();lanPc=new RTCPeerConnection({iceServers:[]});lanPc.ondatachannel=e=>attachLanChannel(e.channel);await lanPc.setRemoteDescription(offer);const answer=await lanPc.createAnswer();await lanPc.setLocalDescription(answer);await waitIce(lanPc);showLanQr(JSON.stringify(lanPc.localDescription));document.getElementById('lan-status').textContent='Answer ready · show this QR to scanner phone';}catch(e){document.getElementById('lan-status').textContent='Offer failed: '+e.message;}}
+    async function acceptLanAnswer(raw){try{const answer=JSON.parse(raw);if(!answer?.type||!answer?.sdp)throw Error('Invalid answer QR');await lanPc.setRemoteDescription(answer);document.getElementById('lan-status').textContent='Answer received · connecting…';}catch(e){document.getElementById('lan-status').textContent='Answer failed: '+e.message;}}
+    async function lanScanCode(){if(!('BarcodeDetector' in window)){document.getElementById('lan-status').textContent='QR camera scan unsupported; paste pairing text into the box.';return;}try{stopLanScanCamera();const v=document.getElementById('lan-video');v.classList.remove('hidden');lanScanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=lanScanStream;await v.play();const det=new BarcodeDetector({formats:['qr_code']});lanScanStage=lanRole==='host'?'offer':'answer';lanScanTimer=setInterval(async()=>{try{const found=await det.detect(v);if(found[0]?.rawValue){stopLanScanCamera();if(lanScanStage==='offer')await acceptLanOffer(found[0].rawValue);else await acceptLanAnswer(found[0].rawValue);}}catch(e){}},400);document.getElementById('lan-status').textContent='Point camera at the other phone’s pairing QR.';}catch(e){document.getElementById('lan-status').textContent='Camera unavailable: '+e.message;}}
+    function lanPrimaryAction(){const raw=document.getElementById('lan-signal').value.trim();if(lanRole==='host'){if(raw)acceptLanOffer(raw);else lanScanCode();}else{if(raw)acceptLanAnswer(raw);else createLanOffer();}}
+    function stopLanScanCamera(){clearInterval(lanScanTimer);if(lanScanStream){lanScanStream.getTracks().forEach(t=>t.stop());lanScanStream=null;}const v=document.getElementById('lan-video');if(v){v.pause();v.srcObject=null;v.classList.add('hidden');}}
+     function startLanProductScan(){stopLanScanCamera();if(!lanChannel||lanChannel.readyState!=='open')return;try{lanScanStream=null;navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(async st=>{lanScanStream=st;const v=document.getElementById('lan-video');v.classList.remove('hidden');v.srcObject=st;await v.play();document.getElementById('lan-status').textContent='Camera ready · point at a product barcode';if(!('BarcodeDetector' in window)){document.getElementById('lan-status').textContent='Camera opened · barcode scanning unsupported in this browser';return;}const det=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','upc_e']});lanScanTimer=setInterval(async()=>{try{const found=await det.detect(v);const sku=found[0]?.rawValue?.trim();const now=Date.now();if(sku&&lanChannel?.readyState==='open'&&(sku!==lanLastSku||now-lanLastSkuAt>2200)){lanLastSku=sku;lanLastSkuAt=now;lanChannel.send(JSON.stringify({sku}));playScanBeep();document.getElementById('lan-status').textContent='Scanned · '+sku+' · sent to POS';}}catch(e){}},350);}).catch(e=>document.getElementById('lan-status').textContent='Camera permission needed · '+e.message);}catch(e){}}
+    function closeLanPair(){closeModal('modal-lan-pair');}
+    function sendLanSku(){const sku=document.getElementById('lan-signal').value.trim();if(!sku)return;if(lanChannel?.readyState==='open')lanChannel.send(JSON.stringify({sku}));else document.getElementById('lan-status').textContent='Scanner is not connected yet.';}
+    function renderWireless(){
+      const url=location.href.split('?')[0]+'?room='+state.room; document.getElementById('room-id-txt').textContent=state.room; document.getElementById('room-url').value=url;
+      const q=document.getElementById('room-qr'); q.innerHTML=''; try{ new QRCode(q,{text:url,width:140,height:140}); }catch(e){}
+      document.getElementById('test-sku').innerHTML=biz().products.map(p=>`<option value="${esc(p.sku)}">${esc(p.name)} (${esc(p.sku)})</option>`).join('');
+    }
+    function sendTestScan(){ const s=document.getElementById('test-sku').value; if(bc) bc.postMessage({sku:s}); handleScan(s,true); }
+    function renderSticker(){
+      const b=biz(), sel=document.getElementById('stk-select'); if(!b.products.length) return;
+      if(!sel.innerHTML) sel.innerHTML=b.products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+      const p=b.products.find(x=>x.id===sel.value)||b.products[0];
+      const img=document.getElementById('stk-img'); if(p.img){ img.src=p.img; img.classList.remove('hidden'); } else img.classList.add('hidden');
+      document.getElementById('stk-title').textContent=p.name; document.getElementById('stk-meta').textContent=p.sku+' | '+fmt(p.sell);
+      const q=document.getElementById('stk-qr'); q.innerHTML=''; try{ new QRCode(q,{text:p.sku,width:95,height:95}); }catch(e){}
+      try{ JsBarcode('#stk-bar',p.sku,{format:'CODE128',height:34,displayValue:false}); }catch(e){}
+    }
+    function saveAccountEntry(){
+      const b=biz();if(!Array.isArray(b.accounts))b.accounts=[];
+      const amount=Number(document.getElementById('acc-amount').value),type=document.getElementById('acc-type').value;
+      if(!Number.isFinite(amount)||amount<=0)return toast('Valid amount enter गर्नुहोस्');
+      const date=document.getElementById('acc-date').value||new Date().toISOString().slice(0,10);
+      b.accounts.unshift({id:'ACC-'+Date.now(),type,amount,category:document.getElementById('acc-category').value,date,note:document.getElementById('acc-note').value.trim()});
+      save();document.getElementById('acc-amount').value='';document.getElementById('acc-note').value='';renderAccounts();toast('Account entry saved');
+    }
+    function deleteAccountEntry(id){const b=biz();b.accounts=(b.accounts||[]).filter(x=>x.id!==id);save();renderAccounts();}
+    function renderAccounts(){
+      const b=biz();if(!Array.isArray(b.accounts))b.accounts=[];
+      const sales=b.orders.reduce((s,o)=>s+Number(o.total||0),0),cogs=b.orders.reduce((s,o)=>s+(o.items||[]).reduce((a,i)=>a+Number(i.buy||0)*Number(i.qty||0),0),0);
+      const expenses=b.accounts.filter(x=>x.type==='expense').reduce((s,x)=>s+Number(x.amount||0),0),income=b.accounts.filter(x=>x.type==='income').reduce((s,x)=>s+Number(x.amount||0),0);
+      document.getElementById('acc-sales').textContent=fmt(sales);document.getElementById('acc-income').textContent=fmt(income);document.getElementById('acc-expenses').textContent=fmt(expenses);document.getElementById('acc-net').textContent=fmt(sales-cogs-expenses+income);
+      const methods={};b.orders.forEach(o=>{const k=o.payment||'Other';methods[k]=(methods[k]||0)+Number(o.total||0);});
+      document.getElementById('acc-payments').innerHTML=Object.keys(methods).length?Object.entries(methods).map(([k,v])=>'<div class="flex justify-between border-b border-[#185e43] py-1"><span>'+esc(k)+'</span><b>'+fmt(v)+'</b></div>').join(''):'<div class="text-emerald-200">No sales recorded yet.</div>';
+      document.getElementById('acc-ledger').innerHTML=b.accounts.length?b.accounts.map(x=>'<div class="rounded-xl border border-[#185e43] bg-[#04160f] p-2 flex items-start gap-2"><div class="min-w-0 flex-1"><div class="flex justify-between gap-2"><b class="text-xs '+(x.type==='income'?'text-emerald-300':'text-amber-300')+'">'+esc(x.category||'Other')+'</b><b class="text-xs">'+fmt(x.amount)+'</b></div><div class="text-[10px] text-emerald-200">'+esc(x.date||'')+' · '+(x.type==='income'?'Income':'Expense')+'</div><div class="text-[11px]">'+esc(x.note||'')+'</div></div><button onclick="deleteAccountEntry(&quot;'+esc(x.id)+'&quot;)" class="text-rose-300 text-[10px] px-2">Delete</button></div>').join(''):'<div class="text-xs text-emerald-200">No account entries yet.</div>';
+      const d=document.getElementById('acc-date');if(d&&!d.value)d.value=new Date().toISOString().slice(0,10);
+    }
+    function exportAccountsCsv(){
+      const b=biz(),rows=[['Date','Type','Category','Amount','Description'],...(b.accounts||[]).map(x=>[x.date,x.type,x.category,x.amount,x.note])];
+      const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+      const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='accounts-ledger.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
+    function renderReports(){
+      const b=biz(), rev=b.orders.reduce((s,o)=>s+o.total,0), cogs=b.orders.reduce((s,o)=>s+o.items.reduce((a,i)=>a+(i.buy||0)*i.qty,0),0);
+      document.getElementById('rep-rev').textContent=fmt(rev); document.getElementById('rep-cogs').textContent=fmt(cogs); document.getElementById('rep-profit').textContent=fmt(rev-cogs); document.getElementById('rep-udhar').textContent=fmt(b.customers.reduce((s,c)=>s+(c.udhar||0),0));
+    }
+    const DELETE_DATA_TYPES=['sales','online','purchases','customers','messages','reviews','offers'];
+    function isOnlineOrder(o){return !!(o&&(o.source==='online'||o.channel==='online'||o.orderType==='online'||o.isOnline===true));}
+    function deleteDataCounts(){
+      const b=biz(),orders=b.orders||[],purchase=b.purchases||b.purchaseRegister||b.stockPurchases||[],offers=b.offers||b.promotions||[];
+      let reviews=orders.filter(o=>Number(o.rating)>0||String(o.review||'').trim()).length;
+      try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('smartpos_customer_ratings_')){const x=JSON.parse(localStorage.getItem(k)||'{}');reviews+=Object.keys(x).length;}}}catch(e){}
+      return {sales:orders.filter(o=>!isOnlineOrder(o)).length,online:orders.filter(isOnlineOrder).length,purchases:purchase.length,customers:(b.customers||[]).length,messages:Object.values(b.chats||{}).reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0),reviews,offers:offers.length};
+    }
+    function renderDeleteDataOptions(){
+      const counts=deleteDataCounts(),labels={sales:'Sales / Counter Bills',online:'Online Orders',purchases:'Purchase Register',customers:'Customer Directory',messages:'Customer / Admin Messages',reviews:'Customer Reviews',offers:'Offers / Promotions'};
+      const host=document.getElementById('delete-data-options');if(!host)return;
+      host.innerHTML=DELETE_DATA_TYPES.map(k=>'<label class="flex items-center justify-between gap-3 rounded-xl bg-[#04160f] border border-[#123d2c] p-3 text-xs"><span class="flex items-center gap-2"><input type="checkbox" class="delete-data-check accent-emerald-400 w-4 h-4" value="'+k+'"><span>'+labels[k]+'</span></span><b>'+counts[k]+'</b></label>').join('');
+    }
+    function selectAllDeleteData(on){document.querySelectorAll('.delete-data-check').forEach(x=>x.checked=!!on);}
+    function deleteSelectedBusinessData(){
+      const selected=[...document.querySelectorAll('.delete-data-check:checked')].map(x=>x.value);
+      if(!selected.length)return toast('पहिले delete गर्न records छान्नुहोस्');
+      const names={sales:'Sales / Counter Bills',online:'Online Orders',purchases:'Purchase Register',customers:'Customer Directory',messages:'Customer / Admin Messages',reviews:'Customer Reviews',offers:'Offers / Promotions'};
+      if(!confirm('Selected records delete गर्ने?\n\n'+selected.map(k=>names[k]).join('\n')+'\n\nपहिले JSON backup download हुनेछ। यो काम undo गर्न मिल्दैन।'))return;
+      try{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='smartpos-before-delete-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);}catch(e){return toast('Backup बन्न सकेन; delete रोकियो');}
+      const b=biz();if(!Array.isArray(b.orders))b.orders=[];
+      if(selected.includes('sales'))b.orders=b.orders.filter(isOnlineOrder);
+      if(selected.includes('online'))b.orders=b.orders.filter(o=>!isOnlineOrder(o));
+      if(selected.includes('purchases')){b.purchases=[];b.purchaseRegister=[];b.stockPurchases=[];}
+      if(selected.includes('customers'))b.customers=[];
+      if(selected.includes('messages'))b.chats={};
+      if(selected.includes('reviews')){b.orders.forEach(o=>{delete o.rating;delete o.review;});try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('smartpos_customer_ratings_'))localStorage.removeItem(k);}}catch(e){}}
+      if(selected.includes('offers')){b.offers=[];b.promotions=[];}
+      save();render();renderDeleteDataOptions();toast('Selected records deleted; backup downloaded');
+    }
+    function renderShopSettings(){renderDeleteDataOptions();const b=biz();document.getElementById('set-admin-name').value=state.adminName||'Kul Prasad Acharya';document.getElementById('set-app-name').value=state.appName||'SmartRetail POS';document.getElementById('set-shop-name').value=b.name||'';document.getElementById('set-shop-tag').value=b.tagline||'';document.getElementById('set-shop-phone').value=b.phone||'';document.getElementById('set-shop-address').value=b.address||'';document.getElementById('storage-engine').textContent=localDb?'IndexedDB + localStorage backup':'localStorage fallback';}
+    function saveShopSettings(){const b=biz();state.adminName=document.getElementById('set-admin-name').value.trim()||'Admin';state.appName=document.getElementById('set-app-name').value.trim()||'Smart POS';document.title=state.appName;b.name=document.getElementById('set-shop-name').value.trim()||b.name;b.tagline=document.getElementById('set-shop-tag').value.trim();b.phone=document.getElementById('set-shop-phone').value.trim();b.address=document.getElementById('set-shop-address').value.trim();save();render();renderShopSettings();toast('Shop and bill details saved');}
+    function renderEsewa(){ const b=biz(); document.getElementById('es-merch').value=b.esewaMerchant||''; document.getElementById('es-id').value=b.esewaId||''; if(b.esewaQr){ const i=document.getElementById('es-img'); i.src=b.esewaQr; i.classList.remove('hidden'); } }
+    function saveEsewa(){ const b=biz(); b.esewaMerchant=document.getElementById('es-merch').value; b.esewaId=document.getElementById('es-id').value; save(); toast('Saved'); }
+    document.getElementById('es-file').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; compressImage(f,420,u=>{ biz().esewaQr=u; save(); renderEsewa(); }); });
+    document.getElementById('admin-avatar-input').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; compressImage(f,240,u=>{ state.avatar=u; save(); render(); }); });
+
+    function exportBackup(){ const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='smartretail-backup.json'; a.click(); toast('Backup exported'); }
+    function importBackup(e){ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); if(Array.isArray(d.businesses)){ state=d; save(); render(); toast('Backup imported'); } }catch(err){ toast('Invalid JSON'); } }; r.readAsText(f); }
+    function copyVal(id){ copyText(document.getElementById(id).value); }
+    function copyText(t){ navigator.clipboard?.writeText(t); toast('Copied'); }
+    function buildInvoiceHtml(b,o){const customer=b.customers.find(x=>x.id===o.customerId);const customerBills=(customer?b.orders.filter(x=>x.customerId===customer.id):[o]).slice(-3).map(x=>({id:x.id,time:x.time||'',items:(x.items||[]).slice(0,4).map(i=>({name:String(i.name||'').slice(0,22),qty:i.qty,price:i.price})),total:x.total,payment:x.payment,status:x.status,porter:x.porter||'',rating:Number(x.rating||0)}));const portalPayload={business:String(b.name||'').slice(0,40),name:String(customer?.name||o.customerName||'Customer').slice(0,40),phone:String(customer?.phone||o.customerPhone||'').slice(0,20),address:String(customer?.address||o.customerAddress||'').slice(0,60),bills:customerBills};const customerLink=location.origin+location.pathname+'?customer='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(portalPayload)))));const sub=o.items.reduce((n,i)=>n+i.qty*i.price,0);const esewaBlock=(b.esewaQr&&/esewa/i.test(o.payment||''))?`<section style="margin-top:14px;padding:12px;border:1px solid #60bb46;border-radius:12px;text-align:center;page-break-inside:avoid"><div style="font-size:13px;font-weight:900;color:#287a22">Pay with eSewa QR</div><div style="font-size:10px;color:#287a22;margin-top:3px">यो QR eSewa payment mode छानेपछि मात्र देखिन्छ।</div><img src="${esc(b.esewaQr)}" alt="eSewa payment QR" style="display:block;width:170px;height:170px;object-fit:contain;margin:8px auto"><div style="font-size:11px;font-weight:700">${esc(b.esewaMerchant||b.name||'eSewa Merchant')}</div>${b.esewaId?`<div style="font-size:10px;margin-top:3px">eSewa ID: ${esc(b.esewaId)}</div>`:''}<div style="font-size:11px;margin-top:5px">Bill Amount: <b>${fmt(o.total)}</b></div></section>`:'';return `<div style="font-family:Arial,sans-serif;color:#14251d;background:#fff;padding:16px;max-width:420px;margin:auto"><header style="text-align:center;border-bottom:2px solid #0f766e;padding-bottom:12px"><div style="font-size:clamp(13px,4vw,18px);font-weight:900;color:#064e3b;white-space:nowrap;letter-spacing:-.45px;line-height:1.2">${esc(b.name)}</div><div style="font-size:11px">${esc(b.tagline||'')}</div>${b.address?`<div style="font-size:11px">${esc(b.address)}</div>`:''}${b.phone?`<div style="font-size:11px">Phone: ${esc(b.phone)}</div>`:''}<div style="font-size:12px;font-weight:800;margin-top:8px">TAX INVOICE / BILL</div></header><div style="display:flex;justify-content:space-between;font-size:11px;margin:12px 0"><span>Bill: <b>${esc(o.id)}</b></span><span>Date: <b>${new Date().toLocaleDateString()}</b></span></div><div style="font-size:11px;margin-bottom:10px">Customer: <b>${esc(o.customerName)}</b>${o.customerPhone?`<div>Phone: ${esc(o.customerPhone)}</div>`:""}${o.customerAddress?`<div>Address: ${esc(o.customerAddress)}</div>`:""}</div><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr style="background:#ecfdf5"><th style="padding:7px;text-align:left">Item</th><th style="padding:7px">Qty</th><th style="padding:7px;text-align:right">Rate</th><th style="padding:7px;text-align:right">Amount</th></tr></thead><tbody>${o.items.map(i=>`<tr><td style="padding:7px;border-top:1px solid #ddd">${esc(i.name)}</td><td style="padding:7px;text-align:center;border-top:1px solid #ddd">${i.qty}</td><td style="padding:7px;text-align:right;border-top:1px solid #ddd">${Number(i.price).toFixed(2)}</td><td style="padding:7px;text-align:right;border-top:1px solid #ddd">${(i.qty*i.price).toFixed(2)}</td></tr>`).join('')}</tbody></table><div style="margin-top:12px;border-top:2px solid #0f766e;padding-top:9px;text-align:right">Subtotal: <b>${fmt(sub)}</b><div style="font-size:19px;font-weight:900;color:#065f46;margin-top:5px">GRAND TOTAL: ${fmt(o.total)}</div></div><div style="font-size:11px;margin-top:8px">Payment: <b>${esc(o.payment)}</b></div>${esewaBlock}<section style="margin-top:14px;text-align:center;border:1px dashed #0f766e;border-radius:12px;padding:10px"><b style="font-size:12px;color:#065f46">Customer Dashboard Link QR</b><div id="portal-customer-link-qr" data-customer-link="${esc(customerLink)}" style="display:flex;justify-content:center;margin:8px auto"></div><div style="font-size:10px;color:#334155">View customer profile and recent purchases</div></section><div style="text-align:center;border-top:1px dashed #94a3b8;margin-top:16px;padding-top:10px;font-size:11px">Thank you! Please visit again.</div></div>`;}
+    function openPrint(html){ document.getElementById('print-area').innerHTML=html; openModal('modal-print'); const q=document.getElementById('portal-customer-link-qr');if(q&&q.dataset.customerLink){try{if(typeof QRCode==='undefined')throw new Error('QR library not loaded');new QRCode(q,{text:q.dataset.customerLink,width:260,height:260,correctLevel:QRCode.CorrectLevel.L});}catch(e){q.innerHTML='<a style="font-size:10px;color:#0f766e;text-decoration:underline;word-break:break-all" href="'+q.dataset.customerLink+'">Open Customer Dashboard Link</a>';console.warn('Customer QR generation failed',e);}} }
+    function printBox(id){ openPrint(document.getElementById(id).outerHTML); }
+
+    function updateLocalClock(){const n=new Date();const clock=document.getElementById('live-clock'),date=document.getElementById('live-date');if(clock)clock.textContent=n.toLocaleTimeString('en-GB',{hour12:false});if(date)date.textContent=n.toLocaleDateString('en-GB');}
+    updateLocalClock();
+    setInterval(updateLocalClock,1000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateLocalClock();});
+    window.addEventListener('pageshow',updateLocalClock);
+
+    if('serviceWorker' in navigator && location.protocol!=='file:') window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await reg.update();}catch(e){console.warn('Offline worker registration failed',e);}});
+    const joinRoom = new URLSearchParams(location.search).get('room');
+    render();
+    const sharedBill=new URLSearchParams(location.search).get('bill');if(sharedBill){try{const payload=JSON.parse(decodeURIComponent(escape(atob(sharedBill))));if(payload&&payload.invoice&&Array.isArray(payload.items)){const ob={id:payload.invoice,customerName:payload.customer||'Customer',customerPhone:payload.customerPhone||'',customerAddress:payload.customerAddress||'',items:payload.items,total:Number(payload.total||0),payment:payload.payment||'—'};const bb={name:payload.business||'Store',tagline:payload.tagline||'',address:payload.address||'',phone:payload.phone||'',esewaQr:'',esewaId:payload.esewaId||'',esewaMerchant:payload.esewaMerchant||payload.business||'eSewa'};openPrint(buildInvoiceHtml(bb,ob));}}catch(e){toast('Invalid bill link');}}const sharedDelivery=new URLSearchParams(location.search).get('delivery');if(sharedDelivery){try{const dp=JSON.parse(decodeURIComponent(escape(atob(sharedDelivery))));document.body.classList.add('delivery-public');renderDeliveryPublic(dp);document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));document.getElementById('view-delivery').classList.remove('hidden');}catch(e){document.body.classList.add('delivery-public');document.getElementById('view-delivery').innerHTML='<div class="card-3d p-5 text-center">Delivery profile link invalid. Ask admin for a new QR.</div>';document.getElementById('view-delivery').classList.remove('hidden');}}const sharedCustomer=new URLSearchParams(location.search).get('customer');if(sharedCustomer){try{customerPortalShared=JSON.parse(decodeURIComponent(escape(atob(sharedCustomer))));document.body.classList.add('customer-public');customerPortalCid='';switchTab('customer');renderCustomerPortal();}catch(e){document.body.classList.add('customer-public');const v=document.getElementById('view-customer');if(v)v.innerHTML='<div class="card-3d p-5 text-center"><h2 class="text-lg font-black text-[#f4c430]">Customer link invalid</h2><p class="text-sm mt-2">Please ask the shop for a new customer link.</p></div>';}}
+    if (joinRoom) openRemoteScannerModal(joinRoom);
+  </script>
