@@ -544,27 +544,28 @@
     let localDb=null;
     const sb = window.supabase.createClient('https://tnutibwpozkhsbogqtlo.supabase.co','sb_publishable_ik0XqPkIr9KIFud1Mvjysg_ZP-XXG3Z',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
     let cloudUser=null, cloudReady=false, isPlatformAdmin=false, activeCloudChannel=null;
-    const cloudRevisions=new Map(), cloudDirty=new Set(), cloudTimers=new Map(), cloudSaving=new Set();
+    const cloudRevisions=new Map(), cloudPendingRevisions=new Map(), cloudDirty=new Set(), cloudConflicts=new Set(), cloudTimers=new Map(), cloudSaving=new Set();
     let cloudStatus='Sign in required';
     function openLocalDb(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(new Error('IndexedDB unavailable'));const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(DB_STORE))req.result.createObjectStore(DB_STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
     function readLocalState(db){return new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readonly');const req=tx.objectStore(DB_STORE).get('main');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});}
-    function writeLocalState(){if(!localDb)return;try{const tx=localDb.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put({userId:cloudUser?.id||null,state,updatedAt:new Date().toISOString()},'main');tx.onerror=()=>console.warn('Local cache save failed',tx.error);}catch(e){console.warn('Local cache save failed',e);}}
+    function writeLocalState(){if(!localDb)return;try{const tx=localDb.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put({userId:cloudUser?.id||null,state,pendingIds:[...cloudDirty],pendingRevisions:Object.fromEntries(cloudPendingRevisions),conflicts:[...cloudConflicts],updatedAt:new Date().toISOString()},'main');tx.onerror=()=>console.warn('Local cache save failed',tx.error);}catch(e){console.warn('Local cache save failed',e);}}
     function emptyBusiness(row){return {id:row.id,name:row.name||'My Business',tagline:row.tagline||'',currency:row.currency||'Rs',esewaMerchant:row.name||'',esewaId:'',esewaQr:'',address:'',phone:'',porters:[],deliveryStaff:[],customStatuses:[],products:[],customers:[],orders:[],chats:{},cart:[],accounts:[],offers:[],promotions:[],purchases:[],purchaseRegister:[],stockPurchases:[]};}
     function cloudSnapshot(b){return {business:JSON.parse(JSON.stringify(b)),preferences:{lang:state.lang||'en',adminName:state.adminName||'',avatar:state.avatar||'',room:state.room||'',alert:state.alert!==false}};}
     function updateCloudPill(){const el=document.getElementById('cloud-pill');if(el){el.textContent=cloudStatus;el.title=cloudStatus;}}
     function setCloudStatus(s){cloudStatus=s;updateCloudPill();}
     const biz = () => state.businesses.find(x => x.id === state.activeBiz) || state.businesses[0];
-    function save(){try{localStorage.setItem(KEY,JSON.stringify(state));writeLocalState();}catch(e){toast('Storage full - export backup');}if(cloudReady&&biz()?.id)queueCloudSave(biz().id);}
-    function queueCloudSave(id){cloudDirty.add(id);if(cloudTimers.has(id))clearTimeout(cloudTimers.get(id));setCloudStatus(navigator.onLine?'Syncing…':'Offline · saved on device');cloudTimers.set(id,setTimeout(()=>flushCloudSave(id),700));}
+    function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){toast('Storage full - export backup');}if(cloudReady&&biz()?.id)queueCloudSave(biz().id);writeLocalState();}
+    function queueCloudSave(id){if(!cloudPendingRevisions.has(id))cloudPendingRevisions.set(id,cloudRevisions.get(id)||0);cloudDirty.add(id);writeLocalState();if(cloudTimers.has(id))clearTimeout(cloudTimers.get(id));setCloudStatus(navigator.onLine?'Syncing…':'Offline · saved on device');cloudTimers.set(id,setTimeout(()=>flushCloudSave(id),700));}
     async function flushCloudSave(id){
       if(!cloudReady||!navigator.onLine||cloudSaving.has(id)||!cloudDirty.has(id))return;
       const b=state.businesses.find(x=>x.id===id);if(!b)return;cloudDirty.delete(id);cloudSaving.add(id);
       try{
-        const {data,error}=await sb.rpc('save_business_state',{p_business_id:id,p_state:cloudSnapshot(b),p_expected_revision:cloudRevisions.get(id)||0});if(error)throw error;
-        cloudRevisions.set(id,Number(data));
+        const expected=cloudPendingRevisions.has(id)?cloudPendingRevisions.get(id):(cloudRevisions.get(id)||0);
+        const {data,error}=await sb.rpc('save_business_state',{p_business_id:id,p_state:cloudSnapshot(b),p_expected_revision:expected});if(error)throw error;
+        cloudRevisions.set(id,Number(data));cloudPendingRevisions.delete(id);cloudConflicts.delete(id);writeLocalState();
         if(isPlatformAdmin){const {error:metaError}=await sb.from('businesses').update({name:b.name,tagline:b.tagline||'',currency:b.currency||'Rs',updated_at:new Date().toISOString()}).eq('id',id);if(metaError)console.warn('Business metadata sync:',metaError.message);}
         setCloudStatus('Online · saved');
-      }catch(e){const msg=String(e?.message||e);if(msg.includes('STATE_CONFLICT')||msg.includes('40001'))setCloudStatus('Sync conflict · refresh needed');else{cloudDirty.add(id);setCloudStatus('Offline · pending sync');console.warn('Cloud save pending:',msg);}}
+      }catch(e){const msg=String(e?.message||e);if(msg.includes('STATE_CONFLICT')||msg.includes('40001')){cloudConflicts.add(id);setCloudStatus('Sync conflict · local copy preserved');writeLocalState();}else{cloudDirty.add(id);setCloudStatus('Offline · pending sync');writeLocalState();console.warn('Cloud save pending:',msg);}}
       finally{cloudSaving.delete(id);if(cloudDirty.has(id)&&cloudReady&&navigator.onLine){if(cloudTimers.has(id))clearTimeout(cloudTimers.get(id));cloudTimers.set(id,setTimeout(()=>flushCloudSave(id),300));}}
     }
     async function subscribeBusiness(id){
@@ -618,15 +619,16 @@
           setCloudStatus('Offline data imported · syncing');
         }
         const byId=new Map((stateRows||[]).map(x=>[x.business_id,x]));
-        const businesses=rows.map(row=>{const rec=byId.get(row.id);cloudRevisions.set(row.id,Number(rec?.revision||0));const saved=rec?.state?.business;return saved?{...saved,id:row.id,name:row.name,tagline:row.tagline||saved.tagline||'',currency:row.currency||saved.currency||'Rs'}:emptyBusiness(row);});
+        const pendingIds=cached?.userId===cloudUser.id?(cached.pendingIds||[]):[],pendingRevisionMap=cached?.userId===cloudUser.id?(cached.pendingRevisions||{}):{},cachedBusinesses=new Map((cached?.state?.businesses||[]).map(x=>[x.id,x])),restorePending=[];
+        const businesses=rows.map(row=>{const rec=byId.get(row.id),remoteRevision=Number(rec?.revision||0);cloudRevisions.set(row.id,remoteRevision);const saved=rec?.state?.business;let result=saved?{...saved,id:row.id,name:row.name,tagline:row.tagline||saved.tagline||'',currency:row.currency||saved.currency||'Rs'}:emptyBusiness(row);if(pendingIds.includes(row.id)&&cachedBusinesses.has(row.id)){result={...cachedBusinesses.get(row.id),id:row.id};if(remoteRevision===Number(pendingRevisionMap[row.id]??remoteRevision)){restorePending.push(row.id);cloudPendingRevisions.set(row.id,remoteRevision);}else{cloudConflicts.add(row.id);}}return result;});
         const active=businesses.some(x=>x.id===state.activeBiz)?state.activeBiz:businesses[0].id,prefs=state||{};
         if(legacyLocalState?.businesses?.length&&!(stateRows||[]).length&&isPlatformAdmin){state.businesses=legacyLocalState.businesses.map((x,i)=>({...x,id:rows[i].id}));}
         state={lang:prefs.lang||'en',activeBiz:active,adminName:profileRes.data?.full_name||cloudUser.email||'Admin',avatar:profileRes.data?.avatar_url||prefs.avatar||'',room:prefs.room||'',alert:prefs.alert!==false,businesses:legacyLocalState?.businesses?.length&&isPlatformAdmin&&!(stateRows||[]).length?state.businesses:businesses};
         cloudReady=true;setCloudStatus('Online · connected');localStorage.setItem(KEY,JSON.stringify(state));writeLocalState();
-        for(const b of state.businesses)if(!byId.has(b.id))queueCloudSave(b.id);
+        for(const b of state.businesses){if(!byId.has(b.id))queueCloudSave(b.id);else if(restorePending.includes(b.id))queueCloudSave(b.id);}if(cloudConflicts.size)setCloudStatus('Sync conflict · local copy preserved');
         await subscribeBusiness(state.activeBiz);return true;
       }catch(e){
-        const msg=String(e?.message||e);if(cached?.userId===cloudUser.id&&cached.state&&!navigator.onLine){state=cached.state;cloudReady=false;setCloudStatus('Offline · local copy');return true;}
+        const msg=String(e?.message||e);if(cached?.userId===cloudUser.id&&cached.state&&!navigator.onLine){state=cached.state;for(const id of cached.pendingIds||[]){cloudDirty.add(id);if(cached.pendingRevisions?.[id]!==undefined)cloudPendingRevisions.set(id,cached.pendingRevisions[id]);}for(const id of cached.conflicts||[])cloudConflicts.add(id);cloudReady=false;setCloudStatus('Offline · local copy');return true;}
         console.error('BP cloud bootstrap failed:',msg);alert('Supabase connection failed: '+msg+'\\nPlease check internet and sign in again.');await sb.auth.signOut();location.replace('./');return false;
       }
     }
