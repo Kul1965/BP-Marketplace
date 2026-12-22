@@ -21,7 +21,7 @@ if(!window.supabase){
 <nav class="bottom-nav no-print" aria-label="Main navigation"><a href="./dashboard.html"><span>⌂</span>Home</a><a href="#barcodeInput"><span>▦</span>Scan</a><a href="#products"><span>▤</span>Items</a><a class="active" href="#cart"><span>₹</span>Bill</a><a href="./dashboard.html#orders"><span>⇄</span>Orders</a></nav>
 <script>
 (async function startPOS(){
-$('status').textContent='Starting POS';say('Loading secure connection…');
+const initialStatus=document.getElementById('status'),initialMsg=document.getElementById('msg');if(initialStatus)initialStatus.textContent='Starting POS';if(initialMsg)initialMsg.textContent='Loading secure connection…';
 async function loadSupabase(){
  if(window.supabase?.createClient)return;
  const sources=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2'];
