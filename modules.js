@@ -1,5 +1,5 @@
 const { createClient } = window.supabase;
-const sb=createClient('https://tnutibwpozkhsbogqtlo.supabase.co','sb_publishable_ik0XqPkIr9KIFud1Mvjysg_ZP-XXG3Z',{auth:{persistSession:true,autoRefreshToken:true}});
+const sb=window.kpMarketplaceSupabase||createClient('https://tnutibwpozkhsbogqtlo.supabase.co','sb_publishable_ik0XqPkIr9KIFud1Mvjysg_ZP-XXG3Z',{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let user=null,roles=[],shops=[],activeShop=null,adminWarehouseChannel=null;
 const ids=['shops','customers','orders','delivery','warehouse','finance','staff','admin','settings'];
@@ -197,4 +197,4 @@ async function renderSettings(){
 async function loadBranding(){const {data}=await sb.from('platform_settings').select('key,value').in('key',['business_name','login_logo_url']);const vals=Object.fromEntries((data||[]).map(x=>[x.key,x.value]));const name=String(vals.business_name||'KP Marketplace').replace(/^"|"$/g,'');const logo=String(vals.login_logo_url||'').replace(/^"|"$/g,'');const title=document.querySelector('.brand h1');if(title)title.textContent=name;const mark=document.querySelector('.brand .logo');if(mark)mark.innerHTML=logo?'<img src="'+esc(logo)+'" alt="'+esc(name)+'" style="width:100%;height:100%;object-fit:contain;border-radius:12px">':'BP';document.title=name;}
 async function renderAll(){if(!user){ids.forEach(id=>shell(id,note('Sign in to use this workspace.')));return}await getRole();await loadMyShops();await loadBranding();const f={shops:renderShops,customers:renderCustomers,orders:renderOrders,delivery:renderDelivery,warehouse:renderWarehouse,finance:renderFinance,staff:renderStaff,admin:renderAdmin,settings:renderSettings};for(const id of ids)try{await f[id]()}catch(e){shell(id,note(e.message||'Unable to load module.'))}}
 async function sync(){const {data:{session}}=await sb.auth.getSession();user=session?.user||null;if(user)await renderAll();else{ids.forEach(id=>shell(id,note('Please sign in to access this module.')))}}
-sb.auth.onAuthStateChange(()=>setTimeout(sync,0));await sync();
+sb.auth.onAuthStateChange(()=>setTimeout(sync,0));window.addEventListener('kp-auth-updated',()=>sync());window.kpRefreshMarketplaceModules=sync;await sync();
