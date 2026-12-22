@@ -32,6 +32,14 @@ main{width:min(460px,100%)}.brand{text-align:center;margin:0 0 20px}.brand-mark{
     <div class="notice success" id="accountMessage">Your account and assigned roles have been loaded securely.</div>
     <button class="btn primary" id="signOutBtn" type="button">Sign out</button>
   </section>
+  <section class="panel hidden" id="recoveryPanel">
+    <h2>Set a new password</h2>
+    <form id="recoveryForm">
+      <div class="field"><label for="newPassword">New password</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></div>
+      <button class="btn primary" type="submit">Update password</button>
+    </form>
+    <div class="notice" id="recoveryMessage" role="status" aria-live="polite">Choose a new password for your account.</div>
+  </section>
   <p class="small">BP Marketplace · Secure sign-in</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -50,8 +58,9 @@ $('loginTab').onclick=()=>setMode('login');$('signupTab').onclick=()=>setMode('s
 $('showPassword').onclick=()=>{const p=$('password');p.type=p.type==='password'?'text':'password';$('showPassword').textContent=p.type==='password'?'Show':'Hide';};
 $('authForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('submitBtn');btn.disabled=true;message('Please wait…');try{let result;if(mode==='login'){result=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});}else{result=await client.auth.signUp({email:$('email').value.trim(),password:$('password').value,options:{data:{full_name:$('fullName').value.trim()}}});}if(result.error)throw result.error;if(result.data.session){await showAccount(result.data.user);}else{message('Account created. Check your email to confirm the account, then sign in.','success');setMode('login');}}catch(err){message(err.message||'Sign-in failed. Please try again.','error');}finally{btn.disabled=false;}});
 $('resetBtn').onclick=async()=>{const email=$('email').value.trim();if(!email){message('Enter your email address first.','error');return;}const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});message(error?error.message:'Password reset instructions have been sent if this account exists.','success');};
+$('recoveryForm').addEventListener('submit',async e=>{e.preventDefault();const {error}=await client.auth.updateUser({password:$('newPassword').value});if(error){$('recoveryMessage').textContent=error.message;$('recoveryMessage').className='notice error';return;}$('recoveryMessage').textContent='Password updated successfully.';$('recoveryMessage').className='notice success';$('newPassword').value='';const {data}=await client.auth.getUser();if(data.user){setTimeout(()=>{ $('recoveryPanel').classList.add('hidden');showAccount(data.user).catch(err=>message(err.message,'error'));},700);}});
 $('signOutBtn').onclick=async()=>{const {error}=await client.auth.signOut();if(error){$('accountMessage').textContent=error.message;return;}$('accountPanel').classList.add('hidden');$('authPanel').classList.remove('hidden');$('password').value='';setMode('login');};
-client.auth.onAuthStateChange((_event,session)=>{if(!session){$('accountPanel').classList.add('hidden');$('authPanel').classList.remove('hidden');}});
+client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){ $('authPanel').classList.add('hidden');$('accountPanel').classList.add('hidden');$('recoveryPanel').classList.remove('hidden');return;}if(!session){$('accountPanel').classList.add('hidden');$('recoveryPanel').classList.add('hidden');$('authPanel').classList.remove('hidden');}});
 setMode('login');refreshSession();
 if('serviceWorker'in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
