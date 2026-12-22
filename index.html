@@ -102,7 +102,7 @@
       <div class="grid grid-cols-3 gap-1.5 text-[10px] font-bold">
         <div class="bg-[#08291c] border border-[#185e43] rounded-full py-1 px-2 text-center truncate" id="live-clock">--:--:--</div>
         <div class="bg-[#08291c] border border-[#185e43] rounded-full py-1 px-2 text-center truncate" id="live-date">--/--/----</div>
-        <button onclick="toast(cloudStatus)" class="bg-[#08291c] border border-[#185e43] rounded-full py-1 px-2 text-center text-[#34d399] truncate" id="cloud-pill">Connecting…</button>
+        <button onclick="toast(cloudStatus)" class="bg-[#08291c] border border-[#185e43] rounded-full py-1 px-3 text-center text-[#34d399] font-extrabold whitespace-nowrap min-w-[76px]" id="cloud-pill">Connecting…</button>
       </div>
 
       <div class="flex items-center gap-1.5 overflow-x-auto pill-scroll">
@@ -551,7 +551,7 @@
     function writeLocalState(){if(!localDb)return;try{const tx=localDb.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put({userId:cloudUser?.id||null,state,revisions:Object.fromEntries(cloudRevisions),pendingIds:[...cloudDirty],pendingRevisions:Object.fromEntries(cloudPendingRevisions),conflicts:[...cloudConflicts],updatedAt:new Date().toISOString()},'main');tx.onerror=()=>console.warn('Local cache save failed',tx.error);}catch(e){console.warn('Local cache save failed',e);}}
     function emptyBusiness(row){return {id:row.id,name:row.name||'My Business',tagline:row.tagline||'',currency:row.currency||'Rs',esewaMerchant:row.name||'',esewaId:'',esewaQr:'',address:'',phone:'',porters:[],deliveryStaff:[],customStatuses:[],products:[],customers:[],orders:[],chats:{},cart:[],accounts:[],offers:[],promotions:[],purchases:[],purchaseRegister:[],stockPurchases:[]};}
     function cloudSnapshot(b){return {business:JSON.parse(JSON.stringify(b)),preferences:{lang:state.lang||'en',adminName:state.adminName||'',avatar:state.avatar||'',room:state.room||'',alert:state.alert!==false}};}
-    function updateCloudPill(){const el=document.getElementById('cloud-pill');if(el){el.textContent=cloudStatus;el.title=cloudStatus;}}
+    function updateCloudPill(){const el=document.getElementById('cloud-pill');if(el){const online=!!(navigator.onLine&&cloudReady);el.textContent=online?'ONLINE':(navigator.onLine?'CONNECTING':'OFF');el.title=cloudStatus;el.classList.toggle('text-[#34d399]',online);el.classList.toggle('text-[#fca5a5]',!navigator.onLine);}}
     function setCloudStatus(s){cloudStatus=s;updateCloudPill();}
     const biz = () => state.businesses.find(x => x.id === state.activeBiz) || state.businesses[0];
     function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){toast('Storage full - export backup');}if(cloudUser&&biz()?.id)queueCloudSave(biz().id);writeLocalState();}
