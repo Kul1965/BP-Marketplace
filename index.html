@@ -99,10 +99,10 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-4 gap-1.5 text-[10px] font-bold">
+      <div class="grid grid-cols-3 gap-1.5 text-[10px] font-bold">
         <div class="bg-[#08291c] border border-[#185e43] rounded-full py-1 px-2 text-center truncate" id="live-clock">--:--:--</div>
         <div class="bg-[#08291c] border border-[#185e43] rounded-full py-1 px-2 text-center truncate" id="live-date">--/--/----</div>
-        <button onclick="toast(cloudStatus)" class="bg-[#08291c] border border-[#185e43] rounded-full py-1 px-2 text-center text-[#34d399] truncate" id="cloud-pill">Connecting…</button><button onclick="signOutApp()" class="bg-[#08291c] border border-[#8b5148] rounded-full py-1 px-2 text-center text-[#ffb4a8] truncate">Logout</button>
+        <button onclick="toast(cloudStatus)" class="bg-[#08291c] border border-[#185e43] rounded-full py-1 px-2 text-center text-[#34d399] truncate" id="cloud-pill">Connecting…</button>
       </div>
 
       <div class="flex items-center gap-1.5 overflow-x-auto pill-scroll">
@@ -111,7 +111,7 @@
           <button onclick="setLang('en')" id="lang-en" class="px-1.5 py-1 rounded-md">EN</button>
           <button onclick="setLang('hi')" id="lang-hi" class="px-1.5 py-1 rounded-md">HI</button>
           <button onclick="setLang('ne')" id="lang-ne" class="px-1.5 py-1 rounded-md">NE</button>
-        </div>
+        </div><button onclick="signOutApp()" class="shrink-0 bg-[#08291c] border border-[#8b5148] rounded-lg py-1 px-2 text-center text-[#ffb4a8] text-[10px] font-extrabold">Logout</button>
       </div>
     </div>
   </header>
