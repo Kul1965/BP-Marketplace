@@ -682,7 +682,17 @@
       document.querySelectorAll('.m-tab').forEach(b=>b.className = b.dataset.m===m ? 'm-tab btn-gold px-3 py-1.5 text-[11px] whitespace-nowrap' : 'm-tab btn-dark px-3 py-1.5 text-[11px] whitespace-nowrap');
       if(m==='wireless') renderWireless(); if(m==='qrmaker') renderSticker(); if(m==='porters') renderPorters(); if(m==='reports') renderReports(); if(m==='accounts') renderAccounts(); if(m==='esewa') renderEsewa(); if(m==='settings') renderShopSettings();
     }
-    async function switchBiz(id){ state.activeBiz=id; cat='ALL'; ordFilter='ALL'; chatCid=null; save(); render(); await subscribeBusiness(id); toast('Switched to '+biz().name); }
+    async function switchBiz(id){
+      if(!state.businesses.some(x=>x.id===id))return;
+      if(cloudReady&&!cloudDirty.has(id)&&!cloudConflicts.has(id)){
+        const {data,error}=await sb.from('business_state').select('state,revision').eq('business_id',id).maybeSingle();
+        if(error)setCloudStatus('Refresh failed · '+error.message);
+        else if(data){cloudRevisions.set(id,Number(data.revision));if(data.state?.business){const index=state.businesses.findIndex(x=>x.id===id);if(index>=0)state.businesses[index]={...data.state.business,id};}}
+      }
+      state.activeBiz=id;cat='ALL';ordFilter='ALL';chatCid=null;
+      try{localStorage.setItem(KEY,JSON.stringify(state));writeLocalState();}catch(e){}
+      render();await subscribeBusiness(id);toast('Switched to '+biz().name);
+    }
     function openManagedUserModal(){
       if(!isPlatformAdmin)return toast('Platform admin only');
       const select=document.getElementById('managed-businesses');
