@@ -22,6 +22,8 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 })()));
 self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return;
+  const requestUrl=new URL(event.request.url);
+  if(requestUrl.hostname.endsWith('.supabase.co'))return;
   event.respondWith((async()=>{
     try{
       const response=await fetch(event.request);
