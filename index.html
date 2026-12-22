@@ -94,13 +94,15 @@
             <div id="hdr-app-name" class="text-[9px] font-extrabold tracking-wide text-emerald-300 truncate">SMART POS</div>
             <h1 id="hdr-biz-name" class="text-[15px] font-black text-[#f4c430] truncate leading-tight">SMART RETAIL MART</h1>
             <p id="hdr-biz-tagline" class="text-[10.5px] text-emerald-200 truncate italic">Har Saman Mein Bharosa, Har Bill Mein Bachat</p>
-            <div class="text-[9.5px] font-bold text-[#34d399] truncate">ADMIN: <span id="hdr-admin-name">ADMIN</span> | Cloud account</div>
+            <div class="flex items-center justify-between gap-1 min-w-0">
+              <div class="text-[9.5px] font-bold text-[#34d399] truncate min-w-0">ADMIN: <span id="hdr-admin-name">ADMIN</span> | Cloud account</div>
+              <div class="shrink-0 flex items-center gap-0.5 bg-[#08291c] border border-[#185e43] rounded-lg p-0.5 text-[9px] font-extrabold">
+                <button onclick="setLang('en')" id="lang-en" class="px-1.5 py-0.5 rounded-md">EN</button>
+                <button onclick="setLang('hi')" id="lang-hi" class="px-1.5 py-0.5 rounded-md">HI</button>
+                <button onclick="setLang('ne')" id="lang-ne" class="px-1.5 py-0.5 rounded-md">NE</button>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="shrink-0 flex flex-col items-stretch gap-0.5 bg-[#08291c] border border-[#185e43] rounded-xl p-0.5 text-[10px] font-extrabold">
-          <button onclick="setLang('en')" id="lang-en" class="w-full px-2 py-1 rounded-lg">EN</button>
-          <button onclick="setLang('hi')" id="lang-hi" class="w-full px-2 py-1 rounded-lg">HI</button>
-          <button onclick="setLang('ne')" id="lang-ne" class="w-full px-2 py-1 rounded-lg">NE</button>
         </div>
       </div>
 
@@ -673,7 +675,7 @@
     function applyLang(){
       const d = I18N[state.lang]||I18N.en;
       document.querySelectorAll('[data-i]').forEach(e=>{ const k=e.getAttribute('data-i'); if(d[k]) e.textContent=d[k]; });
-      ['en','hi','ne'].forEach(l=>{ const b=document.getElementById('lang-'+l); b.className = l===state.lang ? 'w-full px-2 py-1 rounded-lg bg-[#f4c430] text-[#062217]' : 'w-full px-2 py-1 rounded-lg text-emerald-200'; });
+      ['en','hi','ne'].forEach(l=>{ const b=document.getElementById('lang-'+l); b.className = l===state.lang ? 'px-1.5 py-0.5 rounded-md bg-[#f4c430] text-[#062217]' : 'px-1.5 py-0.5 rounded-md text-emerald-200'; });
     }
     function switchTab(t){ tab=t; document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden')); const target=document.getElementById('view-'+t);if(!target)return;target.classList.remove('hidden');document.querySelectorAll('.nav-item').forEach(n=>{const active=n.dataset.nav===t;n.classList.toggle('active',active);if(active&&n.scrollIntoView)n.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});});if(t!=='billing')stopCam();render(); }
     function goMore(m){ switchTab('more'); switchMore(m); }
