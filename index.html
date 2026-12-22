@@ -45,7 +45,7 @@ if(!window.supabase?.createClient){document.getElementById('auth-state').textCon
 const { createClient } = window.supabase;
 const SUPABASE_URL='https://tnutibwpozkhsbogqtlo.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_ik0XqPkIr9KIFud1Mvjysg_ZP-XXG3Z';
-const sb=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const sb=window.kpMarketplaceSupabase||createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 
 async function handleMarketplaceSignIn(){
  const button=$('auth-login'),identity=$('auth-email').value.trim(),password=$('auth-password').value;
@@ -73,7 +73,7 @@ async function handleMarketplaceSignIn(){
 
 const $=id=>document.getElementById(id);
 function msg(t,bad=false){$('auth-message').textContent=t;$('auth-message').style.color=bad?'#fca5a5':'var(--mint)'}
-$('auth-login').addEventListener('click',handleMarketplaceSignIn);
+// Login is handled by the single classic-script handler above; avoid a second concurrent auth request.
 $('auth-login').addEventListener('keydown',e=>{if(e.key==='Enter')handleMarketplaceSignIn()});
 
 function showSession(session){
