@@ -555,7 +555,7 @@
     function updateCloudPill(){const el=document.getElementById('cloud-pill');if(el){el.textContent=cloudStatus;el.title=cloudStatus;}}
     function setCloudStatus(s){cloudStatus=s;updateCloudPill();}
     const biz = () => state.businesses.find(x => x.id === state.activeBiz) || state.businesses[0];
-    function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){toast('Storage full - export backup');}if(cloudReady&&biz()?.id)queueCloudSave(biz().id);writeLocalState();}
+    function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){toast('Storage full - export backup');}if(cloudUser&&biz()?.id)queueCloudSave(biz().id);writeLocalState();}
     function queueCloudSave(id){if(!cloudPendingRevisions.has(id))cloudPendingRevisions.set(id,cloudRevisions.get(id)||0);cloudDirty.add(id);writeLocalState();if(cloudTimers.has(id))clearTimeout(cloudTimers.get(id));setCloudStatus(navigator.onLine?'Syncing…':'Offline · saved on device');cloudTimers.set(id,setTimeout(()=>flushCloudSave(id),700));}
     async function flushCloudSave(id){
       if(!cloudReady||!navigator.onLine||cloudSaving.has(id)||!cloudDirty.has(id))return;
