@@ -59,7 +59,7 @@ async function renderAdmin(){
   sb.from('orders').select('*',{count:'exact',head:true}),
   sb.from('delivery_partners').select('*',{count:'exact',head:true}),
   sb.from('profiles').select('*',{count:'exact',head:true}),
-  sb.from('orders').select('*',{count:'exact',head:true}).in('status',['cancelled','rejected']).eq('payment_status','pending')
+  sb.rpc('admin_count_cleanable_orders')
  ]);
  const {data:pending}=await sb.from('shops').select('id,name,city').eq('status','pending');
  const rows=(pending||[]).map(s=>'<tr>'+cell(esc(s.name))+cell(esc(s.city||''))+cell('<button class="back" data-appr="'+s.id+'">Approve</button>')+'</tr>').join('');
