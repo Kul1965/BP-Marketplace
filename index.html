@@ -540,6 +540,7 @@
     const savedLocalRaw=localStorage.getItem(KEY);
     let state = savedLocalRaw ? JSON.parse(savedLocalRaw) : seed;
     const legacyLocalState = savedLocalRaw && Array.isArray(state.businesses) ? JSON.parse(JSON.stringify(state)) : null;
+    const legacyActiveIndex=legacyLocalState?.businesses?.findIndex(x=>x.id===legacyLocalState.activeBiz)??-1;
     const DB_NAME='smartretail_local_db', DB_STORE='app_state', DB_VERSION=1;
     let localDb=null;
     const sb = window.supabase.createClient('https://tnutibwpozkhsbogqtlo.supabase.co','sb_publishable_ik0XqPkIr9KIFud1Mvjysg_ZP-XXG3Z',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
@@ -610,7 +611,9 @@
               const {data:newRow,error:createError}=await sb.from('businesses').insert({name:String(old.name||'Business').slice(0,120),tagline:old.tagline||'',currency:old.currency||'Rs',created_by:cloudUser.id}).select('id,name,tagline,currency,created_at').single();if(createError)throw createError;
               const {error:memberError}=await sb.from('business_memberships').insert({business_id:newRow.id,user_id:cloudUser.id,role:'owner'});if(memberError)throw memberError;row=newRow;rows.push(newRow);
             }else{
-              const {error:metaError}=await sb.from('businesses').update({name:String(old.name||row.name).slice(0,120),tagline:old.tagline||'',currency:old.currency||'Rs'}).eq('id',row.id);if(metaError)throw metaError;
+              const migratedName=String(old.name||row.name).slice(0,120),migratedTagline=old.tagline||'',migratedCurrency=old.currency||'Rs';
+              const {error:metaError}=await sb.from('businesses').update({name:migratedName,tagline:migratedTagline,currency:migratedCurrency}).eq('id',row.id);if(metaError)throw metaError;
+              row.name=migratedName;row.tagline=migratedTagline;row.currency=migratedCurrency;
             }
             old.id=row.id;old.name=row.name;old.tagline=row.tagline||old.tagline||'';old.currency=row.currency||old.currency||'Rs';
           }
@@ -621,7 +624,7 @@
         const byId=new Map((stateRows||[]).map(x=>[x.business_id,x]));
         const pendingIds=cached?.userId===cloudUser.id?[...new Set([...(cached.pendingIds||[]),...(cached.conflicts||[])])]:[],pendingRevisionMap=cached?.userId===cloudUser.id?(cached.pendingRevisions||{}):{},cachedBusinesses=new Map((cached?.state?.businesses||[]).map(x=>[x.id,x])),restorePending=[];
         const businesses=rows.map(row=>{const rec=byId.get(row.id),remoteRevision=Number(rec?.revision||0);cloudRevisions.set(row.id,remoteRevision);const saved=rec?.state?.business;let result=saved?{...saved,id:row.id,name:row.name,tagline:row.tagline||saved.tagline||'',currency:row.currency||saved.currency||'Rs'}:emptyBusiness(row);if(pendingIds.includes(row.id)&&cachedBusinesses.has(row.id)){result={...cachedBusinesses.get(row.id),id:row.id};if(remoteRevision===Number(pendingRevisionMap[row.id]??remoteRevision)){restorePending.push(row.id);cloudPendingRevisions.set(row.id,remoteRevision);}else{cloudConflicts.add(row.id);}}return result;});
-        const active=businesses.some(x=>x.id===state.activeBiz)?state.activeBiz:businesses[0].id,prefs=state||{};
+        const active=businesses.some(x=>x.id===state.activeBiz)?state.activeBiz:(legacyActiveIndex>=0&&rows[legacyActiveIndex]?rows[legacyActiveIndex].id:businesses[0].id),prefs=state||{};
         if(legacyLocalState?.businesses?.length&&!(stateRows||[]).length&&isPlatformAdmin){state.businesses=legacyLocalState.businesses.map((x,i)=>({...x,id:rows[i].id}));}
         state={lang:prefs.lang||'en',activeBiz:active,adminName:profileRes.data?.full_name||cloudUser.email||'Admin',avatar:profileRes.data?.avatar_url||prefs.avatar||'',room:prefs.room||'',alert:prefs.alert!==false,businesses:legacyLocalState?.businesses?.length&&isPlatformAdmin&&!(stateRows||[]).length?state.businesses:businesses};
         cloudReady=true;setCloudStatus('Online · connected');localStorage.setItem(KEY,JSON.stringify(state));writeLocalState();
