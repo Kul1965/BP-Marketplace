@@ -1,20 +1,12 @@
 {
-  "id": "./?app=kp-pos",
-  "name": "KP POS",
-  "short_name": "KP POS",
-  "description": "KP POS login and offline Billing-2POS",
+  "id": "./?app=bp-marketplace",
+  "name": "BP Marketplace",
+  "short_name": "Marketplace",
+  "description": "BP Marketplace",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#051d14",
-  "theme_color": "#051d14",
-  "icons": [
-    {
-      "src": "./bp2-icon.svg?v=1",
-      "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
+  "background_color": "#10251d",
+  "theme_color": "#10251d"
 }
