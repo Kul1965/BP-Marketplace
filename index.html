@@ -9,6 +9,7 @@
 (function(){
  const URL='https://tnutibwpozkhsbogqtlo.supabase.co';
  const KEY='sb_publishable_ik0XqPkIr9KIFud1Mvjysg_ZP-XXG3Z';
+ const client=window.supabase&&window.supabase.createClient?window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;window.kpMarketplaceSupabase=client;
  const button=document.getElementById('auth-login');
  const message=document.getElementById('auth-message');
  const state=document.getElementById('auth-state');
@@ -19,10 +20,9 @@
   const identity=document.getElementById('auth-email')?.value.trim()||'';
   const password=document.getElementById('auth-password')?.value||'';
   if(!identity||!password){say('Username and password required.',true);return}
-  if(!window.supabase||!window.supabase.createClient){say('Login library not loaded. Check internet and reload.',true);return}
+  if(!client){say('Login library not loaded. Check internet and reload.',true);return}
   button.disabled=true;button.textContent='Signing in…';if(state)state.textContent='● Checking login…';say('Connecting to secure sign-in…',false);
   try{
-   const client=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
    let result;
    if(identity.indexOf('@')>=0){result=await client.auth.signInWithPassword({email:identity,password:password});if(result.error)throw result.error;}
    else{
@@ -33,7 +33,7 @@
     result=await client.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});
     if(result.error)throw result.error;
    }
-   say('Login successful. Opening dashboard…',false);if(state)state.textContent='● Signed in';window.location.reload();
+   say('Login successful. Opening dashboard…',false);if(state)state.textContent='● Signed in';const form=document.getElementById('auth-form');if(form)form.style.display='none';const account=document.getElementById('account-details');if(account){account.style.display='block';account.innerHTML='<b style="font-size:13px">Signed in</b><p style="font-size:11px;color:var(--muted)">Your marketplace account is active.</p>';}const open=document.getElementById('auth-open');if(open)open.textContent='Account';window.go&&window.go('home');window.dispatchEvent(new CustomEvent('kp-auth-updated'));
   }catch(error){say(error&&error.message?error.message:'Sign-in failed. Please try again.',true);if(state)state.textContent='● Sign-in error';}
   finally{button.disabled=false;button.textContent='Sign in'}
  },true);
