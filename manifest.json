@@ -2,7 +2,7 @@
   "id": "./?app=kp-pos",
   "name": "KP POS",
   "short_name": "KP POS",
-  "description": "KP POS sign-in and offline Billing-2POS",
+  "description": "KP POS login and offline Billing-2POS",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -11,8 +11,8 @@
   "theme_color": "#051d14",
   "icons": [
     {
-      "src": "./icons/bp-marketplace.svg?v=3",
-      "sizes": "any",
+      "src": "./bp2-icon.svg?v=1",
+      "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
