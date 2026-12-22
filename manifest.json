@@ -1,1 +1,20 @@
-{"id":"./?app=bp-marketplace","name":"KP Marketplace","short_name":"KP Market","description":"KP Marketplace — local shops, shopping and delivery","start_url":"./","scope":"./","display":"standalone","orientation":"any","background_color":"#051d14","theme_color":"#051d14","icons":[{"src":"./icons/bp-marketplace.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "id": "./?app=kp-pos",
+  "name": "KP POS",
+  "short_name": "KP POS",
+  "description": "KP POS sign-in and offline Billing-2POS",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#051d14",
+  "theme_color": "#051d14",
+  "icons": [
+    {
+      "src": "./icons/bp-marketplace.svg?v=3",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
