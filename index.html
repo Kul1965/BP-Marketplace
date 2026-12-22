@@ -564,7 +564,7 @@
         const expected=cloudPendingRevisions.has(id)?cloudPendingRevisions.get(id):(cloudRevisions.get(id)||0);
         const {data,error}=await sb.rpc('save_business_state',{p_business_id:id,p_state:cloudSnapshot(b),p_expected_revision:expected});if(error)throw error;
         cloudRevisions.set(id,Number(data));cloudPendingRevisions.delete(id);cloudConflicts.delete(id);writeLocalState();
-        if(isPlatformAdmin){const {error:metaError}=await sb.from('businesses').update({name:b.name,tagline:b.tagline||'',currency:b.currency||'Rs',updated_at:new Date().toISOString()}).eq('id',id);if(metaError)console.warn('Business metadata sync:',metaError.message);}
+        if(isPlatformAdmin||['owner','admin'].includes(businessRoles.get(id))){const {error:metaError}=await sb.from('businesses').update({name:b.name,tagline:b.tagline||'',currency:b.currency||'Rs',updated_at:new Date().toISOString()}).eq('id',id);if(metaError)console.warn('Business metadata sync:',metaError.message);}
         setCloudStatus('Online · saved');
       }catch(e){const msg=String(e?.message||e);if(msg.includes('STATE_CONFLICT')||msg.includes('40001')){cloudConflicts.add(id);setCloudStatus('Sync conflict · local copy preserved');writeLocalState();}else{cloudDirty.add(id);setCloudStatus('Offline · pending sync');writeLocalState();console.warn('Cloud save pending:',msg);}}
       finally{cloudSaving.delete(id);if(cloudDirty.has(id)&&cloudReady&&navigator.onLine){if(cloudTimers.has(id))clearTimeout(cloudTimers.get(id));cloudTimers.set(id,setTimeout(()=>flushCloudSave(id),300));}}
@@ -589,18 +589,19 @@
       if(cached?.userId===cloudUser.id&&cached.state)state=cached.state;
       try{
         const {data:userData,error:userError}=await sb.auth.getUser();if(userError)throw userError;cloudUser=userData.user;
-        const [adminRes,profileRes,businessRes]=await Promise.all([
+        const [adminRes,profileRes,businessRes,membershipRes]=await Promise.all([
           sb.from('platform_admins').select('user_id').eq('user_id',cloudUser.id).maybeSingle(),
           sb.from('profiles').select('full_name,avatar_url').eq('id',cloudUser.id).maybeSingle(),
-          sb.from('businesses').select('id,name,tagline,currency,created_at').order('created_at',{ascending:true})
+          sb.from('businesses').select('id,name,tagline,currency,created_at').order('created_at',{ascending:true}),
+          sb.from('business_memberships').select('business_id,role').eq('user_id',cloudUser.id)
         ]);
-        if(adminRes.error)throw adminRes.error;if(profileRes.error)throw profileRes.error;if(businessRes.error)throw businessRes.error;
-        isPlatformAdmin=!!adminRes.data;let rows=businessRes.data||[];
+        if(adminRes.error)throw adminRes.error;if(profileRes.error)throw profileRes.error;if(businessRes.error)throw businessRes.error;if(membershipRes.error)throw membershipRes.error;
+        isPlatformAdmin=!!adminRes.data;for(const m of membershipRes.data||[])businessRoles.set(m.business_id,m.role);let rows=businessRes.data||[];
         if(isPlatformAdmin&&!rows.length){
           const {data:newRow,error:createError}=await sb.from('businesses').insert({name:'My Business',tagline:'',currency:'Rs',created_by:cloudUser.id}).select('id,name,tagline,currency,created_at').single();if(createError)throw createError;
           const {error:memberError}=await sb.from('business_memberships').insert({business_id:newRow.id,user_id:cloudUser.id,role:'owner'});if(memberError)throw memberError;rows=[newRow];
         }
-        if(!rows.length)throw new Error('No business assigned. Ask platform admin.');
+        if(!rows.length){if((membershipRes.data||[]).some(m=>m.role==='delivery'))throw new Error('Delivery accounts open through the secure Delivery QR link, not the full POS login.');throw new Error('No business assigned. Ask platform admin.');}
         let ids=rows.map(x=>x.id),{data:stateRows,error:stateError}=await sb.from('business_state').select('business_id,state,revision').in('business_id',ids);if(stateError)throw stateError;
         // One-time migration: move this browser's previously saved offline businesses into the new cloud workspace.
         if(isPlatformAdmin&&legacyLocalState?.businesses?.length&&!(stateRows||[]).length){
