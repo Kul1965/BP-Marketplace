@@ -1548,7 +1548,8 @@
       try{
         const {data,error}=await sb.functions.invoke('customer-portal',{body:{action:'read',business_id:p.businessId,customer_id:p.customerId,phone:p.phone}});
         if(error)throw error;if(data?.error)throw new Error(data.error);
-        p.name=data.customer?.name||p.name;p.phone=data.customer?.phone||p.phone;p.address=data.customer?.address||p.address;p.photo=data.customer?.photo||p.photo;\n        const checkoutName=document.getElementById('marketplace-customer-name'),checkoutPhone=document.getElementById('marketplace-customer-phone'),checkoutAddress=document.getElementById('marketplace-customer-address');if(checkoutName&&!checkoutName.value)checkoutName.value=p.name||'';if(checkoutPhone&&!checkoutPhone.value)checkoutPhone.value=p.phone||'';if(checkoutAddress&&!checkoutAddress.value)checkoutAddress.value=p.address||'';
+        p.name=data.customer?.name||p.name;p.phone=data.customer?.phone||p.phone;p.address=data.customer?.address||p.address;p.photo=data.customer?.photo||p.photo;
+        const checkoutName=document.getElementById('marketplace-customer-name'),checkoutPhone=document.getElementById('marketplace-customer-phone'),checkoutAddress=document.getElementById('marketplace-customer-address');if(checkoutName&&!checkoutName.value)checkoutName.value=p.name||'';if(checkoutPhone&&!checkoutPhone.value)checkoutPhone.value=p.phone||'';if(checkoutAddress&&!checkoutAddress.value)checkoutAddress.value=p.address||'';
         p.business=data.business?.name||p.business;p.esewaQr=data.business?.esewaQr||'';p.esewaMerchant=data.business?.esewaMerchant||'';p.esewaId=data.business?.esewaId||'';
         p.bills=(data.orders||[]).map(o=>({id:o.id,customerId:p.customerId,time:o.time,status:o.status,porter:o.porter,total:o.total,payment:o.payment,rating:o.rating,review:o.review,items:o.items}));
         p.chat=Array.isArray(data.chat)?data.chat:[];
