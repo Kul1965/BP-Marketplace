@@ -1290,7 +1290,7 @@
     }
 
     function renderOrders(){
-      const b=biz(), sts=['NEW','ASSIGNED','DELIVERED','CANCELLED',...b.customStatuses], staff=ensureDeliveryStaff(b);
+      const b=biz(), sts=['NEW','ACCEPTED','PREPARING','READY','ASSIGNED','DELIVERED','CANCELLED',...b.customStatuses.filter(x=>!['NEW','ACCEPTED','PREPARING','READY','ASSIGNED','DELIVERED','CANCELLED'].includes(String(x).toUpperCase()))], staff=ensureDeliveryStaff(b);
       document.getElementById('ord-count').textContent=b.orders.length+' Orders';
       document.getElementById('ord-filters').innerHTML=['ALL',...sts].map(s=>`<button onclick="ordFilter='${esc(s)}';renderOrders()" class="px-2.5 py-1 rounded-full text-[10.5px] font-bold whitespace-nowrap ${ordFilter===s?'btn-gold':'btn-dark'}">${esc(s)}</button>`).join('');
       const list=ordFilter==='ALL'?b.orders:b.orders.filter(o=>o.status===ordFilter);
