@@ -980,7 +980,7 @@
       }
       let invoiceHtml=buildInvoiceHtml(b,ord);
       if(cust&&!customerQrOnline){
-        invoiceHtml=invoiceHtml.replace(/<section style="margin-top:14px;text-align:center;border:1px dashed #0f766e;border-radius:12px;padding:10px">[\\s\\S]*?<\\/section>/,'<section style="margin-top:14px;text-align:center;border:1px dashed #b45309;border-radius:12px;padding:10px;color:#92400e"><b>Customer Dashboard QR not ready</b><div style="font-size:10px;margin-top:5px">Bill is saved on this device. Connect and sync the shop online, then create a fresh bill QR.</div></section>');
+        invoiceHtml=invoiceHtml.replace(/<section style="margin-top:14px;text-align:center;border:1px dashed #0f766e;border-radius:12px;padding:10px">[\s\S]*?<\/section>/,'<section style="margin-top:14px;text-align:center;border:1px dashed #b45309;border-radius:12px;padding:10px;color:#92400e"><b>Customer Dashboard QR not ready</b><div style="font-size:10px;margin-top:5px">Bill is saved on this device. Connect and sync the shop online, then create a fresh bill QR.</div></section>');
         toast('Bill saved on device · customer QR not ready because cloud sync is pending');
       }else if(cust){toast('Bill synced online · Customer QR ready to scan');}
       openPrint(invoiceHtml);
