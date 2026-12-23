@@ -274,7 +274,7 @@
     </section>
 <section id="view-customer" class="view hidden space-y-2.5">
       <div class="card-3d p-3 space-y-3">
-        <div class="flex items-center justify-between"><h2 class="text-base font-black text-[#f4c430]">👤 My Customer Dashboard</h2><span class="text-[10px] text-emerald-200">Welcome</span></div>
+        <div class="flex items-center justify-between gap-2"><h2 class="text-base font-black text-[#f4c430]">👤 My Customer Dashboard</h2><button type="button" onclick="customerPortalShared?loadSharedCustomerPortal():renderCustomerPortal()" class="btn-dark px-2 py-1 text-[10px]">↻ Refresh</button></div>
         <select id="portal-customer-select" onchange="customerPortalCid=this.value;renderCustomerPortal()" class="inp"></select>
         <div class="flex items-center gap-3 rounded-2xl border border-[#8a7339] bg-[#104731] p-3">
           <img id="portal-customer-photo" class="w-16 h-16 rounded-full object-cover border-2 border-[#f4c430] bg-[#072619]" src="" alt="Customer photo">
