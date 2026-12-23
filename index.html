@@ -62,7 +62,7 @@
     body.delivery-public > main { padding-top:16px !important; padding-bottom:88px !important; max-width:640px; } body.delivery-public #delivery-navbar { display:block !important; } body.delivery-public .delivery-nav-btn { border-radius:12px; padding:7px 2px; } body.delivery-public .delivery-nav-btn.active { background:#174a34; color:#f4c430; } body.delivery-public .delivery-job-card { background:#04160f; border:1px solid #185e43; border-radius:14px; padding:11px; }
     body.delivery-public > main > .view:not(#view-delivery) { display:none !important; }
     body.delivery-public #view-delivery { display:block !important; }
-      #auth-gate{display:none;position:fixed;inset:0;z-index:100000;background:radial-gradient(circle at top,#0d3f2c 0%,#051d14 70%);padding:18px;place-items:center}#auth-gate.show{display:grid}#auth-gate .auth-card{width:min(420px,100%);background:#0d2d20;border:1px solid #2a6548;border-radius:20px;padding:22px;box-shadow:0 20px 70px #0009}#auth-gate label{display:block;color:#b7e4c7;font-size:12px;margin:12px 0 5px}#auth-gate input{width:100%;background:#04160f;border:1px solid #286044;color:white;border-radius:10px;padding:12px;font:inherit}#auth-gate button{width:100%;margin-top:15px;padding:12px}body.auth-locked>header,body.auth-locked>main,body.auth-locked>.bottom-nav,body.auth-locked>#toast{visibility:hidden}</style>
+      #auth-gate{display:none;position:fixed;inset:0;z-index:100000;background:radial-gradient(circle at top,#0d3f2c 0%,#051d14 70%);padding:18px;place-items:center}#auth-gate.show{display:grid}#auth-gate .auth-card{width:min(420px,100%);background:#0d2d20;border:1px solid #2a6548;border-radius:20px;padding:22px;box-shadow:0 20px 70px #0009}#auth-gate label{display:block;color:#b7e4c7;font-size:12px;margin:12px 0 5px}#auth-gate input{width:100%;background:#04160f;border:1px solid #286044;color:white;border-radius:10px;padding:12px;font:inherit}#auth-gate button{width:100%;margin-top:15px;padding:12px}body.auth-locked>header,body.auth-locked>main,body.auth-locked>.bottom-nav,body.auth-locked>#toast{visibility:hidden}body.marketplace-customer-authenticated>header,body.marketplace-customer-authenticated>main,body.marketplace-customer-authenticated>.bottom-nav,body.marketplace-customer-authenticated>#toast{display:none!important}body.marketplace-customer-authenticated #marketplace-customer-auth{display:block!important}</style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 </head>
 <body class="auth-locked">
@@ -76,6 +76,18 @@
       </form>
       <p id="auth-message" class="text-xs text-emerald-200 mt-3 text-center" role="status">Only accounts created by platform admin can sign in.</p>
     </div>
+  </section>
+
+  <section id="marketplace-customer-auth" class="hidden min-h-screen px-3 py-5 max-w-2xl mx-auto space-y-3">
+    <div class="card-3d p-4 flex items-center justify-between gap-3">
+      <div><div class="text-[10px] uppercase tracking-wider text-emerald-300">BP Marketplace</div><h1 class="text-xl font-black text-[#f4c430]">My Customer Dashboard</h1><p id="mca-customer-name" class="text-xs text-emerald-100 mt-1">Customer</p></div>
+      <button type="button" class="btn-dark px-3 py-2 text-xs" onclick="signOutApp()">Logout</button>
+    </div>
+    <div class="grid grid-cols-2 gap-2">
+      <div class="card-3d p-3"><div id="mca-order-count" class="text-xl font-black text-[#f4c430]">0</div><div class="text-[10px] text-emerald-200">Marketplace orders</div></div>
+      <div class="card-3d p-3"><div id="mca-order-total" class="text-xl font-black text-[#f4c430]">Rs 0</div><div class="text-[10px] text-emerald-200">Total order value</div></div>
+    </div>
+    <div class="card-3d p-3 space-y-2"><div class="flex justify-between items-center"><h2 class="font-black text-sm text-[#f4c430]">My Orders</h2><button type="button" class="btn-dark px-2 py-1 text-[10px]" onclick="loadMarketplaceCustomerOrders()">Refresh</button></div><p id="mca-orders-status" class="text-xs text-emerald-200">Loading your private order history…</p><div id="mca-orders-list" class="space-y-2"></div></div>
   </section>
 
   <header class="sticky top-0 z-30 border-b border-[#185e43]" style="background:rgba(5,29,20,0.96);backdrop-filter:blur(10px);">
@@ -625,12 +637,39 @@
       }).subscribe();
     }
     function showAuthGate(messageText){const gate=document.getElementById('auth-gate');if(gate){gate.classList.add('show');if(messageText)document.getElementById('auth-message').textContent=messageText;}setCloudStatus('Sign in required');}
+    async function loadMarketplaceCustomerOrders(){
+      const status=document.getElementById('mca-orders-status'),list=document.getElementById('mca-orders-list');
+      if(status)status.textContent='Loading your private order history…';
+      if(list)list.innerHTML='';
+      try{
+        const {data,error}=await sb.rpc('marketplace_customer_my_orders');
+        if(error)throw error;
+        const orders=Array.isArray(data)?data:[];
+        const total=orders.reduce((sum,o)=>sum+Number(o.subtotal||0),0);
+        document.getElementById('mca-order-count').textContent=String(orders.length);
+        document.getElementById('mca-order-total').textContent='Rs '+total.toLocaleString();
+        if(status)status.textContent=orders.length?'Only orders linked to your customer account are shown.':'No Marketplace orders found for this account yet.';
+        if(list)list.innerHTML=orders.map(o=>{
+          const items=Array.isArray(o.items)?o.items:[];
+          return '<article class="rounded-xl border border-[#185e43] bg-[#04160f] p-3 space-y-1"><div class="flex justify-between gap-2"><b class="text-xs text-[#f4c430]">'+esc(o.order_code||'Order')+'</b><b class="text-xs">Rs '+Number(o.subtotal||0).toLocaleString()+'</b></div><div class="text-[11px] text-emerald-200">'+esc(o.shop_name||'Marketplace shop')+' · '+esc(o.status||'Pending')+'</div><div class="text-[10px] text-emerald-300">Delivery: '+esc(o.delivery_status||'Not assigned')+(o.delivery_staff?' · '+esc(o.delivery_staff):'')+'</div><div class="border-t border-[#185e43] pt-1 mt-1 text-[11px]">'+items.map(i=>esc(i.name||'Item')+' × '+Number(i.quantity||0)+' · Rs '+Number(i.line_total||0).toLocaleString()).join('<br>')+'</div><div class="text-[10px] text-emerald-300">'+esc(o.payment_method||'')+' · '+(o.created_at?new Date(o.created_at).toLocaleString():'')+'</div></article>';
+        }).join('');
+      }catch(e){if(status)status.textContent='Could not load your orders: '+(e.message||'Please sign in again.');}
+    }
+    async function openMarketplaceCustomerDashboard(user){
+      cloudUser=user;
+      document.body.classList.remove('auth-locked');
+      document.body.classList.add('marketplace-customer-authenticated');
+      document.getElementById('auth-gate').classList.remove('show');
+      document.getElementById('mca-customer-name').textContent=user?.user_metadata?.full_name||user?.user_metadata?.username||'Customer';
+      await loadMarketplaceCustomerOrders();
+    }
     async function cloudBootstrap(){
       try{localDb=await openLocalDb();}catch(e){console.warn('IndexedDB unavailable; localStorage cache only',e);}
       const params=new URLSearchParams(location.search),publicShare=params.has('bill')||params.has('delivery')||params.has('customer');
       const {data:sessionData}=await sb.auth.getSession(),session=sessionData?.session;
       if(!session&&publicShare){state={...seed,activeBiz:'public',businesses:[emptyBusiness({id:'public',name:'Public View'})]};cloudReady=false;return true;}
       if(!session){showAuthGate();return false;}cloudUser=session.user;
+      if(cloudUser.user_metadata?.account_type==='marketplace_customer'){await openMarketplaceCustomerDashboard(cloudUser);return true;}
       let cached=null;try{cached=localDb?await readLocalState(localDb):null;}catch(e){}
       if(cached?.userId===cloudUser.id&&cached.state){state=cached.state;for(const [id,rev] of Object.entries(cached.revisions||{}))cloudRevisions.set(id,Number(rev));}
       try{
@@ -1412,7 +1451,7 @@
     if('serviceWorker' in navigator && location.protocol!=='file:') window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await reg.update();}catch(e){console.warn('Offline worker registration failed',e);}});
     const joinRoom = new URLSearchParams(location.search).get('room');
     async function signOutApp(){await sb.auth.signOut();location.reload();}
-    document.getElementById('bp-login-form').addEventListener('submit',async e=>{e.preventDefault();const btn=document.getElementById('bp-login-submit'),msg=document.getElementById('auth-message');btn.disabled=true;btn.textContent='Signing in…';msg.textContent='Checking account…';try{const {data,error}=await sb.functions.invoke('username-login',{body:{identifier:document.getElementById('bp-login-identifier').value.trim(),password:document.getElementById('bp-login-password').value}});if(error)throw error;if(data?.error)throw new Error(data.error);const {error:sessionError}=await sb.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});if(sessionError)throw sessionError;const ok=await cloudBootstrap();if(ok){document.body.classList.remove('auth-locked');document.getElementById('auth-gate').classList.remove('show');render();msg.textContent='Connected';}}catch(err){msg.textContent=err.message||'Sign in failed';}finally{btn.disabled=false;btn.textContent='Sign in';}});
+    document.getElementById('bp-login-form').addEventListener('submit',async e=>{e.preventDefault();const btn=document.getElementById('bp-login-submit'),msg=document.getElementById('auth-message');btn.disabled=true;btn.textContent='Signing in…';msg.textContent='Checking account…';try{const {data,error}=await sb.functions.invoke('username-login',{body:{identifier:document.getElementById('bp-login-identifier').value.trim(),password:document.getElementById('bp-login-password').value}});if(error)throw error;if(data?.error)throw new Error(data.error);const {error:sessionError}=await sb.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});if(sessionError)throw sessionError;if(data.user?.user_metadata?.account_type==='marketplace_customer'){await openMarketplaceCustomerDashboard(data.user);return;}const ok=await cloudBootstrap();if(ok){document.body.classList.remove('auth-locked');document.getElementById('auth-gate').classList.remove('show');render();msg.textContent='Connected';}}catch(err){msg.textContent=err.message||'Sign in failed';}finally{btn.disabled=false;btn.textContent='Sign in';}});
     cloudBootstrap().then(ok=>{if(!ok)return;document.body.classList.remove('auth-locked');document.getElementById('auth-gate').classList.remove('show');render();
     const sharedBill=new URLSearchParams(location.search).get('bill');if(sharedBill){try{const payload=JSON.parse(decodeURIComponent(escape(atob(sharedBill))));if(payload&&payload.invoice&&Array.isArray(payload.items)){const ob={id:payload.invoice,customerName:payload.customer||'Customer',customerPhone:payload.customerPhone||'',customerAddress:payload.customerAddress||'',items:payload.items,total:Number(payload.total||0),payment:payload.payment||'—'};const bb={name:payload.business||'Store',tagline:payload.tagline||'',address:payload.address||'',phone:payload.phone||'',esewaQr:'',esewaId:payload.esewaId||'',esewaMerchant:payload.esewaMerchant||payload.business||'eSewa'};openPrint(buildInvoiceHtml(bb,ob));}}catch(e){toast('Invalid bill link');}}const sharedDelivery=new URLSearchParams(location.search).get('delivery');if(sharedDelivery){try{const dp=JSON.parse(decodeURIComponent(escape(atob(sharedDelivery))));document.body.classList.add('delivery-public');renderDeliveryPublic(dp);document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));document.getElementById('view-delivery').classList.remove('hidden');}catch(e){document.body.classList.add('delivery-public');document.getElementById('view-delivery').innerHTML='<div class="card-3d p-5 text-center">Delivery profile link invalid. Ask admin for a new QR.</div>';document.getElementById('view-delivery').classList.remove('hidden');}}const sharedCustomer=new URLSearchParams(location.search).get('customer');if(sharedCustomer){try{customerPortalShared=JSON.parse(decodeURIComponent(escape(atob(sharedCustomer))));document.body.classList.add('customer-public');customerPortalCid='';switchTab('customer');renderCustomerPortal();}catch(e){document.body.classList.add('customer-public');const v=document.getElementById('view-customer');if(v)v.innerHTML='<div class="card-3d p-5 text-center"><h2 class="text-lg font-black text-[#f4c430]">Customer link invalid</h2><p class="text-sm mt-2">Please ask the shop for a new customer link.</p></div>';}}
     if (joinRoom) openRemoteScannerModal(joinRoom);
