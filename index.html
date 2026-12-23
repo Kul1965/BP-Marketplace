@@ -89,10 +89,10 @@
       <div id="auth-customer-panel" class="hidden mt-3 rounded-xl border border-[#286044] bg-[#04160f] p-3 space-y-2">
         <button type="button" onclick="showAuthRoleChoice()" class="btn-dark text-sm">← Back · Choose account type</button>
         <div class="text-sm font-black text-[#f4c430]">Customer Account</div><p class="text-[11px] text-emerald-200">Enter your own Customer ID and password to log in, or create a new account below.</p>
-        <input id="customer-signup-id" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm uppercase" maxlength="30" minlength="3" autocomplete="username" autocapitalize="characters" placeholder="New Customer ID (only when creating account)">
+        <input id="customer-signup-id" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm uppercase" maxlength="30" minlength="3" autocomplete="username" autocapitalize="characters" placeholder="Customer ID (login or create new)">
         <input id="customer-signup-name" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" maxlength="100" autocomplete="name" placeholder="Your name (optional)">
-        <input id="customer-signup-password" type="password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Customer password (only when creating account or separate login)">
-        <input id="customer-signup-confirm" type="password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Confirm password (create / reset only)">
+        <input id="customer-signup-password" type="password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Customer password">
+        <input id="customer-signup-confirm" type="password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Confirm password (only for create / reset)">
         <div id="customer-signup-message" class="customer-auth-notice" role="status" aria-live="polite"></div>
         <div class="grid grid-cols-2 gap-2">
           <button id="customer-signup-btn" type="button" onclick="createMarketplaceCustomerAccount()" class="btn-mint py-3 text-sm font-black">Create Customer ID</button>
