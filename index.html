@@ -823,7 +823,7 @@
       if(!saved)return;
       const name=prompt('Enter your name:',saved.name||'');
       if(name===null)return;
-      document.getElementById('customer-signup-name').value=name.trim();
+      document.getElementById('customer-create-name').value=name.trim();
       updateSavedMarketplaceCustomer().then(()=>{const latest=JSON.parse(localStorage.getItem('bp_market_customer_profile')||'null');if(latest){document.getElementById('cpd-name').textContent=latest.name||'Customer';}});
     }
     let customerLoginInProgress=false;
@@ -873,7 +873,7 @@
     }
     async function resetMarketplaceCustomerPassword(){showCustomerAuthNotice('For password recovery, contact the shop administrator.','error');}
     async function updateSavedMarketplaceCustomer(){
-      const status=document.getElementById('customer-signup-message'),name=document.getElementById('customer-signup-name')?.value.trim()||'Customer';
+      const status=document.getElementById('customer-signup-message'),name=document.getElementById('customer-create-name')?.value.trim()||'Customer';
       let saved=null;try{saved=JSON.parse(localStorage.getItem('bp_market_customer_profile')||'null');}catch(e){}
       if(!saved?.id||!saved?.key){if(status)status.textContent='Create your Customer ID on this device first.';return;}
       showCustomerAuthNotice('Updating customer name…');
