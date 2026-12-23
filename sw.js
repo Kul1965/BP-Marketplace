@@ -1,4 +1,4 @@
-const CACHE='bp-marketplace-cloud-shell-55';
+const CACHE='bp-marketplace-cloud-shell-56';
 const CORE=[
   './',
   './index.html',
