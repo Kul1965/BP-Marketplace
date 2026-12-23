@@ -1164,7 +1164,7 @@
     }
     let customerPanel='home';
     function customerMarketplaceCartKey(){
-      const phone=String(customerPortalShared?.phone||'').replace(/\\D/g,'');
+      const phone=String(customerPortalShared?.phone||'').replace(/\D/g,'');
       return 'bp_marketplace_cart_'+(phone||'guest');
     }
     function saveCustomerMarketplaceCart(){
