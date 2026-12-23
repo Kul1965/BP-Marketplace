@@ -26,10 +26,11 @@ self.addEventListener('fetch',event=>{
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
     const cached=await cache.match(event.request);
-    const refresh=fetch(event.request).then(response=>{
-      if(response.ok)event.waitUntil(cache.put(event.request,response.clone()));
+    const refresh=(async()=>{
+      const response=await fetch(event.request);
+      if(response.ok)await cache.put(event.request,response.clone());
       return response;
-    }).catch(()=>null);
+    })().catch(()=>null);
     // Serve the installed app shell immediately; refresh it in the background.
     if(cached){event.waitUntil(refresh.then(()=>{}));return cached;}
     const response=await refresh;
