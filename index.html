@@ -1837,7 +1837,25 @@
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateLocalClock();});
     window.addEventListener('pageshow',updateLocalClock);
 
-    if('serviceWorker' in navigator && location.protocol!=='file:') window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await reg.update();}catch(e){console.warn('Offline worker registration failed',e);}});
+    if('serviceWorker' in navigator && location.protocol!=='file:'){
+      let bpSwReloading=false,bpSwRegistration=null;
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{
+        if(bpSwReloading)return;
+        bpSwReloading=true;
+        location.reload();
+      });
+      async function bpCheckAppUpdate(){
+        try{
+          if(!bpSwRegistration)bpSwRegistration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+          await bpSwRegistration.update();
+          if(bpSwRegistration.waiting)bpSwRegistration.waiting.postMessage({type:'SKIP_WAITING'});
+        }catch(e){console.warn('App update check failed',e);}
+      }
+      window.addEventListener('load',bpCheckAppUpdate,{once:true});
+      window.addEventListener('focus',bpCheckAppUpdate);
+      window.addEventListener('pageshow',()=>{if(document.visibilityState==='visible')bpCheckAppUpdate();});
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')bpCheckAppUpdate();});
+    }
     const joinRoom = new URLSearchParams(location.search).get('room');
     async function signOutApp(){await sb.auth.signOut();location.reload();}
     document.getElementById('bp-login-form').addEventListener('submit',async e=>{e.preventDefault();const btn=document.getElementById('bp-login-submit'),msg=document.getElementById('auth-message');btn.disabled=true;btn.textContent='Signing in…';msg.textContent='Checking account…';try{const {data,error}=await sb.functions.invoke('username-login',{body:{identifier:document.getElementById('bp-login-identifier').value.trim(),password:document.getElementById('bp-login-password').value}});if(error)throw error;if(data?.error)throw new Error(data.error);const {error:sessionError}=await sb.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});if(sessionError)throw sessionError;if(data.user?.user_metadata?.account_type==='marketplace_customer'){await openMarketplaceCustomerDashboard(data.user);return;}const ok=await cloudBootstrap();if(ok){document.body.classList.remove('auth-locked');document.getElementById('auth-gate').classList.remove('show');render();msg.textContent='Connected';}}catch(err){msg.textContent=err.message||'Sign in failed';}finally{btn.disabled=false;btn.textContent='Sign in';}});
