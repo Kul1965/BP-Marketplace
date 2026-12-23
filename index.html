@@ -342,7 +342,7 @@
           <button onclick="switchCustomerPanel('cart')" data-cpanel="cart" class="cpanel-btn btn-dark rounded-xl py-2 text-[10px]">🛒<br>Cart</button>
         </div>
       </div>
-      <div id="cpanel-home" class="customer-panel card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">Welcome to your dashboard</h3><p class="text-xs text-emerald-100">यहाँ आफ्नो खरिद, अर्डर, बिल र पसलसँगको कुराकानी हेर्न सक्नुहुन्छ।</p><div id="portal-home-summary" class="text-xs"></div><div class="border-t border-[#185e43] pt-2"><b class="text-xs text-[#f4c430]">🛒 Your shopping cart</b><div id="portal-home-cart" class="mt-2 text-xs text-emerald-100">Your cart is empty.</div></div></div>
+      <div id="cpanel-home" class="customer-panel card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">Welcome to your dashboard</h3><p class="text-xs text-emerald-100">यहाँ आफ्नो खरिद, अर्डर, बिल र पसलसँगको कुराकानी हेर्न सक्नुहुन्छ।</p><div id="portal-home-summary" class="text-xs"></div><div class="border-t border-[#185e43] pt-2 space-y-2"><div class="flex items-center justify-between gap-2"><b class="text-xs text-[#f4c430]">🏪 Products from your shop</b><span id="portal-shop-product-count" class="text-[10px] text-emerald-300">0 items</span></div><div id="portal-shop-products" class="grid grid-cols-2 gap-2"><div class="col-span-2 text-xs text-emerald-200">Loading your shop products…</div></div><button type="button" onclick="openCustomerMarketplace()" class="btn-dark w-full py-2 text-xs">🛍️ Browse all businesses in Marketplace</button></div><div class="border-t border-[#185e43] pt-2"><b class="text-xs text-[#f4c430]">🛒 Your shopping cart</b><div id="portal-home-cart" class="mt-2 text-xs text-emerald-100">Your cart is empty.</div></div></div>
       <div id="cpanel-orders" class="customer-panel hidden card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">📦 My Orders</h3><div id="portal-orders-list" class="space-y-2"></div></div>
       <div id="cpanel-bills" class="customer-panel hidden card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">🧾 My Bills & Purchases</h3><div id="portal-purchases" class="space-y-2"></div></div>
       <div id="cpanel-ratings" class="customer-panel hidden card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">⭐ Rate your purchase</h3><div id="portal-rating-list" class="space-y-2"></div></div>
@@ -1468,6 +1468,23 @@
       try{const saved=JSON.parse(localStorage.getItem(customerMarketplaceCartKey())||'[]');marketplaceCart=Array.isArray(saved)?saved.filter(x=>x&&x.key&&x.businessId&&x.productId&&Number(x.qty)>0):[];}catch(e){marketplaceCart=[];}
       renderMarketplaceCart();
     }
+    function renderCustomerBusinessProducts(){
+      const host=document.getElementById('portal-shop-products'),count=document.getElementById('portal-shop-product-count');
+      if(!host)return;
+      const products=Array.isArray(customerPortalShared?.products)?customerPortalShared.products:[];
+      if(count)count.textContent=products.length+' items';
+      if(!products.length){host.innerHTML='<div class="col-span-2 rounded-xl border border-dashed border-[#185e43] p-3 text-center text-xs text-emerald-200">This shop has not listed available products yet.</div>';return;}
+      host.innerHTML=products.map((p,i)=>'<article class="rounded-xl border border-[#185e43] bg-[#04160f] p-2 space-y-1">'+(p.product_image&&String(p.product_image).startsWith('data:image/')?'<img src="'+esc(p.product_image)+'" alt="'+esc(p.product_name||'Product')+'" class="w-full h-24 rounded-lg object-cover bg-[#08291c]">':'<div class="w-full h-24 rounded-lg bg-[#08291c] flex items-center justify-center text-3xl">🛍️</div>')+'<b class="block text-xs leading-tight">'+esc(p.product_name||'Product')+'</b><div class="text-[10px] text-emerald-300">'+esc(p.category||'Available')+' · '+Number(p.stock_on_hand||0)+' left</div><div class="text-sm font-black text-[#f4c430]">'+fmt(p.price||0)+'</div><button type="button" onclick="addCustomerBusinessProduct('+i+')" class="btn-gold w-full py-2 text-[10px] font-black">＋ Add to Cart</button></article>').join('');
+    }
+    function addCustomerBusinessProduct(index){
+      const p=customerPortalShared?.products?.[index],businessId=String(customerPortalShared?.businessId||'');
+      if(!p||!businessId)return;
+      const productId=String(p.product_id||''),key=businessId+'|'+productId,stock=Number(p.stock_on_hand||0),old=marketplaceCart.find(x=>x.key===key);
+      if(!productId||stock<1){toast('This product is currently unavailable');return;}
+      if(old&&old.qty>=stock){toast('Only '+stock+' in stock');return;}
+      if(old)old.qty++;else marketplaceCart.push({key,businessId,productId,name:p.product_name,shop:customerPortalShared.business||'Shop',price:Number(p.price||0),image:p.product_image||'',qty:1});
+      saveCustomerMarketplaceCart();renderMarketplaceCart();renderCustomerMarketplaceCart();toast('Added to your shop cart');
+    }
     function renderCustomerMarketplaceCart(){
       const home=document.getElementById('portal-home-cart'),cart=document.getElementById('portal-cart-content');
       if(!home&&!cart)return;
@@ -1521,7 +1538,8 @@
         p.business=data.business?.name||p.business;p.esewaQr=data.business?.esewaQr||'';p.esewaMerchant=data.business?.esewaMerchant||'';p.esewaId=data.business?.esewaId||'';
         p.bills=(data.orders||[]).map(o=>({id:o.id,customerId:p.customerId,time:o.time,status:o.status,porter:o.porter,total:o.total,payment:o.payment,rating:o.rating,review:o.review,items:o.items}));
         p.chat=Array.isArray(data.chat)?data.chat:[];
-        if(status)status.textContent='ONLINE · Orders, bills and chat synced';
+        p.products=Array.isArray(data.products)?data.products:[];
+        if(status)status.textContent='ONLINE · Shop products, orders, bills and chat synced';
       }catch(e){if(status)status.textContent='Offline · showing saved QR snapshot';console.warn('Customer portal online sync:',e);}
       renderCustomerPortal();
     }
@@ -1548,7 +1566,7 @@
         const billCards=bills.length?bills.map(o=>'<div class="rounded-xl border border-[#185e43] bg-[#04160f] p-2.5"><div class="flex justify-between gap-2"><b class="text-xs text-[#f4c430]">'+esc(o.id)+'</b><b class="text-xs">'+fmt(o.total)+'</b></div><div class="text-[10px] text-emerald-200">'+esc(o.time||'')+' · '+esc(o.status||'')+' · '+esc(o.payment||'')+'</div><div class="text-[11px] mt-1">'+(o.items||[]).map(i=>esc(i.name)+' × '+Number(i.qty||0)+' · '+fmt(Number(i.price||0)*Number(i.qty||0))).join('<br>')+'</div></div>').join(''):'<div class="text-xs">No purchase history in this link.</div>';
         document.getElementById('portal-purchases').innerHTML=billCards;
         document.getElementById('portal-orders-list').innerHTML=bills.length?bills.map(o=>'<div class="rounded-xl border border-[#185e43] bg-[#04160f] p-2.5"><div class="flex justify-between"><b class="text-xs text-[#f4c430]">'+esc(o.id)+'</b><span class="text-xs">'+esc(o.status||'NEW')+'</span></div><div class="text-[10px] text-emerald-200">Porter: '+esc(o.porter||'Not assigned')+' · '+esc(o.time||'')+'</div><b class="text-xs">'+fmt(o.total)+'</b></div>').join(''):'<div class="text-xs">No orders yet.</div>';
-        document.getElementById('portal-home-summary').textContent=bills.length+' recent orders · '+fmt(bills.reduce((n,x)=>n+Number(x.total||0),0))+' total in this link';renderCustomerMarketplaceCart();
+        document.getElementById('portal-home-summary').textContent=bills.length+' recent orders · '+fmt(bills.reduce((n,x)=>n+Number(x.total||0),0))+' total in this link';renderCustomerBusinessProducts();renderCustomerMarketplaceCart();
         document.getElementById('portal-chat-list').innerHTML=(p.chat||[]).length?(p.chat||[]).map(m=>'<div class="flex '+(m.from==='admin'||m.from==='shop'?'justify-start':'justify-end')+'"><div class="max-w-[96%] rounded-xl px-3 py-2 text-xs '+(m.from==='admin'||m.from==='shop'?'bg-[#0d3e2b] border border-[#185e43]':'bg-[#f4c430] text-[#062217]')+'">'+(m.text?'<div class="whitespace-pre-wrap">'+esc(m.text)+'</div>':'')+(m.invoice?'<div class="mt-2 rounded-xl bg-white text-slate-900 p-2.5 space-y-1.5"><div class="font-black text-center text-emerald-800">🧾 Bill '+esc(m.invoice.id||'')+'</div><div class="text-[11px]">'+(Array.isArray(m.invoice.items)?m.invoice.items.map(i=>'<div class="flex justify-between gap-2"><span>'+esc(i.name||'Item')+' × '+Number(i.qty||0)+'</span><b>'+fmt(Number(i.qty||0)*Number(i.price||0))+'</b></div>').join(''):'')+'</div><div class="border-t pt-1 font-black flex justify-between"><span>Total</span><span>'+fmt(m.invoice.total||0)+'</span></div><div class="text-[10px]">Payment: '+esc(m.invoice.payment||'')+'</div>'+(m.invoice.esewaQr?'<div class="border-t pt-2 text-center"><b class="text-emerald-700">eSewa QR</b><img src="'+esc(m.invoice.esewaQr)+'" alt="eSewa QR" class="w-32 h-32 object-contain mx-auto mt-1"><div class="text-[10px]">'+esc(m.invoice.esewaMerchant||'eSewa')+'</div>'+(m.invoice.esewaId?'<div class="text-[10px]">eSewa ID: '+esc(m.invoice.esewaId)+'</div>':'')+'</div>':'')+'</div>':'')+'</div></div>').join(''):'<div class="text-xs text-emerald-200">No messages yet.</div>';
         const localRatingKey='smartpos_customer_ratings_'+(p.phone||'guest');let localRatings={};try{localRatings=JSON.parse(localStorage.getItem(localRatingKey)||'{}')}catch(e){}
         const submittedRatings=bills.map(o=>Number(o.rating||localRatings[o.id]?.rating||localRatings[o.id]||0)).filter(Boolean);
