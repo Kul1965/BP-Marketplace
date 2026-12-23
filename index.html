@@ -917,17 +917,39 @@
     }
 
     function renderOrders(){
-      const b=biz(), sts=['NEW','ASSIGNED','DELIVERED','CANCELLED',...b.customStatuses];
+      const b=biz(), sts=['NEW','ASSIGNED','DELIVERED','CANCELLED',...b.customStatuses], staff=ensureDeliveryStaff(b);
       document.getElementById('ord-count').textContent=b.orders.length+' Orders';
       document.getElementById('ord-filters').innerHTML=['ALL',...sts].map(s=>`<button onclick="ordFilter='${esc(s)}';renderOrders()" class="px-2.5 py-1 rounded-full text-[10.5px] font-bold whitespace-nowrap ${ordFilter===s?'btn-gold':'btn-dark'}">${esc(s)}</button>`).join('');
       const list=ordFilter==='ALL'?b.orders:b.orders.filter(o=>o.status===ordFilter);
       document.getElementById('orders-list').innerHTML=list.map(o=>{
         const cls=o.status==='NEW'?'order-new':o.status==='ASSIGNED'?'order-assigned':o.status==='DELIVERED'?'order-delivered':'order-custom';
-        return `<div class="${cls} p-3 space-y-2"><div class="flex justify-between"><div><b>${o.id}</b> <span class="text-[10px] px-2 py-0.5 rounded bg-black/40 text-[#f4c430] font-black">${esc(o.status)}</span><div class="text-xs text-emerald-100">${esc(o.customerName)} | ${esc(o.payment)}</div></div><b class="text-[#f4c430]">${fmt(o.total)}</b></div><div class="grid grid-cols-2 gap-1.5"><select onchange="setPorter('${o.id}',this.value)" class="inp py-1.5 text-xs"><option value="">-- Porter --</option>${b.porters.map(p=>`<option ${o.porter===p?'selected':''}>${esc(p)}</option>`).join('')}</select><select onchange="setStatus('${o.id}',this.value)" class="inp py-1.5 text-xs">${sts.map(s=>`<option ${o.status===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div><button onclick="shareOrderChat('${o.id}')" class="btn-dark w-full py-1.5 text-[11px]">Share Status to Chat</button></div>`;
+        const marketplace=!!o.marketplaceOrderId;
+        const selectedStaff=staff.find(x=>x.id===o.porterId)||staff.find(x=>x.name===o.porter);
+        const porterSelect=marketplace
+          ? `<select onchange="assignMarketplaceDelivery('${esc(o.marketplaceOrderId)}',this.value)" class="inp py-1.5 text-xs"><option value="">-- Assign delivery --</option>${staff.map(s=>`<option value="${esc(s.id)}" ${selectedStaff?.id===s.id?'selected':''} ${s.portalToken?'':'disabled'}>${esc(s.name)}${s.portalToken?'':' · create QR first'}</option>`).join('')}</select>`
+          : `<select onchange="setPorter('${esc(o.id)}',this.value)" class="inp py-1.5 text-xs"><option value="">-- Porter --</option>${b.porters.map(p=>`<option ${o.porter===p?'selected':''}>${esc(p)}</option>`).join('')}</select>`;
+        return `<div class="${cls} p-3 space-y-2"><div class="flex justify-between"><div><b>${esc(o.id)}</b> <span class="text-[10px] px-2 py-0.5 rounded bg-black/40 text-[#f4c430] font-black">${esc(o.status)}</span><div class="text-xs text-emerald-100">${esc(o.customerName)} | ${esc(o.payment)}</div>${marketplace?'<div class="text-[10px] text-[#f4c430]">🛍️ Marketplace · Platform delivery</div>':''}</div><b class="text-[#f4c430]">${fmt(o.total)}</b></div><div class="grid grid-cols-2 gap-1.5">${porterSelect}<select ${marketplace?'disabled':''} onchange="setStatus('${esc(o.id)}',this.value)" class="inp py-1.5 text-xs">${sts.map(s=>`<option ${o.status===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div>${marketplace&&!staff.some(s=>s.portalToken)?'<div class="text-[10px] text-amber-200">Pehle Delivery Staff mein Profile Link / QR banayein.</div>':''}<button onclick="shareOrderChat('${esc(o.id)}')" class="btn-dark w-full py-1.5 text-[11px]">Share Status to Chat</button></div>`;
       }).join('');
     }
     function addStatus(){ const v=document.getElementById('new-status-inp').value.trim(); if(!v) return; if(!biz().customStatuses.includes(v)) biz().customStatuses.push(v); document.getElementById('new-status-inp').value=''; save(); renderOrders(); }
-    function setPorter(id,p){ const o=biz().orders.find(x=>x.id===id); if(o){ o.porter=p; if(p&&o.status==='NEW') o.status='ASSIGNED'; save(); renderOrders(); } }
+    function setPorter(id,p){ const o=biz().orders.find(x=>x.id===id); if(!o)return; o.porter=p; if(p&&o.status==='NEW')o.status='ASSIGNED'; save(); renderOrders(); }
+    async function assignMarketplaceDelivery(orderId,staffId){
+      const b=biz(),o=b.orders.find(x=>x.marketplaceOrderId===orderId);if(!o)return toast('Marketplace order not found');
+      if(!cloudReady||!navigator.onLine)return toast('Delivery assignment ke liye internet zaroori hai');
+      const staff=ensureDeliveryStaff(b).find(x=>x.id===staffId);
+      if(staffId&&(!staff||!staff.portalToken))return toast('Pehle Delivery Staff ka Profile Link / QR banayein');
+      try{
+        if(cloudDirty.has(b.id)){await flushCloudSave(b.id);if(cloudDirty.has(b.id)||cloudConflicts.has(b.id))throw new Error('Cloud sync pending/conflict. Please retry after sync.');}
+        const {data,error}=await sb.rpc('marketplace_assign_delivery',{p_order_id:orderId,p_staff_id:staffId||''});
+        if(error)throw error;if(!data?.success)throw new Error('Assignment was not confirmed');
+        const {data:remote,error:readError}=await sb.from('business_state').select('state,revision').eq('business_id',b.id).maybeSingle();
+        if(readError)throw readError;if(!remote?.state?.business)throw new Error('Could not reload the updated shop orders');
+        const index=state.businesses.findIndex(x=>x.id===b.id);if(index>=0)state.businesses[index]={...remote.state.business,id:b.id};
+        cloudRevisions.set(b.id,Number(remote.revision));cloudPendingRevisions.delete(b.id);cloudDirty.delete(b.id);cloudConflicts.delete(b.id);
+        try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}writeLocalState();renderOrders();
+        toast(staffId?'Delivery assigned to '+(data.staff_name||staff?.name||'staff'):'Delivery assignment removed');
+      }catch(e){toast('Assignment failed: '+String(e?.message||e));}
+    }
     function setStatus(id,s){ const o=biz().orders.find(x=>x.id===id); if(o){ o.status=s; save(); renderOrders(); } }
     function shareOrderChat(id){
       const b=biz(), o=b.orders.find(x=>x.id===id); if(!o) return;
