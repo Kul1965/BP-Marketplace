@@ -1490,10 +1490,21 @@
       const home=document.getElementById('portal-home-cart'),cart=document.getElementById('portal-cart-content');
       if(!home&&!cart)return;
       const items=Array.isArray(marketplaceCart)?marketplaceCart:[],count=items.reduce((n,x)=>n+Number(x.qty||0),0),total=items.reduce((n,x)=>n+Number(x.qty||0)*Number(x.price||0),0);
-      const html=items.length?items.map(x=>'<div class="flex items-center justify-between gap-2 rounded-lg border border-[#185e43] bg-[#04160f] p-2 mb-1"><div class="min-w-0"><b>'+esc(x.name||'Product')+'</b><div class="text-[10px] text-emerald-300">'+esc(x.shop||'Shop')+' · '+Number(x.qty||0)+' × '+fmt(x.price||0)+'</div></div><b class="text-[#f4c430]">'+fmt(Number(x.qty||0)*Number(x.price||0))+'</b></div>').join('')+'<div class="flex justify-between border-t border-[#185e43] pt-2 font-black"><span>'+count+' items</span><span class="text-[#f4c430]">'+fmt(total)+'</span></div>':'<p>Your cart is empty. Add products from Marketplace and they will appear here.</p>';
+      const html=items.length?items.map(x=>'<div class="flex items-center justify-between gap-2 rounded-lg border border-[#185e43] bg-[#04160f] p-2 mb-1"><div class="min-w-0 flex-1"><b>'+esc(x.name||'Product')+'</b><div class="text-[10px] text-emerald-300">'+esc(x.shop||'Shop')+' · '+Number(x.qty||0)+' × '+fmt(x.price||0)+'</div></div><b class="text-[#f4c430]">'+fmt(Number(x.qty||0)*Number(x.price||0))+'</b><button type="button" onclick="removeCustomerCartItem(\''+String(x.key||'').replace(/\\/g,'').replace(/'/g,'')+'\')" class="btn-dark ml-1 px-2 py-1 text-[10px] text-rose-300" aria-label="Remove '+esc(x.name||'item')+'">✕</button></div>').join('')+'<div class="flex justify-between border-t border-[#185e43] pt-2 font-black"><span>'+count+' items</span><span class="text-[#f4c430]">'+fmt(total)+'</span></div><button type="button" onclick="clearCustomerMarketplaceCart()" class="btn-dark w-full py-2 mt-2 text-xs text-rose-300 border border-rose-500/40">🗑️ Clear entire cart</button>':'<p>Your cart is empty. Add products from Marketplace and they will appear here.</p>';
       const navCount=document.getElementById('portal-cart-count');if(navCount)navCount.textContent=String(count);
       if(home)home.innerHTML=html+'<button type="button" onclick="openCustomerMarketplace()" class="btn-dark w-full py-2 mt-2 text-xs">Browse products</button>';
       if(cart)cart.innerHTML=html;
+    }
+    function removeCustomerCartItem(key){
+      marketplaceCart=marketplaceCart.filter(x=>String(x.key)!==String(key));
+      saveCustomerMarketplaceCart();renderMarketplaceCart();renderCustomerMarketplaceCart();
+      toast('Item removed from cart');
+    }
+    function clearCustomerMarketplaceCart(){
+      if(!marketplaceCart.length){toast('Cart is already empty');return;}
+      if(!confirm('Clear all items from your shopping cart?'))return;
+      marketplaceCart=[];saveCustomerMarketplaceCart();renderMarketplaceCart();renderCustomerMarketplaceCart();
+      toast('Shopping cart cleared');
     }
     function switchCustomerPanel(panel){
       customerPanel=panel;
