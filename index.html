@@ -88,18 +88,16 @@
       </div>
       <div id="auth-customer-panel" class="hidden mt-3 rounded-xl border border-[#286044] bg-[#04160f] p-3 space-y-2">
         <button type="button" onclick="showAuthRoleChoice()" class="btn-dark text-sm">← Back · Choose account type</button>
-        <div class="text-sm font-black text-[#f4c430]">Customer Account</div><p class="text-[11px] text-emerald-200">Enter your own Customer ID and password to log in, or create a new account below.</p>
-        <input id="customer-signup-id" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm uppercase" maxlength="30" minlength="3" autocomplete="username" autocapitalize="characters" placeholder="Customer ID (login or create new)">
-        <input id="customer-signup-name" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" maxlength="100" autocomplete="name" placeholder="Your name (optional)">
-        <input id="customer-signup-password" type="password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Customer password">
-        <input id="customer-signup-confirm" type="password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Confirm password (only for create / reset)">
+        <div class="text-sm font-black text-[#f4c430]">Customer Login / Create Account</div>
+        <p class="text-[11px] text-emerald-200">Enter Customer ID and password. New customer? Choose Create Customer ID.</p>
+        <input id="customer-signup-id" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-3 text-white text-sm uppercase" maxlength="30" minlength="3" autocomplete="username" autocapitalize="characters" placeholder="Your Customer ID">
+        <input id="customer-signup-password" type="password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-3 text-white text-sm" minlength="8" maxlength="128" autocomplete="current-password" placeholder="Your password">
+        <input id="customer-signup-name" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-3 text-white text-sm" maxlength="100" autocomplete="name" placeholder="Name (only when creating account · optional)">
         <div id="customer-signup-message" class="customer-auth-notice" role="status" aria-live="polite"></div>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="customer-signup-btn" type="button" onclick="createMarketplaceCustomerAccount()" class="btn-mint py-3 text-sm font-black">Create Customer ID</button>
-          <button id="customer-login-btn" type="button" onclick="loginMarketplaceCustomerProfile()" class="btn-gold py-3 text-sm font-black">Customer Login</button>
-          <button id="customer-reset-btn" type="button" onclick="resetMarketplaceCustomerPassword()" class="btn-dark col-span-2 py-2.5 text-xs font-black">Forgot / Reset Customer Password</button>
+        <div class="grid grid-cols-2 gap-2 customer-auth-actions">
+          <button id="customer-login-btn" type="button" onclick="loginMarketplaceCustomerProfile()" class="btn-gold py-3 text-sm font-black">Login</button>
+          <button id="customer-signup-btn" type="button" onclick="createMarketplaceCustomerAccount()" class="btn-mint py-3 text-sm font-black">Create ID</button>
         </div>
-        <button type="button" onclick="updateSavedMarketplaceCustomer()" class="btn-dark w-full py-3 text-sm font-black">Update My Name</button>
         <div id="customer-signup-code" class="hidden rounded-lg border border-[#286044] p-2 text-center text-sm text-[#f4c430]"></div>
       </div>
       <p id="auth-message" class="text-xs text-emerald-200 mt-3 text-center" role="status"></p>
@@ -717,6 +715,7 @@
       admin?.classList.toggle('hidden',role!=='admin');
       customer?.classList.toggle('hidden',role!=='customer');
       const msg=document.getElementById('auth-message');if(msg)msg.textContent='';
+      const notice=document.getElementById('customer-signup-message');if(notice){notice.classList.remove('notice-show','notice-error','notice-success');notice.textContent='';}
       if(role==='admin')document.getElementById('bp-login-identifier')?.focus();
       if(role==='customer')document.getElementById('customer-signup-id')?.focus();
     }
@@ -725,6 +724,7 @@
       document.getElementById('auth-admin-panel')?.classList.add('hidden');
       document.getElementById('auth-customer-panel')?.classList.add('hidden');
       const msg=document.getElementById('auth-message');if(msg)msg.textContent='';
+      const notice=document.getElementById('customer-signup-message');if(notice){notice.classList.remove('notice-show','notice-error','notice-success');notice.textContent='';}
     }
     function showAuthGate(messageText){const gate=document.getElementById('auth-gate');if(gate){gate.classList.add('show');if(messageText)document.getElementById('auth-message').textContent=messageText;}setCloudStatus('Sign in required');}
     async function loadMarketplaceCustomerOrders(){
@@ -770,11 +770,9 @@
       const customerId=document.getElementById('customer-signup-id')?.value.trim().toUpperCase()||'';
       const name=document.getElementById('customer-signup-name')?.value.trim()||'Customer';
       const password=document.getElementById('customer-signup-password')?.value||'';
-      const confirmPassword=document.getElementById('customer-signup-confirm')?.value||'';
       const status=document.getElementById('customer-signup-message'),button=document.getElementById('customer-signup-btn'),codeBox=document.getElementById('customer-signup-code');
-      if(!/^[A-Z0-9_-]{3,30}$/.test(customerId)){if(status)status.textContent='Customer ID: 3–30 letters, numbers, _ or -.';return;}
-      if(password.length<8||password.length>128){if(status)status.textContent='Password must be 8–128 characters.';return;}
-      if(password!==confirmPassword){if(status)status.textContent='Both passwords do not match.';return;}
+      if(!/^[A-Z0-9_-]{3,30}$/.test(customerId)){showCustomerAuthNotice('Customer ID must be 3–30 letters, numbers, _ or -.','error');return;}
+      if(password.length<8||password.length>128){showCustomerAuthNotice('Password must be 8–128 characters.','error');return;}
       button.disabled=true;button.textContent='Saving…';if(status)status.textContent='Creating your secure customer account…';
       try{
         const {data,error}=await sb.functions.invoke('customer-profile',{body:{action:'create',customer_id:customerId,name,password}});
@@ -855,26 +853,7 @@
         if(button){button.disabled=false;button.textContent='Customer Login';}
       }
     }
-    async function resetMarketplaceCustomerPassword(){
-      const {customerId,password}=getCustomerLoginCredentials();
-      const confirmPassword=document.getElementById('customer-signup-confirm')?.value||'';
-      const status=document.getElementById('customer-signup-message'),button=document.getElementById('customer-reset-btn');
-      if(!/^[A-Z0-9_-]{3,30}$/.test(customerId)){if(status)status.textContent='Enter your existing Customer ID first.';return;}
-      if(password.length<8||password.length>128){if(status)status.textContent='Enter a new password of 8–128 characters in the password fields.';return;}
-      if(password!==confirmPassword){if(status)status.textContent='New password and confirmation do not match.';return;}
-      if(!confirm('Reset password for Customer ID '+customerId+'? Without OTP or email verification, anyone who knows this ID could reset it.'))return;
-      if(button){button.disabled=true;button.textContent='Resetting…';}
-      if(status)status.textContent='Saving new password…';
-      try{
-        const {data,error}=await sb.functions.invoke('customer-profile',{body:{action:'reset_password',customer_id:customerId,password}});
-        if(error)throw new Error(error.message||'Server request failed.');
-        if(data?.error)throw new Error(data.error);
-        if(!data?.success)throw new Error('Password reset was not confirmed.');
-        showCustomerAuthNotice('Password reset saved in Supabase. Now tap Customer Login.','success');
-        toast('Customer password reset');
-      }catch(err){showCustomerAuthNotice('Password reset failed: '+(err.message||'Please try again.'),'error');}
-      finally{if(button){button.disabled=false;button.textContent='Forgot / Reset Customer Password';}}
-    }
+    async function resetMarketplaceCustomerPassword(){showCustomerAuthNotice('For password recovery, contact the shop administrator.','error');}
     async function updateSavedMarketplaceCustomer(){
       const status=document.getElementById('customer-signup-message'),name=document.getElementById('customer-signup-name')?.value.trim()||'Customer';
       let saved=null;try{saved=JSON.parse(localStorage.getItem('bp_market_customer_profile')||'null');}catch(e){}
