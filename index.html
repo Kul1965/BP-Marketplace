@@ -983,28 +983,28 @@
         invoiceHtml=invoiceHtml.replace(/<section style="margin-top:14px;text-align:center;border:1px dashed #0f766e;border-radius:12px;padding:10px">[\s\S]*?<\/section>/,'<section style="margin-top:14px;text-align:center;border:1px dashed #b45309;border-radius:12px;padding:10px;color:#92400e"><b>Customer Dashboard QR not ready</b><div style="font-size:10px;margin-top:5px">Bill is saved on this device. Connect and sync the shop online, then create a fresh bill QR.</div></section>');
         toast('Bill saved on device · customer QR not ready because cloud sync is pending');
       }else if(cust){toast('Bill synced online · Customer QR ready to scan');}
-      openPrint(invoiceHtml);
+      if(cust){await sendLatestInvoiceToChat();}else{openPrint(invoiceHtml);}
     }
     async function sendLatestInvoiceToChat(){
       const o=latestSharedOrder;if(!o)return toast('बिल भेटिएन');
       if(!o.customerId)return toast('पहिले बिलमा ग्राहक छान्नुहोस्');
       const b=biz(),cust=b.customers.find(x=>x.id===o.customerId);if(!cust)return toast('ग्राहक भेटिएन');
-      if(!navigator.onLine)return toast('Internet छैन · बिल फोनमा सुरक्षित छ, online भएपछि फेरि पठाउनुहोस्');
-      if(!cloudReady)return toast('Cloud account जोडिएको छैन · Messenger मा पठाउन login गर्नुहोस्');
       const message='🙏 नमस्कार '+(o.customerName||'आदरणीय ग्राहक')+' ज्यू!\n\n'+(o.shopName||'हाम्रो पसल')+' बाट तपाईंको खरिदका लागि धन्यवाद। तपाईंको बिल Messenger मा पठाइएको छ।\n\nहामीलाई विश्वास गर्नुभएकोमा धेरै धन्यवाद। फेरि भेटौँला! 🌸';
       b.chats[cust.id]=b.chats[cust.id]||[];
       b.chats[cust.id].push({from:'admin',text:message,time:Date.now()});
       b.chats[cust.id].push({from:'admin',text:'',invoice:{id:o.id,items:o.items.map(i=>({name:i.name,qty:i.qty,price:i.price})),total:o.total,payment:o.payment,esewaQr:(/esewa/i.test(o.payment||'')?b.esewaQr||'':''),esewaMerchant:b.esewaMerchant||b.name,esewaId:b.esewaId||''},time:Date.now()});
       chatCid=cust.id;save();
-      const timer=cloudTimers.get(b.id);if(timer)clearTimeout(timer);
-      await flushCloudSave(b.id);
-      const started=Date.now();
-      while(cloudSaving.has(b.id)&&Date.now()-started<15000)await new Promise(resolve=>setTimeout(resolve,100));
-      if(cloudDirty.has(b.id)||cloudConflicts.has(b.id)){
-        toast('बिल फोनमा सुरक्षित छ · Messenger online sync pending');
-        return;
+      if(navigator.onLine&&cloudReady){
+        const timer=cloudTimers.get(b.id);if(timer){clearTimeout(timer);cloudTimers.delete(b.id);}
+        try{await flushCloudSave(b.id);}catch(e){console.warn('Invoice chat sync:',e);}
+        const started=Date.now();
+        while(cloudSaving.has(b.id)&&Date.now()-started<15000)await new Promise(resolve=>setTimeout(resolve,100));
+        if(cloudDirty.has(b.id)||cloudConflicts.has(b.id)){
+          switchTab('chat');toast('बिल Messenger मा सुरक्षित छ · Online sync बाकी');return;
+        }
+        closeModal('modal-print');switchTab('chat');toast('बिल ग्राहकको Messenger मा पठाइयो');return;
       }
-      closeModal('modal-print');switchTab('chat');toast('बिल ग्राहकको Messenger मा online पठाइयो');
+      switchTab('chat');toast('बिल Messenger मा फोनमा सुरक्षित छ · Online भएपछि sync हुनेछ');
     }
 
     function renderOrders(){
