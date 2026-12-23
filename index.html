@@ -956,7 +956,7 @@
     }
     function loadCartCustomer(id){const c=biz().customers.find(x=>x.id===id);document.getElementById('cart-cust-name').value=c?.name||'';document.getElementById('cart-cust-phone').value=c?.phone||'';document.getElementById('cart-cust-address').value=c?.address||'';tempCartCustomerImg=c?.img||'';document.getElementById('cart-cust-image-status').textContent=c?.img?'Photo saved':'Optional';}
     document.getElementById('cart-cust-image').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;compressImage(f,320,u=>{tempCartCustomerImg=u;document.getElementById('cart-cust-image-status').textContent='Photo ready';});});
-    function checkoutOrder(){
+    async function checkoutOrder(){
       const b=biz();if(!b.cart.length)return toast('Cart empty');
       const tot=calcCart(),selectedId=document.getElementById('cart-cust').value,name=document.getElementById('cart-cust-name').value.trim(),phone=document.getElementById('cart-cust-phone').value.trim(),address=document.getElementById('cart-cust-address').value.trim();
       let cust=b.customers.find(c=>c.id===selectedId);
@@ -966,7 +966,24 @@
       if(cust){cust.orders=(cust.orders||0)+1;cust.spent=(cust.spent||0)+tot;cust.pts=(cust.pts||0)+Math.floor(tot/20);if(payMode==='Udhar')cust.udhar=(cust.udhar||0)+tot;}
       b.orders.unshift(ord);latestSharedOrder={...ord,shopName:b.name};b.cart=[];save();render();
       document.getElementById('cart-cust').value='';document.getElementById('cart-cust-name').value='';document.getElementById('cart-cust-phone').value='';document.getElementById('cart-cust-address').value='';document.getElementById('cart-cust-image').value='';tempCartCustomerImg='';
-      openPrint(buildInvoiceHtml(b,ord));
+      // A customer QR reads the server copy. Wait for this bill to reach Supabase before showing a scannable QR.
+      let customerQrOnline=false;
+      if(cust&&navigator.onLine&&cloudReady){
+        const timer=cloudTimers.get(b.id);if(timer){clearTimeout(timer);cloudTimers.delete(b.id);}
+        const started=Date.now();
+        while(Date.now()-started<18000){
+          if(cloudSaving.has(b.id)){await new Promise(resolve=>setTimeout(resolve,150));continue;}
+          if(cloudDirty.has(b.id)){await flushCloudSave(b.id);if(cloudDirty.has(b.id))await new Promise(resolve=>setTimeout(resolve,500));continue;}
+          if(!cloudConflicts.has(b.id)){customerQrOnline=true;break;}
+          break;
+        }
+      }
+      let invoiceHtml=buildInvoiceHtml(b,ord);
+      if(cust&&!customerQrOnline){
+        invoiceHtml=invoiceHtml.replace(/<section style="margin-top:14px;text-align:center;border:1px dashed #0f766e;border-radius:12px;padding:10px">[\\s\\S]*?<\\/section>/,'<section style="margin-top:14px;text-align:center;border:1px dashed #b45309;border-radius:12px;padding:10px;color:#92400e"><b>Customer Dashboard QR not ready</b><div style="font-size:10px;margin-top:5px">Bill is saved on this device. Connect and sync the shop online, then create a fresh bill QR.</div></section>');
+        toast('Bill saved on device · customer QR not ready because cloud sync is pending');
+      }else if(cust){toast('Bill synced online · Customer QR ready to scan');}
+      openPrint(invoiceHtml);
     }
     async function sendLatestInvoiceToChat(){
       const o=latestSharedOrder;if(!o)return toast('बिल भेटिएन');
