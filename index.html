@@ -437,7 +437,10 @@
 <div class="border border-[#24664c] rounded-xl p-3 space-y-2">
   <div><h4 class="text-xs font-black text-[#f4c430]">🛍️ Marketplace Pickup Location</h4><p class="text-[10px] text-emerald-200 mt-1">Set this business location so nearby customers and the automatic pickup system can find this shop. Existing POS stock stays in this business.</p></div>
   <label class="flex items-center gap-2 text-xs"><input id="marketplace-enabled" type="checkbox" class="accent-emerald-400"> List this business in Marketplace</label>
-  <label class="block text-xs">Pickup address<input id="marketplace-address" class="inp mt-1" placeholder="Shop pickup address"></label>
+  <label class="block text-xs">Pickup address<input id="marketplace-address" class="inp mt-1" placeholder="Full shop address, town, district, country" onblur="geocodeMarketplaceAddress()"></label>
+  <button type="button" onclick="geocodeMarketplaceAddress()" class="btn-dark w-full py-2 text-xs">🔎 Find GPS from this Address</button>
+  <select id="marketplace-geocode-results" class="inp hidden" onchange="selectMarketplaceGeocode(this.value)"><option value="">Choose the exact address on map</option></select>
+  <p class="text-[10px] text-emerald-200">Address search fills GPS automatically. Check the matching result, especially town and country.</p>
   <div class="grid grid-cols-2 gap-2">
     <label class="block text-xs">Latitude<input id="marketplace-lat" class="inp mt-1" type="number" step="0.000001" placeholder="Use GPS"></label>
     <label class="block text-xs">Longitude<input id="marketplace-lng" class="inp mt-1" type="number" step="0.000001" placeholder="Use GPS"></label>
@@ -1399,6 +1402,33 @@
       }catch(e){host.textContent='Tracking unavailable: '+(e.message||'Please try again.');console.warn('Marketplace order tracking:',e);}
     }
     async function loadMarketplaceSettings(){const status=document.getElementById('marketplace-location-status');if(!cloudReady||!biz()?.id){if(status)status.textContent='Sign in and connect online to configure Marketplace location.';return;}try{const {data,error}=await sb.from('marketplace_business_settings').select('address,latitude,longitude,is_listed,pickup_enabled,delivery_radius_km').eq('business_id',biz().id).maybeSingle();if(error)throw error;document.getElementById('marketplace-address').value=data?.address||biz().address||'';document.getElementById('marketplace-lat').value=data?.latitude??'';document.getElementById('marketplace-lng').value=data?.longitude??'';document.getElementById('marketplace-enabled').checked=!!data?.is_listed;document.getElementById('marketplace-pickup').checked=data?.pickup_enabled!==false;document.getElementById('marketplace-radius').value=data?.delivery_radius_km||15;if(status)status.textContent=data?.latitude!=null&&data?.longitude!=null?(data.is_listed?'Location saved · Marketplace listing enabled':'Location saved · listing is off'):'Shop location not set yet.';}catch(e){if(status)status.textContent='Could not load Marketplace settings: '+(e.message||'unknown error');console.warn('Marketplace settings load:',e);}}
+    let marketplaceGeocodeMatches=[];
+    async function geocodeMarketplaceAddress(){
+      const input=document.getElementById('marketplace-address'),status=document.getElementById('marketplace-location-status'),select=document.getElementById('marketplace-geocode-results');
+      const address=input?.value.trim();if(!address)return;
+      if(status)status.textContent='Finding GPS coordinates for this address…';
+      try{
+        const url='https://photon.komoot.io/api/?q='+encodeURIComponent(address)+'&limit=5&lang=en';
+        const response=await fetch(url,{headers:{'Accept':'application/json'}});
+        if(!response.ok)throw new Error('Address search service unavailable');
+        const data=await response.json();
+        marketplaceGeocodeMatches=(data.features||[]).filter(x=>Array.isArray(x.geometry?.coordinates)&&x.geometry.coordinates.length>=2);
+        if(!marketplaceGeocodeMatches.length){if(status)status.textContent='Address not found. Add town, district and country, then search again.';select.classList.add('hidden');return;}
+        select.innerHTML='<option value="">Choose the correct matching address…</option>'+marketplaceGeocodeMatches.map((x,i)=>{const p=x.properties||{},label=[p.name,p.street,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', ');return '<option value="'+i+'">'+label.replace(/[<>&"]/g,' ')+'</option>';}).join('');
+        select.classList.remove('hidden');
+        if(marketplaceGeocodeMatches.length===1){select.value='0';selectMarketplaceGeocode('0');}
+        else if(status)status.textContent='Found '+marketplaceGeocodeMatches.length+' matches. Select the exact shop address to fill GPS.';
+      }catch(e){if(status)status.textContent='Address lookup failed. Check internet and try again.';console.warn('Marketplace address geocoding:',e);}
+    }
+    function selectMarketplaceGeocode(value){
+      const match=marketplaceGeocodeMatches[Number(value)];if(!match)return;
+      const [lng,lat]=match.geometry.coordinates;
+      document.getElementById('marketplace-lat').value=Number(lat).toFixed(6);
+      document.getElementById('marketplace-lng').value=Number(lng).toFixed(6);
+      const p=match.properties||{},label=[p.name,p.street,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', ');
+      const status=document.getElementById('marketplace-location-status');
+      if(status)status.textContent='GPS found for: '+label+'. Verify this is your shop, then Save.';
+    }
     function captureMarketplaceLocation(){if(!navigator.geolocation)return toast('This device/browser does not provide GPS location');const status=document.getElementById('marketplace-location-status');if(status)status.textContent='Getting shop location…';navigator.geolocation.getCurrentPosition(pos=>{document.getElementById('marketplace-lat').value=pos.coords.latitude.toFixed(6);document.getElementById('marketplace-lng').value=pos.coords.longitude.toFixed(6);if(!document.getElementById('marketplace-address').value)document.getElementById('marketplace-address').value=biz().address||'';if(status)status.textContent='GPS location captured. Save Marketplace Location to publish it.';},err=>{if(status)status.textContent=err.code===1?'Location permission was denied. Allow location access and try again.':'Could not get location. Check GPS and try again.';},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});}
     async function saveMarketplaceSettings(){if(!cloudReady||!cloudUser)return toast('Connect online and sign in first');const b=biz(),latRaw=document.getElementById('marketplace-lat').value.trim(),lngRaw=document.getElementById('marketplace-lng').value.trim(),lat=Number(latRaw),lng=Number(lngRaw),radius=Number(document.getElementById('marketplace-radius').value||15);if(!latRaw||!lngRaw||!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lng)||lng < -180||lng > 180)return toast('Capture or enter a valid shop GPS location');if(!Number.isFinite(radius)||radius<1||radius>100)return toast('Delivery radius must be 1–100 km');const status=document.getElementById('marketplace-location-status');if(status)status.textContent='Saving Marketplace location…';const payload={business_id:b.id,address:document.getElementById('marketplace-address').value.trim()||b.address||'',latitude:lat,longitude:lng,is_listed:document.getElementById('marketplace-enabled').checked,pickup_enabled:document.getElementById('marketplace-pickup').checked,delivery_radius_km:radius,updated_by:cloudUser.id,updated_at:new Date().toISOString()};try{const {error}=await sb.from('marketplace_business_settings').upsert(payload,{onConflict:'business_id'});if(error)throw error;if(status)status.textContent=payload.is_listed?'Location saved · business is listed for nearby Marketplace search.':'Location saved · listing remains off.';toast('Marketplace location saved online');}catch(e){if(status)status.textContent='Save failed: '+(e.message||'unknown error');toast('Marketplace location save failed');console.warn('Marketplace settings save:',e);}}
     function saveShopSettings(){const b=biz();state.adminName=document.getElementById('set-admin-name').value.trim()||'Admin';state.appName=document.getElementById('set-app-name').value.trim()||'Smart POS';document.title=state.appName;b.name=document.getElementById('set-shop-name').value.trim()||b.name;b.tagline=document.getElementById('set-shop-tag').value.trim();b.phone=document.getElementById('set-shop-phone').value.trim();b.address=document.getElementById('set-shop-address').value.trim();save();render();renderShopSettings();toast(cloudReady?'Shop details saved · syncing online':'Shop details saved on this device');}
