@@ -1,11 +1,7 @@
-const CACHE='bp-marketplace-cloud-shell-76';
+const CACHE='bp-marketplace-cloud-shell-77';
 const CORE=[
-  './',
-  './index.html',
-  './manifest.json',
-  './manifest.json?v=4',
-  './qrcode.min.js',
-  './icons/bp2-icon-v4.svg',
+  './','./index.html','./manifest.json','./manifest.json?v=4',
+  './qrcode.min.js','./icons/bp2-icon-v4.svg',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0',
   'https://cdn.tailwindcss.com',
   'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js',
@@ -22,20 +18,28 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
   await self.clients.claim();
 })()));
 self.addEventListener('fetch',event=>{
-  if(event.request.method!=='GET')return;
+  const request=event.request;
+  if(request.method!=='GET')return;
+  const url=new URL(request.url);
+  // Supabase, auth, functions, and all cross-origin requests always bypass Cache API.
+  if(url.origin!==self.location.origin)return;
+  if(request.headers.has('authorization')||/\\/(?:rest\\/v1|auth\\/v1|functions\\/v1)(?:\\/|$)/.test(url.pathname))return;
+  const isAppShell=request.mode==='navigate'||/\\.(?:html|js|css|svg|png|webp|jpg|jpeg|ico|json|woff2?)$/i.test(url.pathname);
+  if(!isAppShell)return;
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
-    const cached=await cache.match(event.request);
-    const refresh=(async()=>{
-      const response=await fetch(event.request);
-      if(response.ok)await cache.put(event.request,response.clone());
+    const cached=await cache.match(request);
+    if(cached){
+      event.waitUntil(fetch(request).then(response=>{if(response.ok)return cache.put(request,response.clone());}).catch(()=>{}));
+      return cached;
+    }
+    try{
+      const response=await fetch(request);
+      if(response.ok)await cache.put(request,response.clone());
       return response;
-    })().catch(()=>null);
-    // Serve the installed app shell immediately; refresh it in the background.
-    if(cached){event.waitUntil(refresh.then(()=>{}));return cached;}
-    const response=await refresh;
-    if(response)return response;
-    if(event.request.mode==='navigate')return await cache.match('./index.html')||Response.error();
-    return Response.error();
+    }catch(error){
+      if(request.mode==='navigate')return await cache.match('./index.html')||Response.error();
+      return Response.error();
+    }
   })());
 });
