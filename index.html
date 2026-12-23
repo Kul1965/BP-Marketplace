@@ -78,7 +78,7 @@
         <div class="text-sm font-black text-[#f4c430]">Customer Account · Easy Create</div>
         <input id="customer-signup-id" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm uppercase" maxlength="30" minlength="3" autocomplete="username" autocapitalize="characters" placeholder="Choose your Customer ID (3–30 characters)">
         <input id="customer-signup-name" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" maxlength="100" autocomplete="name" placeholder="Your name (optional)">
-        <input id="customer-signup-password" type="password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Create password (minimum 8 characters)">
+        <input id="customer-signup-password" type="password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Password (create account or enter to login)">
         <input id="customer-signup-confirm" type="password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Confirm password">
         <div id="customer-signup-message" class="customer-auth-notice" role="status" aria-live="polite"></div>
         <div class="grid grid-cols-2 gap-2">
@@ -725,7 +725,10 @@
       if(type==='success')notice.classList.add('notice-success');
       notice.classList.add('notice-show');
       if(customerAuthNoticeTimer)clearTimeout(customerAuthNoticeTimer);
-      customerAuthNoticeTimer=setTimeout(()=>notice.classList.remove('notice-show'),6500);
+      customerAuthNoticeTimer=null;
+      // Keep errors visible until the next action; do not let the only useful
+      // login message disappear while the user is still on the sign-in screen.
+      if(type!=='error')customerAuthNoticeTimer=setTimeout(()=>notice.classList.remove('notice-show'),type==='success'?5000:12000);
     }
     async function customerFunctionError(error,data){
       if(data?.error)return String(data.error);
@@ -778,28 +781,44 @@
       document.getElementById('customer-signup-name').value=name.trim();
       updateSavedMarketplaceCustomer().then(()=>{const latest=JSON.parse(localStorage.getItem('bp_market_customer_profile')||'null');if(latest){document.getElementById('cpd-name').textContent=latest.name||'Customer';}});
     }
+    let customerLoginInProgress=false;
     async function loginMarketplaceCustomerProfile(){
       const customerId=document.getElementById('customer-signup-id')?.value.trim().toUpperCase()||'';
       const password=document.getElementById('customer-signup-password')?.value||'';
-      const status=document.getElementById('customer-signup-message'),button=document.getElementById('customer-login-btn'),codeBox=document.getElementById('customer-signup-code');
-      if(!customerId||!password){if(status)status.textContent='Please enter your Customer ID and password.';return;}
-      if(button){button.disabled=true;button.textContent='Checking…';}
-      showCustomerAuthNotice('Checking Customer ID and password…');
+      const button=document.getElementById('customer-login-btn'),codeBox=document.getElementById('customer-signup-code');
+      if(customerLoginInProgress)return;
+      if(!/^[A-Z0-9_-]{3,30}$/.test(customerId)||!password){
+        showCustomerAuthNotice('Enter your existing Customer ID (3–30 characters) and password.','error');return;
+      }
+      customerLoginInProgress=true;
+      if(button){button.disabled=true;button.textContent='Please wait…';}
+      showCustomerAuthNotice('Checking Customer ID in Supabase. Please wait…');
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),20000);
       try{
-        const {data,error}=await sb.functions.invoke('customer-profile',{body:{action:'login',customer_id:customerId,password}});
+        const {data,error}=await sb.functions.invoke('customer-profile',{
+          body:{action:'login',customer_id:customerId,password},
+          signal:controller.signal
+        });
         if(error)throw new Error(await customerFunctionError(error,data));
-        if(!data)throw new Error('Customer service returned no response. Please try again.');
+        if(!data)throw new Error('Customer service returned no response. Please tap Customer Login again.');
         if(data.error)throw new Error(data.error);
         if(!data.customer?.id||!data.access_key)throw new Error('Login response was incomplete. Please try again.');
         const saved={id:data.customer.id,code:data.customer.customer_code,key:data.access_key,name:data.customer.full_name};
         localStorage.setItem('bp_market_customer_profile',JSON.stringify(saved));
         if(codeBox){codeBox.classList.remove('hidden');codeBox.textContent='Signed in as: '+saved.code;}
-        showCustomerAuthNotice('Login successful. Welcome! Opening your dashboard…','success');
+        showCustomerAuthNotice('Login successful. Opening your dashboard…','success');
         openCustomerProfileDashboard(saved);
       }catch(err){
         console.error('Customer profile login failed:',err);
-        showCustomerAuthNotice('Login failed: '+(err?.message||'Unknown error. Please try again.'),'error');
-      }finally{if(button){button.disabled=false;button.textContent='Customer Login';}}
+        const message=err?.name==='AbortError'
+          ?'Login timed out after 20 seconds. Check internet and tap Customer Login again.'
+          :await customerFunctionError(err);
+        showCustomerAuthNotice('Login failed: '+message,'error');
+      }finally{
+        clearTimeout(timeout);customerLoginInProgress=false;
+        if(button){button.disabled=false;button.textContent='Customer Login';}
+      }
     }
     async function resetMarketplaceCustomerPassword(){
       const customerId=document.getElementById('customer-signup-id')?.value.trim().toUpperCase()||'';
