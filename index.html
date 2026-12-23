@@ -178,7 +178,7 @@
     </div>
   </header>
 
-  <div id="toast" class="fixed top-28 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-1.5 rounded-full bg-[#f4c430] text-[#062217] text-xs font-black shadow-xl"></div>
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[9999] hidden px-4 py-1.5 rounded-full bg-[#f4c430] text-[#062217] text-xs font-black shadow-xl"></div>
 
   <main class="max-w-4xl mx-auto px-3 pt-3 space-y-3">
     <!-- HOME -->
@@ -1472,16 +1472,19 @@
       const products=Array.isArray(customerPortalShared?.products)?customerPortalShared.products:[];
       if(count)count.textContent=products.length+' items';
       if(!products.length){host.innerHTML='<div class="col-span-2 rounded-xl border border-dashed border-[#185e43] p-3 text-center text-xs text-emerald-200">This shop has not listed available products yet.</div>';return;}
-      host.innerHTML=products.map((p,i)=>'<article class="rounded-xl border border-[#185e43] bg-[#04160f] p-2 space-y-1">'+(p.product_image&&String(p.product_image).startsWith('data:image/')?'<img src="'+esc(p.product_image)+'" alt="'+esc(p.product_name||'Product')+'" class="w-full h-24 rounded-lg object-cover bg-[#08291c]">':'<div class="w-full h-24 rounded-lg bg-[#08291c] flex items-center justify-center text-3xl">🛍️</div>')+'<b class="block text-xs leading-tight">'+esc(p.product_name||'Product')+'</b><div class="text-[10px] text-emerald-300">'+esc(p.category||'Available')+' · '+Number(p.stock_on_hand||0)+' left</div><div class="text-sm font-black text-[#f4c430]">'+fmt(p.price||0)+'</div><button type="button" onclick="addCustomerBusinessProduct('+i+')" class="btn-gold w-full py-2 text-[10px] font-black">＋ Add to Cart</button></article>').join('');
+      host.innerHTML=products.map((p,i)=>'<article class="rounded-xl border border-[#185e43] bg-[#04160f] p-2 space-y-1">'+(p.product_image&&String(p.product_image).startsWith('data:image/')?'<img src="'+esc(p.product_image)+'" alt="'+esc(p.product_name||'Product')+'" class="w-full h-24 rounded-lg object-cover bg-[#08291c]">':'<div class="w-full h-24 rounded-lg bg-[#08291c] flex items-center justify-center text-3xl">🛍️</div>')+'<b class="block text-xs leading-tight">'+esc(p.product_name||'Product')+'</b><div class="text-[10px] text-emerald-300">'+esc(p.category||'Available')+' · '+Number(p.stock_on_hand||0)+' left</div><div class="text-sm font-black text-[#f4c430]">'+fmt(p.price||0)+'</div><button type="button" onclick="addCustomerBusinessProduct('+i+',this)" class="btn-gold w-full py-2 text-[10px] font-black transition-all active:scale-95">＋ Add to Cart</button></article>').join('');
     }
-    function addCustomerBusinessProduct(index){
+    function addCustomerBusinessProduct(index,button){
       const p=customerPortalShared?.products?.[index],businessId=String(customerPortalShared?.businessId||'');
-      if(!p||!businessId)return;
+      if(!p||!businessId){toast('Shop is not ready yet. Please try again.');return;}
       const productId=String(p.product_id||''),key=businessId+'|'+productId,stock=Number(p.stock_on_hand||0),old=marketplaceCart.find(x=>x.key===key);
       if(!productId||stock<1){toast('This product is currently unavailable');return;}
       if(old&&old.qty>=stock){toast('Only '+stock+' in stock');return;}
-      if(old)old.qty++;else marketplaceCart.push({key,businessId,productId,name:p.product_name,shop:customerPortalShared.business||'Shop',price:Number(p.price||0),image:p.product_image||'',qty:1});
-      saveCustomerMarketplaceCart();renderMarketplaceCart();renderCustomerMarketplaceCart();toast('Added to your shop cart');
+      const qty=old?old.qty+1:1;
+      if(old)old.qty=qty;else marketplaceCart.push({key,businessId,productId,name:p.product_name,shop:customerPortalShared.business||'Shop',price:Number(p.price||0),image:p.product_image||'',qty});
+      unlockLanAudio();playAddBeep();
+      if(button){button.textContent='✓ Added · '+qty;button.classList.add('!bg-[#18c79b]','!text-[#062217]');button.setAttribute('aria-label','Added to cart, quantity '+qty);}
+      saveCustomerMarketplaceCart();renderMarketplaceCart();renderCustomerMarketplaceCart();toast('✓ '+p.product_name+' added to cart · Qty '+qty);
     }
     function renderCustomerMarketplaceCart(){
       const home=document.getElementById('portal-home-cart'),cart=document.getElementById('portal-cart-content');
