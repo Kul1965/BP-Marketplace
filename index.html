@@ -1625,8 +1625,40 @@
     async function loadMarketplaceCatalogStatus(){const el=document.getElementById('marketplace-catalog-status');if(!el||!cloudReady||!biz()?.id){if(el)el.textContent='Sign in to check this shop catalog.';return;}try{const {data,error}=await sb.from('marketplace_catalog').select('product_id,is_available,stock_on_hand').eq('business_id',biz().id);if(error)throw error;const rows=data||[],available=rows.filter(x=>x.is_available&&Number(x.stock_on_hand)>0).length;el.textContent=rows.length+' products synced · '+available+' currently available to customers.';}catch(e){el.textContent='Catalog check failed: '+(e.message||'unknown error');}}
     function renderShopSettings(){renderDeleteDataOptions();const b=biz();document.getElementById('set-admin-name').value=state.adminName||'Kul Prasad Acharya';document.getElementById('set-app-name').value=state.appName||'SmartRetail POS';document.getElementById('set-shop-name').value=b.name||'';document.getElementById('set-shop-tag').value=b.tagline||'';document.getElementById('set-shop-phone').value=b.phone||'';document.getElementById('set-shop-address').value=b.address||'';document.getElementById('storage-engine').textContent=localDb?'IndexedDB + localStorage backup':'localStorage fallback';loadMarketplaceSettings();loadMarketplaceCatalogStatus();}
     let marketplaceCustomerCoords=null, marketplaceRows=[], marketplaceCart=[];
-    function marketplaceLocate(){const status=document.getElementById('marketplace-customer-status');if(!navigator.geolocation){if(status)status.textContent='GPS is not available on this device.';return;}if(status)status.textContent='Getting your location…';navigator.geolocation.getCurrentPosition(pos=>{marketplaceCustomerCoords={lat:Number(pos.coords.latitude),lng:Number(pos.coords.longitude)};if(status)status.textContent='Location found · searching nearby shops…';loadMarketplaceNearby();},err=>{if(status)status.textContent=err.code===1?'Allow location permission to find nearby shops.':'Could not get location. Check GPS and try again.';},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});}
-    async function loadMarketplaceNearby(){if(!marketplaceCustomerCoords){marketplaceLocate();return;}const status=document.getElementById('marketplace-customer-status'),radius=15;if(status)status.textContent='Finding shops and loading available products…';try{const {data,error}=await sb.rpc('marketplace_nearby_catalog',{p_latitude:marketplaceCustomerCoords.lat,p_longitude:marketplaceCustomerCoords.lng,p_radius_km:radius});if(error)throw error;marketplaceRows=Array.isArray(data)?data:[];renderMarketplaceResults();if(status)status.textContent=marketplaceRows.length?marketplaceRows.length+' products ready to shop':'No available products in this area yet. Shops need to turn on Marketplace listing and keep stock available.';}catch(e){if(status)status.textContent='Could not load products: '+(e.message||'Please try again.');console.warn('Marketplace nearby search:',e);}}
+    function marketplaceLocate(){const status=document.getElementById('marketplace-customer-status');if(!navigator.geolocation){loadMarketplacePublicCatalog();return;}if(status)status.textContent='Finding shops near you…';navigator.geolocation.getCurrentPosition(pos=>{marketplaceCustomerCoords={lat:Number(pos.coords.latitude),lng:Number(pos.coords.longitude)};loadMarketplaceNearby();},err=>{console.warn('Marketplace location unavailable:',err);loadMarketplacePublicCatalog();},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});}
+    async function loadMarketplacePublicCatalog(){
+      const status=document.getElementById('marketplace-customer-status');
+      if(status)status.textContent='Loading products from all listed shops…';
+      try{
+        const {data,error}=await sb.rpc('marketplace_public_catalog');
+        if(error)throw error;
+        marketplaceRows=Array.isArray(data)?data:[];
+        renderMarketplaceResults();
+        if(status)status.textContent=marketplaceRows.length?marketplaceRows.length+' products available from listed shops · delivery checked at checkout':'No shop has published available stock yet. Shops need to enable Marketplace listing and keep stock available.';
+      }catch(e){
+        if(status)status.textContent='Products could not be loaded: '+(e.message||'Please try again.');
+        console.warn('Marketplace public catalog:',e);
+      }
+    }
+    async function loadMarketplaceNearby(){
+      if(!marketplaceCustomerCoords){await loadMarketplacePublicCatalog();return;}
+      const status=document.getElementById('marketplace-customer-status');
+      if(status)status.textContent='Finding nearby shops and loading products…';
+      try{
+        const {data,error}=await sb.rpc('marketplace_nearby_catalog',{p_latitude:marketplaceCustomerCoords.lat,p_longitude:marketplaceCustomerCoords.lng,p_radius_km:15});
+        if(error)throw error;
+        marketplaceRows=Array.isArray(data)?data:[];
+        if(marketplaceRows.length){
+          renderMarketplaceResults();
+          if(status)status.textContent=marketplaceRows.length+' nearby products ready to shop';
+        }else{
+          await loadMarketplacePublicCatalog();
+        }
+      }catch(e){
+        console.warn('Marketplace nearby search:',e);
+        await loadMarketplacePublicCatalog();
+      }
+    }
     function renderMarketplaceResults(){
       const host=document.getElementById('marketplace-results');if(!host)return;
       const shopFilter=new URLSearchParams(location.search).get('shop');
