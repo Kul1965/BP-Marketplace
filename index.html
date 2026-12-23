@@ -582,6 +582,7 @@
       <button onclick="switchTab('orders')" data-nav="orders" class="nav-item flex-none min-w-[58px] px-2 py-2 rounded-xl" data-i="navOrders">Orders</button>
       <button onclick="switchTab('chat')" data-nav="chat" class="nav-item flex-none min-w-[54px] px-2 py-2 rounded-xl" data-i="navChat">Chat</button>
       <button onclick="switchTab('customers')" data-nav="customers" class="nav-item flex-none min-w-[78px] px-2 py-2 rounded-xl">👥 Customer</button>
+      <button onclick="openPortersNav()" data-nav="porters" class="nav-item flex-none min-w-[62px] px-2 py-2 rounded-xl">🛵 Porter</button>
       <button onclick="switchTab('more')" data-nav="more" class="nav-item flex-none min-w-[54px] px-2 py-2 rounded-xl" data-i="navMore">More</button>
     </div>
   </nav>
@@ -1075,6 +1076,7 @@
       document.querySelectorAll('[data-i]').forEach(e=>{ const k=e.getAttribute('data-i'); if(d[k]) e.textContent=d[k]; });
       ['en','hi','ne'].forEach(l=>{ const b=document.getElementById('lang-'+l); b.className = l===state.lang ? 'px-1.5 py-1 rounded-md bg-[#f4c430] text-[#062217]' : 'px-1.5 py-1 rounded-md text-emerald-200'; });
     }
+    function openPortersNav(){switchTab('more');switchMore('porters');document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.nav==='porters'));}
     function switchTab(t){ tab=t; document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden')); const target=document.getElementById('view-'+t);if(!target)return;target.classList.remove('hidden');document.querySelectorAll('.nav-item').forEach(n=>{const active=n.dataset.nav===t;n.classList.toggle('active',active);if(active&&n.scrollIntoView)n.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});});if(t!=='billing')stopCam();render();if(t==='shop')loadShopDashboard(); }
     function goMore(m){ switchTab('more'); switchMore(m); }
     function switchMore(m){
