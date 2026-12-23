@@ -734,7 +734,8 @@
       document.body.classList.add('customer-profile-authenticated');
       document.getElementById('auth-gate')?.classList.remove('show');
       document.getElementById('cpd-name').textContent=saved.name||'Customer';
-      document.getElementById('cpd-id').textContent=saved.code||'—';\n      const success=document.getElementById('cpd-success');if(success)success.classList.remove('hidden');
+      document.getElementById('cpd-id').textContent=saved.code||'—';
+      const success=document.getElementById('cpd-success');if(success)success.classList.remove('hidden');
       document.getElementById('customer-profile-dashboard').classList.remove('hidden');
       document.getElementById('customer-profile-dashboard').scrollIntoView({block:'start'});
     }
