@@ -62,7 +62,7 @@
     body.delivery-public > main { padding-top:16px !important; padding-bottom:88px !important; max-width:640px; } body.delivery-public #delivery-navbar { display:block !important; } body.delivery-public .delivery-nav-btn { border-radius:12px; padding:7px 2px; } body.delivery-public .delivery-nav-btn.active { background:#174a34; color:#f4c430; } body.delivery-public .delivery-job-card { background:#04160f; border:1px solid #185e43; border-radius:14px; padding:11px; }
     body.delivery-public > main > .view:not(#view-delivery) { display:none !important; }
     body.delivery-public #view-delivery { display:block !important; }
-      #auth-gate{display:none;position:fixed;inset:0;z-index:100000;background:radial-gradient(circle at top,#0d3f2c 0%,#051d14 70%);padding:12px 14px calc(24px + env(safe-area-inset-bottom));place-items:start center;overflow-y:auto;overscroll-behavior:contain}#auth-gate.show{display:grid}#auth-gate .auth-card{width:min(420px,100%);margin:auto;background:#0d2d20;border:1px solid #2a6548;border-radius:20px;padding:18px 16px 22px;box-shadow:0 20px 70px #0009;max-height:none}#auth-gate label{display:block;color:#b7e4c7;font-size:12px;margin:9px 0 4px}#auth-gate input{width:100%;min-width:0;background:#04160f;border:1px solid #286044;color:white;border-radius:10px;padding:10px 12px;font:inherit}#auth-gate button{width:100%;margin-top:10px;padding:11px}#auth-gate .customer-auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}#auth-gate .customer-auth-actions button{width:100%;margin:0;min-width:0;font-size:12px;padding:12px 5px}#customer-signup-message{scroll-margin:20px}body.auth-locked>header,body.auth-locked>main,body.auth-locked>.bottom-nav,body.auth-locked>#toast{visibility:hidden}body.marketplace-customer-authenticated>header,body.marketplace-customer-authenticated>main,body.marketplace-customer-authenticated>.bottom-nav,body.marketplace-customer-authenticated>#toast{display:none!important}body.marketplace-customer-authenticated #marketplace-customer-auth{display:block!important}body.customer-profile-authenticated>header,body.customer-profile-authenticated>main,body.customer-profile-authenticated>.bottom-nav,body.customer-profile-authenticated>#toast{display:none!important}body.customer-profile-authenticated #customer-profile-dashboard{display:block!important}body.marketplace-public>header,body.marketplace-public>.bottom-nav{display:none!important}body.marketplace-public #marketplace-public-nav{display:grid!important}body.marketplace-public>main{padding-bottom:100px!important}body.marketplace-public>main{padding-top:14px!important;padding-bottom:20px!important;max-width:680px}</style>
+      #auth-gate{display:none;position:fixed;inset:0;z-index:100000;background:radial-gradient(circle at top,#0d3f2c 0%,#051d14 70%);padding:12px 14px calc(24px + env(safe-area-inset-bottom));place-items:start center;overflow-y:auto;overscroll-behavior:contain}#auth-gate.show{display:grid}#auth-gate .auth-card{width:min(420px,100%);margin:auto;background:#0d2d20;border:1px solid #2a6548;border-radius:20px;padding:18px 16px 22px;box-shadow:0 20px 70px #0009;max-height:none}#auth-gate label{display:block;color:#b7e4c7;font-size:12px;margin:9px 0 4px}#auth-gate input{width:100%;min-width:0;background:#04160f;border:1px solid #286044;color:white;border-radius:10px;padding:10px 12px;font:inherit}#auth-gate button{width:100%;margin-top:10px;padding:11px}#auth-gate .customer-auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}#auth-gate .customer-auth-actions button{width:100%;margin:0;min-width:0;font-size:12px;padding:12px 5px}#customer-signup-message{scroll-margin:20px}body.auth-locked>header,body.auth-locked>main,body.auth-locked>.bottom-nav,body.auth-locked>#toast{visibility:hidden}body.marketplace-customer-authenticated>header,body.marketplace-customer-authenticated>main,body.marketplace-customer-authenticated>.bottom-nav,body.marketplace-customer-authenticated>#toast{display:none!important}body.marketplace-customer-authenticated #marketplace-customer-auth{display:block!important}body.customer-profile-authenticated>header,body.customer-profile-authenticated>main,body.customer-profile-authenticated>.bottom-nav,body.customer-profile-authenticated>#toast{display:none!important}body.customer-profile-authenticated #customer-profile-dashboard{display:block!important}body.marketplace-public>header,body.marketplace-public>.bottom-nav{display:none!important}body.marketplace-public #marketplace-public-nav{display:grid!important}body.marketplace-public>main{padding-bottom:100px!important}body.marketplace-public>main{padding-top:14px!important;padding-bottom:20px!important;max-width:680px}#customer-signup-message.customer-auth-notice{display:none;position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,430px);z-index:100020;padding:13px 15px;border:1px solid #d5a72d;border-radius:16px;background:linear-gradient(135deg,#102d22,#061910);color:#fff7d6;box-shadow:0 16px 48px #000b;font-size:13px;font-weight:700;line-height:1.45;text-align:center;overflow-wrap:anywhere;animation:customerNoticeIn .22s ease-out}#customer-signup-message.customer-auth-notice.notice-show{display:block}#customer-signup-message.customer-auth-notice.notice-error{border-color:#fb7185;background:linear-gradient(135deg,#3b1420,#17090e);color:#ffe4e6}#customer-signup-message.customer-auth-notice.notice-success{border-color:#2dd4bf;background:linear-gradient(135deg,#064e3b,#05281f);color:#ccfbf1}@keyframes customerNoticeIn{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}</style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 </head>
 <body class="auth-locked">
@@ -80,7 +80,7 @@
         <input id="customer-signup-name" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" maxlength="100" autocomplete="name" placeholder="Your name (optional)">
         <input id="customer-signup-password" type="password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Create password (minimum 8 characters)">
         <input id="customer-signup-confirm" type="password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Confirm password">
-        <div id="customer-signup-message" class="min-h-[42px] rounded-lg border border-[#286044] bg-[#08291c] p-2 text-[12px] font-semibold text-emerald-100" role="status" aria-live="polite">Create your own Customer ID and password. For login, enter the same ID and password above.</div>
+        <div id="customer-signup-message" class="customer-auth-notice" role="status" aria-live="polite"></div>
         <div class="grid grid-cols-2 gap-2">
           <button id="customer-signup-btn" type="button" onclick="createMarketplaceCustomerAccount()" class="btn-mint py-3 text-sm font-black">Create Customer ID</button>
           <button id="customer-login-btn" type="button" onclick="loginMarketplaceCustomerProfile()" class="btn-gold py-3 text-sm font-black">Customer Login</button>
@@ -716,6 +716,24 @@
         }).join('');
       }catch(e){if(status)status.textContent='Could not load your orders: '+(e.message||'Please sign in again.');}
     }
+    let customerAuthNoticeTimer=null;
+    function showCustomerAuthNotice(message,type='info'){
+      const notice=document.getElementById('customer-signup-message');if(!notice)return;
+      notice.textContent=String(message||'Please try again.');
+      notice.classList.remove('notice-show','notice-error','notice-success');
+      if(type==='error')notice.classList.add('notice-error');
+      if(type==='success')notice.classList.add('notice-success');
+      notice.classList.add('notice-show');
+      if(customerAuthNoticeTimer)clearTimeout(customerAuthNoticeTimer);
+      customerAuthNoticeTimer=setTimeout(()=>notice.classList.remove('notice-show'),6500);
+    }
+    async function customerFunctionError(error,data){
+      if(data?.error)return String(data.error);
+      const ctx=error?.context;
+      try{if(ctx?.clone){const body=await ctx.clone().json();if(body?.error)return String(body.error);if(body?.message)return String(body.message);}}catch(e){}
+      try{if(ctx?.json){const body=await ctx.json();if(body?.error)return String(body.error);if(body?.message)return String(body.message);}}catch(e){}
+      return error?.message||'Customer service request failed. Please try again.';
+    }
     async function createMarketplaceCustomerAccount(){
       const customerId=document.getElementById('customer-signup-id')?.value.trim().toUpperCase()||'';
       const name=document.getElementById('customer-signup-name')?.value.trim()||'Customer';
@@ -732,10 +750,10 @@
         const saved={id:data.customer.id,code:data.customer.customer_code,key:data.access_key,name:data.customer.full_name};
         localStorage.setItem('bp_market_customer_profile',JSON.stringify(saved));
         if(codeBox){codeBox.classList.remove('hidden');codeBox.textContent='Your Customer ID: '+saved.code;}
-        if(status)status.textContent='Account created successfully. Opening your dashboard…';
+        showCustomerAuthNotice('Customer account created successfully. Opening your dashboard…','success');
         openCustomerProfileDashboard(saved);
         button.textContent='Create Another Customer ID';
-      }catch(err){if(status)status.textContent=err.message||'Could not create customer account.';button.textContent='Create Customer ID';}
+      }catch(err){showCustomerAuthNotice(await customerFunctionError(err),'error');button.textContent='Create Customer ID';}
       finally{button.disabled=false;}
     }
     function openCustomerProfileDashboard(saved){
@@ -766,21 +784,21 @@
       const status=document.getElementById('customer-signup-message'),button=document.getElementById('customer-login-btn'),codeBox=document.getElementById('customer-signup-code');
       if(!customerId||!password){if(status)status.textContent='Please enter your Customer ID and password.';return;}
       if(button){button.disabled=true;button.textContent='Checking…';}
-      if(status){status.textContent='Checking Customer ID and password…';status.scrollIntoView({block:'nearest',behavior:'smooth'});}
+      showCustomerAuthNotice('Checking Customer ID and password…');
       try{
         const {data,error}=await sb.functions.invoke('customer-profile',{body:{action:'login',customer_id:customerId,password}});
-        if(error)throw new Error(error.message||'Server request failed. Check internet and try again.');
+        if(error)throw new Error(await customerFunctionError(error,data));
         if(!data)throw new Error('Customer service returned no response. Please try again.');
         if(data.error)throw new Error(data.error);
         if(!data.customer?.id||!data.access_key)throw new Error('Login response was incomplete. Please try again.');
         const saved={id:data.customer.id,code:data.customer.customer_code,key:data.access_key,name:data.customer.full_name};
         localStorage.setItem('bp_market_customer_profile',JSON.stringify(saved));
         if(codeBox){codeBox.classList.remove('hidden');codeBox.textContent='Signed in as: '+saved.code;}
-        if(status)status.textContent='Login successful. Opening your dashboard…';
+        showCustomerAuthNotice('Login successful. Welcome! Opening your dashboard…','success');
         openCustomerProfileDashboard(saved);
       }catch(err){
         console.error('Customer profile login failed:',err);
-        if(status){status.textContent='Login failed: '+(err?.message||'Unknown error. Please try again.');status.scrollIntoView({block:'center',behavior:'smooth'});}
+        showCustomerAuthNotice('Login failed: '+(err?.message||'Unknown error. Please try again.'),'error');
       }finally{if(button){button.disabled=false;button.textContent='Customer Login';}}
     }
     async function resetMarketplaceCustomerPassword(){
@@ -799,22 +817,22 @@
         if(error)throw new Error(error.message||'Server request failed.');
         if(data?.error)throw new Error(data.error);
         if(!data?.success)throw new Error('Password reset was not confirmed.');
-        if(status)status.textContent='Password reset saved in Supabase. Now tap Customer Login.';
+        showCustomerAuthNotice('Password reset saved in Supabase. Now tap Customer Login.','success');
         toast('Customer password reset');
-      }catch(err){if(status)status.textContent='Password reset failed: '+(err.message||'Please try again.');}
+      }catch(err){showCustomerAuthNotice('Password reset failed: '+(err.message||'Please try again.'),'error');}
       finally{if(button){button.disabled=false;button.textContent='Forgot / Reset Customer Password';}}
     }
     async function updateSavedMarketplaceCustomer(){
       const status=document.getElementById('customer-signup-message'),name=document.getElementById('customer-signup-name')?.value.trim()||'Customer';
       let saved=null;try{saved=JSON.parse(localStorage.getItem('bp_market_customer_profile')||'null');}catch(e){}
       if(!saved?.id||!saved?.key){if(status)status.textContent='Create your Customer ID on this device first.';return;}
-      if(status)status.textContent='Updating customer name…';
+      showCustomerAuthNotice('Updating customer name…');
       try{
         const {data,error}=await sb.functions.invoke('customer-profile',{body:{action:'update',id:saved.id,access_key:saved.key,name}});
         if(error)throw error;if(data?.error)throw new Error(data.error);
         saved.name=data.customer.full_name;localStorage.setItem('bp_market_customer_profile',JSON.stringify(saved));
-        if(status)status.textContent='Customer name updated and saved in Supabase.';
-      }catch(err){if(status)status.textContent=err.message||'Could not update customer.';}
+        showCustomerAuthNotice('Customer name updated and saved in Supabase.','success');
+      }catch(err){showCustomerAuthNotice(err.message||'Could not update customer.','error');}
     }
     function toggleCustomerAccountEdit(){
       const panel=document.getElementById('mca-account-edit');if(!panel)return;
