@@ -77,7 +77,10 @@
       <div class="mt-3 rounded-xl border border-[#286044] bg-[#04160f] p-3 space-y-2">
         <div class="text-sm font-black text-[#f4c430]">Customer Account · Easy Create</div>
         <input id="customer-signup-name" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" maxlength="100" placeholder="Your name (optional)">
-        <button id="customer-signup-btn" type="button" onclick="createMarketplaceCustomerAccount()" class="btn-mint w-full py-3 text-sm font-black">Create Customer ID</button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="customer-signup-btn" type="button" onclick="createMarketplaceCustomerAccount()" class="btn-mint py-3 text-sm font-black">Create Customer ID</button>
+          <button type="button" onclick="updateSavedMarketplaceCustomer()" class="btn-dark py-3 text-sm font-black">Update My Name</button>
+        </div>
         <div id="customer-signup-message" class="text-[11px] text-emerald-200" role="status">No OTP, email, password or approval. Your customer record is saved online.</div>
         <div id="customer-signup-code" class="hidden rounded-lg border border-[#286044] p-2 text-center text-sm text-[#f4c430]"></div>
       </div>
@@ -704,6 +707,18 @@
         button.textContent='Create Another Customer ID';
       }catch(err){if(status)status.textContent=err.message||'Could not save customer. Try again.';button.textContent='Create Customer ID';}
       finally{button.disabled=false;}
+    }
+    async function updateSavedMarketplaceCustomer(){
+      const status=document.getElementById('customer-signup-message'),name=document.getElementById('customer-signup-name')?.value.trim()||'Customer';
+      let saved=null;try{saved=JSON.parse(localStorage.getItem('bp_market_customer_profile')||'null');}catch(e){}
+      if(!saved?.id||!saved?.key){if(status)status.textContent='Create your Customer ID on this device first.';return;}
+      if(status)status.textContent='Updating customer name…';
+      try{
+        const {data,error}=await sb.functions.invoke('customer-profile',{body:{action:'update',id:saved.id,access_key:saved.key,name}});
+        if(error)throw error;if(data?.error)throw new Error(data.error);
+        saved.name=data.customer.full_name;localStorage.setItem('bp_market_customer_profile',JSON.stringify(saved));
+        if(status)status.textContent='Customer name updated and saved in Supabase.';
+      }catch(err){if(status)status.textContent=err.message||'Could not update customer.';}
     }
     function toggleCustomerAccountEdit(){
       const panel=document.getElementById('mca-account-edit');if(!panel)return;
