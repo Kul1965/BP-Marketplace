@@ -74,7 +74,16 @@
         <label for="bp-login-password">Password</label><input id="bp-login-password" type="password" autocomplete="current-password" required placeholder="Password">
         <button id="bp-login-submit" type="submit" class="btn-gold">Sign in</button>
       </form>
-      <p id="auth-message" class="text-xs text-emerald-200 mt-3 text-center" role="status">Only accounts created by platform admin can sign in.</p>
+      <div class="mt-3 rounded-xl border border-[#286044] bg-[#04160f] p-3 space-y-2">
+        <div class="text-sm font-black text-[#f4c430]">New Customer? Create your free account</div>
+        <input id="customer-signup-name" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" maxlength="100" placeholder="Your full name">
+        <input id="customer-signup-username" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" maxlength="40" autocomplete="username" placeholder="Choose username (3–40 letters/numbers)">
+        <input id="customer-signup-phone" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" maxlength="20" inputmode="tel" placeholder="Mobile number">
+        <input id="customer-signup-password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" type="password" minlength="8" autocomplete="new-password" placeholder="Create password (8+ characters)">
+        <button id="customer-signup-btn" type="button" onclick="createMarketplaceCustomerAccount()" class="btn-mint w-full py-3 text-sm font-black">Create Customer Account</button>
+        <p id="customer-signup-message" class="text-[11px] text-emerald-200" role="status">No admin approval or OTP required. Use your own mobile number.</p>
+      </div>
+      <p id="auth-message" class="text-xs text-emerald-200 mt-3 text-center" role="status">Sign in with your customer or shop account.</p>
       <a href="./?market=1" class="block text-center btn-mint py-3 mt-3 text-sm">🛍️ Browse Marketplace · Shop without login</a>
     </div>
   </section>
@@ -83,6 +92,17 @@
     <div class="card-3d p-4 flex items-center justify-between gap-3">
       <div><div class="text-[10px] uppercase tracking-wider text-emerald-300">BP Marketplace</div><h1 class="text-xl font-black text-[#f4c430]">My Customer Dashboard</h1><p id="mca-customer-name" class="text-xs text-emerald-100 mt-1">Customer</p></div>
       <button type="button" class="btn-dark px-3 py-2 text-xs" onclick="signOutApp()">Logout</button>
+    </div>
+    <div class="card-3d p-3 space-y-2">
+      <div class="flex items-center justify-between"><b class="text-sm text-[#f4c430]">My Account</b><button type="button" class="btn-dark px-3 py-1.5 text-xs" onclick="toggleCustomerAccountEdit()">Edit details</button></div>
+      <div id="mca-account-edit" class="hidden space-y-2">
+        <input id="mca-edit-name" class="inp" maxlength="100" placeholder="Full name">
+        <input id="mca-edit-username" class="inp" maxlength="40" placeholder="Username">
+        <input id="mca-edit-phone" class="inp" maxlength="20" inputmode="tel" placeholder="Mobile number">
+        <input id="mca-edit-password" class="inp" type="password" minlength="8" autocomplete="new-password" placeholder="New password (leave blank to keep current)">
+        <button type="button" class="btn-gold w-full py-2" onclick="saveMarketplaceCustomerAccount()">Save changes</button>
+        <p id="mca-edit-status" class="text-[11px] text-emerald-200"></p>
+      </div>
     </div>
     <div class="grid grid-cols-2 gap-2">
       <div class="card-3d p-3"><div id="mca-order-count" class="text-xl font-black text-[#f4c430]">0</div><div class="text-[10px] text-emerald-200">Marketplace orders</div></div>
@@ -671,6 +691,54 @@
           return '<article class="rounded-xl border border-[#185e43] bg-[#04160f] p-3 space-y-1"><div class="flex justify-between gap-2"><b class="text-xs text-[#f4c430]">'+esc(o.order_code||'Order')+'</b><b class="text-xs">Rs '+Number(o.subtotal||0).toLocaleString()+'</b></div><div class="text-[11px] text-emerald-200">'+esc(o.shop_name||'Marketplace shop')+' · '+esc(o.status||'Pending')+'</div><div class="text-[10px] text-emerald-300">Delivery: '+esc(o.delivery_status||'Not assigned')+(o.delivery_staff?' · '+esc(o.delivery_staff):'')+'</div><div class="border-t border-[#185e43] pt-1 mt-1 text-[11px]">'+items.map(i=>esc(i.name||'Item')+' × '+Number(i.quantity||0)+' · Rs '+Number(i.line_total||0).toLocaleString()).join('<br>')+'</div><div class="text-[10px] text-emerald-300">'+esc(o.payment_method||'')+' · '+(o.created_at?new Date(o.created_at).toLocaleString():'')+'</div></article>';
         }).join('');
       }catch(e){if(status)status.textContent='Could not load your orders: '+(e.message||'Please sign in again.');}
+    }
+    async function createMarketplaceCustomerAccount(){
+      const name=document.getElementById('customer-signup-name')?.value.trim()||'';
+      const username=document.getElementById('customer-signup-username')?.value.trim()||'';
+      const phone=document.getElementById('customer-signup-phone')?.value.trim()||'';
+      const password=document.getElementById('customer-signup-password')?.value||'';
+      const status=document.getElementById('customer-signup-message'),button=document.getElementById('customer-signup-btn');
+      if(!name||!username||!phone||!password){if(status)status.textContent='Please fill all four fields.';return;}
+      if(!/^[a-zA-Z0-9._-]{3,40}$/.test(username)){if(status)status.textContent='Username: 3–40 letters, numbers, dot, dash or underscore.';return;}
+      if(password.length<8){if(status)status.textContent='Password must be at least 8 characters.';return;}
+      button.disabled=true;button.textContent='Creating account…';if(status)status.textContent='Please wait…';
+      try{
+        const {data,error}=await sb.functions.invoke('customer-account',{body:{action:'register',full_name:name,username,phone,password}});
+        if(error)throw error;if(data?.error)throw new Error(data.error);
+        const login=await sb.functions.invoke('username-login',{body:{identifier:username,password}});
+        if(login.error)throw login.error;if(login.data?.error)throw new Error(login.data.error);
+        const {error:sessionError}=await sb.auth.setSession({access_token:login.data.access_token,refresh_token:login.data.refresh_token});
+        if(sessionError)throw sessionError;
+        await openMarketplaceCustomerDashboard(login.data.user);
+      }catch(err){if(status)status.textContent=err.message||'Account could not be created. Try again.';}
+      finally{button.disabled=false;button.textContent='Create Customer Account';}
+    }
+    function toggleCustomerAccountEdit(){
+      const panel=document.getElementById('mca-account-edit');if(!panel)return;
+      panel.classList.toggle('hidden');
+      if(!panel.classList.contains('hidden')){
+        const u=cloudUser||{};
+        document.getElementById('mca-edit-name').value=u.user_metadata?.full_name||'';
+        document.getElementById('mca-edit-username').value=u.user_metadata?.username||'';
+        document.getElementById('mca-edit-phone').value=u.user_metadata?.phone||'';
+        document.getElementById('mca-edit-password').value='';
+      }
+    }
+    async function saveMarketplaceCustomerAccount(){
+      const full_name=document.getElementById('mca-edit-name').value.trim(),username=document.getElementById('mca-edit-username').value.trim(),phone=document.getElementById('mca-edit-phone').value.trim(),password=document.getElementById('mca-edit-password').value,status=document.getElementById('mca-edit-status');
+      if(!full_name||!username||!phone){status.textContent='Name, username and mobile are required.';return;}
+      if(!/^[a-zA-Z0-9._-]{3,40}$/.test(username)){status.textContent='Username must be 3–40 valid characters.';return;}
+      if(password&&password.length<8){status.textContent='New password must be at least 8 characters.';return;}
+      status.textContent='Saving…';
+      try{
+        const {data,error}=await sb.functions.invoke('customer-account',{body:{action:'update',full_name,username,phone}});
+        if(error)throw error;if(data?.error)throw new Error(data.error);
+        if(password){const {error:passError}=await sb.auth.updateUser({password});if(passError)throw passError;}
+        const {data:userData,error:userError}=await sb.auth.getUser();if(userError)throw userError;cloudUser=userData.user;
+        document.getElementById('mca-customer-name').textContent=full_name;
+        document.getElementById('mca-edit-password').value='';
+        status.textContent='Account details saved successfully.';
+      }catch(err){status.textContent=err.message||'Could not save changes.';}
     }
     async function openMarketplaceCustomerDashboard(user){
       cloudUser=user;
