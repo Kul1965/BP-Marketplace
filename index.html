@@ -70,16 +70,16 @@
     <div class="auth-card">
       <div class="text-center mb-4"><div class="text-3xl font-black text-[#f4c430]">BP</div><h1 class="text-xl font-black text-white mt-1">BP Marketplace</h1><p class="text-xs text-emerald-200 mt-1">Secure admin-managed sign in</p></div>
       <form id="bp-login-form">
-        <label for="bp-login-identifier">Username / Mobile / Email</label><input id="bp-login-identifier" autocomplete="username" required placeholder="Enter username or mobile">
-        <label for="bp-login-password">Password</label><input id="bp-login-password" type="password" autocomplete="current-password" required placeholder="Password">
+        <label for="bp-login-identifier">Shop / Admin Username</label><input id="bp-login-identifier" autocomplete="username" required placeholder="Enter username or mobile">
+        <label for="bp-login-password">Shop / Admin Password</label><input id="bp-login-password" type="password" autocomplete="current-password" required placeholder="Password">
         <button id="bp-login-submit" type="submit" class="btn-gold">Sign in</button>
       </form>
       <div class="mt-3 rounded-xl border border-[#286044] bg-[#04160f] p-3 space-y-2">
-        <div class="text-sm font-black text-[#f4c430]">Customer Account · Easy Create</div>
-        <input id="customer-signup-id" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm uppercase" maxlength="30" minlength="3" autocomplete="username" autocapitalize="characters" placeholder="Choose your Customer ID (3–30 characters)">
+        <div class="text-sm font-black text-[#f4c430]">Customer Account · Easy Login</div><p class="text-[11px] text-emerald-200">Customer Login can use the ID and password entered above. Or enter separate customer details below.</p>
+        <input id="customer-signup-id" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm uppercase" maxlength="30" minlength="3" autocomplete="username" autocapitalize="characters" placeholder="New Customer ID (only when creating account)">
         <input id="customer-signup-name" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" maxlength="100" autocomplete="name" placeholder="Your name (optional)">
-        <input id="customer-signup-password" type="password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Password (create account or enter to login)">
-        <input id="customer-signup-confirm" type="password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Confirm password">
+        <input id="customer-signup-password" type="password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Customer password (only when creating account or separate login)">
+        <input id="customer-signup-confirm" type="password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Confirm password (create / reset only)">
         <div id="customer-signup-message" class="customer-auth-notice" role="status" aria-live="polite"></div>
         <div class="grid grid-cols-2 gap-2">
           <button id="customer-signup-btn" type="button" onclick="createMarketplaceCustomerAccount()" class="btn-mint py-3 text-sm font-black">Create Customer ID</button>
@@ -782,9 +782,15 @@
       updateSavedMarketplaceCustomer().then(()=>{const latest=JSON.parse(localStorage.getItem('bp_market_customer_profile')||'null');if(latest){document.getElementById('cpd-name').textContent=latest.name||'Customer';}});
     }
     let customerLoginInProgress=false;
+    function getCustomerLoginCredentials(){
+      const customerId=(document.getElementById('customer-signup-id')?.value||'').trim().toUpperCase()
+        ||(document.getElementById('bp-login-identifier')?.value||'').trim().toUpperCase();
+      const password=document.getElementById('customer-signup-password')?.value
+        ||document.getElementById('bp-login-password')?.value||'';
+      return {customerId,password};
+    }
     async function loginMarketplaceCustomerProfile(){
-      const customerId=document.getElementById('customer-signup-id')?.value.trim().toUpperCase()||'';
-      const password=document.getElementById('customer-signup-password')?.value||'';
+      const {customerId,password}=getCustomerLoginCredentials();
       const button=document.getElementById('customer-login-btn'),codeBox=document.getElementById('customer-signup-code');
       if(customerLoginInProgress)return;
       if(!/^[A-Z0-9_-]{3,30}$/.test(customerId)||!password){
@@ -821,8 +827,7 @@
       }
     }
     async function resetMarketplaceCustomerPassword(){
-      const customerId=document.getElementById('customer-signup-id')?.value.trim().toUpperCase()||'';
-      const password=document.getElementById('customer-signup-password')?.value||'';
+      const {customerId,password}=getCustomerLoginCredentials();
       const confirmPassword=document.getElementById('customer-signup-confirm')?.value||'';
       const status=document.getElementById('customer-signup-message'),button=document.getElementById('customer-reset-btn');
       if(!/^[A-Z0-9_-]{3,30}$/.test(customerId)){if(status)status.textContent='Enter your existing Customer ID first.';return;}
