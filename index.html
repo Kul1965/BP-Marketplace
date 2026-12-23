@@ -335,11 +335,11 @@
       <div class="card-3d p-2">
         <div class="grid grid-cols-6 gap-1 text-center" id="customer-portal-nav">
           <button onclick="switchCustomerPanel('home')" data-cpanel="home" class="cpanel-btn btn-gold rounded-xl py-2 text-[10px]">🏠<br>Home</button>
+          <button onclick="switchCustomerPanel('cart')" data-cpanel="cart" class="cpanel-btn btn-dark rounded-xl py-2 text-[10px]">🛒 <span id="portal-cart-count" class="inline-flex min-w-[15px] h-[15px] items-center justify-center rounded-full bg-[#f4c430] px-1 text-[9px] font-black text-[#062217]">0</span><br>Cart</button>
           <button onclick="switchCustomerPanel('orders')" data-cpanel="orders" class="cpanel-btn btn-dark rounded-xl py-2 text-[10px]">📦<br>Orders</button>
           <button onclick="switchCustomerPanel('bills')" data-cpanel="bills" class="cpanel-btn btn-dark rounded-xl py-2 text-[10px]">🧾<br>Bills</button>
           <button onclick="switchCustomerPanel('ratings')" data-cpanel="ratings" class="cpanel-btn btn-dark rounded-xl py-2 text-[10px]">⭐<br>Rating</button>
           <button onclick="switchCustomerPanel('chat')" data-cpanel="chat" class="cpanel-btn btn-dark rounded-xl py-2 text-[10px]">💬<br>Chat</button>
-          <button onclick="switchCustomerPanel('cart')" data-cpanel="cart" class="cpanel-btn btn-dark rounded-xl py-2 text-[10px]">🛒<br>Cart</button>
         </div>
       </div>
       <div id="cpanel-home" class="customer-panel card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">Welcome to your dashboard</h3><p class="text-xs text-emerald-100">यहाँ आफ्नो खरिद, अर्डर, बिल र पसलसँगको कुराकानी हेर्न सक्नुहुन्छ।</p><div id="portal-home-summary" class="text-xs"></div><div class="border-t border-[#185e43] pt-2 space-y-2"><div class="flex items-center justify-between gap-2"><b class="text-xs text-[#f4c430]">🏪 Products from your shop</b><span id="portal-shop-product-count" class="text-[10px] text-emerald-300">0 items</span></div><div id="portal-shop-products" class="grid grid-cols-2 gap-2"><div class="col-span-2 text-xs text-emerald-200">Loading your shop products…</div></div><a href="./?market=1" onclick="this.href=customerMarketplaceUrl()" class="btn-dark block w-full py-2 text-center text-xs relative z-10 pointer-events-auto">🛍️ Browse all businesses in Marketplace</a></div><div class="border-t border-[#185e43] pt-2"><b class="text-xs text-[#f4c430]">🛒 Your shopping cart</b><div id="portal-home-cart" class="mt-2 text-xs text-emerald-100">Your cart is empty.</div></div></div>
@@ -1491,6 +1491,7 @@
       if(!home&&!cart)return;
       const items=Array.isArray(marketplaceCart)?marketplaceCart:[],count=items.reduce((n,x)=>n+Number(x.qty||0),0),total=items.reduce((n,x)=>n+Number(x.qty||0)*Number(x.price||0),0);
       const html=items.length?items.map(x=>'<div class="flex items-center justify-between gap-2 rounded-lg border border-[#185e43] bg-[#04160f] p-2 mb-1"><div class="min-w-0"><b>'+esc(x.name||'Product')+'</b><div class="text-[10px] text-emerald-300">'+esc(x.shop||'Shop')+' · '+Number(x.qty||0)+' × '+fmt(x.price||0)+'</div></div><b class="text-[#f4c430]">'+fmt(Number(x.qty||0)*Number(x.price||0))+'</b></div>').join('')+'<div class="flex justify-between border-t border-[#185e43] pt-2 font-black"><span>'+count+' items</span><span class="text-[#f4c430]">'+fmt(total)+'</span></div>':'<p>Your cart is empty. Add products from Marketplace and they will appear here.</p>';
+      const navCount=document.getElementById('portal-cart-count');if(navCount)navCount.textContent=String(count);
       if(home)home.innerHTML=html+'<button type="button" onclick="openCustomerMarketplace()" class="btn-dark w-full py-2 mt-2 text-xs">Browse products</button>';
       if(cart)cart.innerHTML=html;
     }
