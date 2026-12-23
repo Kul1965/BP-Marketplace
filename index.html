@@ -947,7 +947,8 @@
         const {data,error}=await sb.functions.invoke('customer-account',{body:{action:'update',full_name,username,phone}});
         if(error)throw error;if(data?.error)throw new Error(data.error);
         if(password){const {error:passError}=await sb.auth.updateUser({password});if(passError)throw passError;}
-        const {data:userData,error:userError}=await sb.auth.getUser();if(userError)throw userError;cloudUser=userData.user;
+        // Reuse the authenticated session already read above; RLS still validates every Supabase data request.
+        cloudUser=session.user;
         document.getElementById('mca-customer-name').textContent=full_name;
         document.getElementById('mca-edit-password').value='';
         status.textContent='Account details saved successfully.';
@@ -1013,7 +1014,7 @@
         state={lang:prefs.lang||'en',activeBiz:active,adminName:profileRes.data?.full_name||cloudUser.email||'Admin',avatar:profileRes.data?.avatar_url||prefs.avatar||'',room:prefs.room||'',alert:prefs.alert!==false,businesses:legacyLocalState?.businesses?.length&&isPlatformAdmin&&!(stateRows||[]).length?state.businesses:businesses};
         cloudReady=true;setCloudStatus('Online · connected');localStorage.setItem(KEY,JSON.stringify(state));writeLocalState();
         for(const b of state.businesses){if(!byId.has(b.id))queueCloudSave(b.id);else if(restorePending.includes(b.id))queueCloudSave(b.id);}if(cloudConflicts.size)setCloudStatus('Sync conflict · local copy preserved');
-        await subscribeBusiness(state.activeBiz);return true;
+        subscribeBusiness(state.activeBiz).catch(e=>console.warn('Live sync subscription delayed:',e));return true;
       }catch(e){
         const msg=String(e?.message||e);if(cached?.userId===cloudUser.id&&cached.state&&(!navigator.onLine||/fetch|network|timeout/i.test(msg))){state=cached.state;for(const [id,rev] of Object.entries(cached.revisions||{}))cloudRevisions.set(id,Number(rev));for(const [id,rev] of Object.entries(cached.pendingRevisions||{}))cloudPendingRevisions.set(id,Number(rev));for(const id of cached.pendingIds||[])cloudDirty.add(id);for(const id of cached.conflicts||[])cloudConflicts.add(id);cloudReady=false;setCloudStatus('Offline · local copy');return true;}
         console.error('BP cloud bootstrap failed:',msg);alert('Supabase connection failed: '+msg+'\\nPlease check internet and sign in again.');await sb.auth.signOut();location.replace('./');return false;
