@@ -1795,17 +1795,18 @@
     async function loadMarketplaceNearby(){
       if(!marketplaceCustomerCoords){await loadMarketplacePublicCatalog();return;}
       const status=document.getElementById('marketplace-customer-status');
-      if(status)status.textContent='Finding nearby shops and loading products…';
+      if(status)status.textContent='Finding nearby shops and loading all listed businesses…';
       try{
-        const {data,error}=await sb.rpc('marketplace_nearby_catalog',{p_latitude:marketplaceCustomerCoords.lat,p_longitude:marketplaceCustomerCoords.lng,p_radius_km:15});
-        if(error)throw error;
-        marketplaceRows=Array.isArray(data)?data:[];
-        if(marketplaceRows.length){
-          renderMarketplaceResults();
-          if(status)status.textContent=marketplaceRows.length+' nearby products ready to shop';
-        }else{
-          await loadMarketplacePublicCatalog();
-        }
+        const {data:nearby,error:nearbyError}=await sb.rpc('marketplace_nearby_catalog',{p_latitude:marketplaceCustomerCoords.lat,p_longitude:marketplaceCustomerCoords.lng,p_radius_km:15});
+        if(nearbyError)throw nearbyError;
+        const {data:all,error:allError}=await sb.rpc('marketplace_public_catalog');
+        if(allError)throw allError;
+        const nearbyRows=Array.isArray(nearby)?nearby:[];
+        const allRows=Array.isArray(all)?all:[];
+        const distances=new Map(nearbyRows.map(x=>[String(x.business_id)+'|'+String(x.product_id),x.distance_km]));
+        marketplaceRows=allRows.map(x=>({...x,distance_km:distances.has(String(x.business_id)+'|'+String(x.product_id))?distances.get(String(x.business_id)+'|'+String(x.product_id)):null}));
+        renderMarketplaceResults();
+        if(status)status.textContent=marketplaceRows.length?marketplaceRows.length+' products from all listed businesses · nearby distances shown where available':'No shop has published available stock yet. Shops need to enable Marketplace listing and keep stock available.';
       }catch(e){
         console.warn('Marketplace nearby search:',e);
         await loadMarketplacePublicCatalog();
@@ -1891,8 +1892,10 @@
         if(!marketplaceGeocodeMatches.length){if(status)status.textContent='Address not found. Add town, district and country, then search again.';select.classList.add('hidden');return;}
         select.innerHTML='<option value="">Choose the correct matching address…</option>'+marketplaceGeocodeMatches.map((x,i)=>{const p=x.properties||{},label=[p.name,p.street,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', ');return '<option value="'+i+'">'+label.replace(/[<>&"]/g,' ')+'</option>';}).join('');
         select.classList.remove('hidden');
-        if(marketplaceGeocodeMatches.length===1){select.value='0';selectMarketplaceGeocode('0');}
-        else if(status)status.textContent='Found '+marketplaceGeocodeMatches.length+' matches. Select the exact shop address to fill GPS.';
+        select.value='0';
+        selectMarketplaceGeocode('0');
+        if(status&&marketplaceGeocodeMatches.length>1)status.textContent='GPS auto-filled from the best address match. Please verify the town/country; choose another match below if needed, then Save.';
+        else if(status)status.textContent='GPS auto-filled from the address. Verify the location, then Save.';
       }catch(e){if(status)status.textContent='Address lookup failed. Check internet and try again.';console.warn('Marketplace address geocoding:',e);}
     }
     function selectMarketplaceGeocode(value){
