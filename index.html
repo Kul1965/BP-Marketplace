@@ -76,12 +76,16 @@
       </form>
       <div class="mt-3 rounded-xl border border-[#286044] bg-[#04160f] p-3 space-y-2">
         <div class="text-sm font-black text-[#f4c430]">Customer Account · Easy Create</div>
-        <input id="customer-signup-id" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm uppercase" maxlength="30" minlength="3" autocomplete="off" autocapitalize="characters" placeholder="Choose your own Customer ID (3–30 characters)"><input id="customer-signup-name" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" maxlength="100" placeholder="Your name (optional)">
+        <input id="customer-signup-id" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm uppercase" maxlength="30" minlength="3" autocomplete="username" autocapitalize="characters" placeholder="Choose your Customer ID (3–30 characters)">
+        <input id="customer-signup-name" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" maxlength="100" autocomplete="name" placeholder="Your name (optional)">
+        <input id="customer-signup-password" type="password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Create password (minimum 8 characters)">
+        <input id="customer-signup-confirm" type="password" class="w-full rounded-lg bg-[#0d2d20] border border-[#286044] p-2 text-white text-sm" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Confirm password">
         <div class="grid grid-cols-2 gap-2">
           <button id="customer-signup-btn" type="button" onclick="createMarketplaceCustomerAccount()" class="btn-mint py-3 text-sm font-black">Create Customer ID</button>
-          <button type="button" onclick="updateSavedMarketplaceCustomer()" class="btn-dark py-3 text-sm font-black">Update My Name</button>
+          <button type="button" onclick="loginMarketplaceCustomerProfile()" class="btn-gold py-3 text-sm font-black">Customer Login</button>
         </div>
-        <div id="customer-signup-message" class="text-[11px] text-emerald-200" role="status">No OTP, email, password or approval. Your customer record is saved online.</div>
+        <button type="button" onclick="updateSavedMarketplaceCustomer()" class="btn-dark w-full py-3 text-sm font-black">Update My Name</button>
+        <div id="customer-signup-message" class="text-[11px] text-emerald-200" role="status">Create your own Customer ID and password. No OTP or email needed.</div>
         <div id="customer-signup-code" class="hidden rounded-lg border border-[#286044] p-2 text-center text-sm text-[#f4c430]"></div>
       </div>
       <p id="auth-message" class="text-xs text-emerald-200 mt-3 text-center" role="status">Sign in with your customer or shop account.</p>
@@ -696,19 +700,38 @@
     async function createMarketplaceCustomerAccount(){
       const customerId=document.getElementById('customer-signup-id')?.value.trim().toUpperCase()||'';
       const name=document.getElementById('customer-signup-name')?.value.trim()||'Customer';
+      const password=document.getElementById('customer-signup-password')?.value||'';
+      const confirmPassword=document.getElementById('customer-signup-confirm')?.value||'';
       const status=document.getElementById('customer-signup-message'),button=document.getElementById('customer-signup-btn'),codeBox=document.getElementById('customer-signup-code');
-      if(!/^[A-Z0-9_-]{3,30}$/.test(customerId)){if(status)status.textContent='Choose an ID of 3–30 characters using letters, numbers, _ or -.';return;}
-      button.disabled=true;button.textContent='Saving…';if(status)status.textContent='Checking your chosen ID and saving to Supabase…';
+      if(!/^[A-Z0-9_-]{3,30}$/.test(customerId)){if(status)status.textContent='Customer ID: 3–30 letters, numbers, _ or -.';return;}
+      if(password.length<8||password.length>128){if(status)status.textContent='Password must be 8–128 characters.';return;}
+      if(password!==confirmPassword){if(status)status.textContent='Both passwords do not match.';return;}
+      button.disabled=true;button.textContent='Saving…';if(status)status.textContent='Creating your secure customer account…';
       try{
-        const {data,error}=await sb.functions.invoke('customer-profile',{body:{action:'create',customer_id:customerId,name}});
+        const {data,error}=await sb.functions.invoke('customer-profile',{body:{action:'create',customer_id:customerId,name,password}});
         if(error)throw error;if(data?.error)throw new Error(data.error);
         const saved={id:data.customer.id,code:data.customer.customer_code,key:data.access_key,name:data.customer.full_name};
         localStorage.setItem('bp_market_customer_profile',JSON.stringify(saved));
         if(codeBox){codeBox.classList.remove('hidden');codeBox.textContent='Your Customer ID: '+saved.code;}
-        if(status)status.textContent='Your chosen Customer ID is saved in Supabase.';
+        if(status)status.textContent='Account created and saved in Supabase. Keep your Customer ID and password safe.';
         button.textContent='Create Another Customer ID';
-      }catch(err){const msg=String(err?.message||'');if(status)status.textContent=/duplicate|unique|23505/i.test(msg)?'This Customer ID is already taken. Please choose another.':(msg||'Could not save customer. Try again.');button.textContent='Create Customer ID';}
+      }catch(err){if(status)status.textContent=err.message||'Could not create customer account.';button.textContent='Create Customer ID';}
       finally{button.disabled=false;}
+    }
+    async function loginMarketplaceCustomerProfile(){
+      const customerId=document.getElementById('customer-signup-id')?.value.trim().toUpperCase()||'';
+      const password=document.getElementById('customer-signup-password')?.value||'';
+      const status=document.getElementById('customer-signup-message');
+      if(!customerId||!password){if(status)status.textContent='Enter your Customer ID and password.';return;}
+      if(status)status.textContent='Signing in…';
+      try{
+        const {data,error}=await sb.functions.invoke('customer-profile',{body:{action:'login',customer_id:customerId,password}});
+        if(error)throw error;if(data?.error)throw new Error(data.error);
+        const saved={id:data.customer.id,code:data.customer.customer_code,key:data.access_key,name:data.customer.full_name};
+        localStorage.setItem('bp_market_customer_profile',JSON.stringify(saved));
+        if(status)status.textContent='Customer login successful. Your profile is connected on this device.';
+        const codeBox=document.getElementById('customer-signup-code');if(codeBox){codeBox.classList.remove('hidden');codeBox.textContent='Signed in as: '+saved.code;}
+      }catch(err){if(status)status.textContent=err.message||'Customer login failed.';}
     }
     async function updateSavedMarketplaceCustomer(){
       const status=document.getElementById('customer-signup-message'),name=document.getElementById('customer-signup-name')?.value.trim()||'Customer';
