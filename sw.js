@@ -1,4 +1,4 @@
-const CACHE='bp-marketplace-cloud-shell-77';
+const CACHE='bp-marketplace-cloud-shell-78';
 const CORE=[
   './','./index.html','./manifest.json','./manifest.json?v=4',
   './qrcode.min.js','./icons/bp2-icon-v4.svg',
@@ -10,7 +10,7 @@ const CORE=[
 self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting();});
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
-  await Promise.all(CORE.map(async url=>{try{const response=await fetch(url,{cache:'reload'});if(response.ok)await cache.put(url,response.clone());}catch(error){console.warn('Precache skipped:',url,error);}}));
+  await Promise.all(CORE.map(async url=>{try{const response=await fetch(url,{cache:'reload'});if(response.ok||response.type==='opaque')await cache.put(url,response.clone());}catch(error){console.warn('Precache skipped:',url,error);}}));
   await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
@@ -21,21 +21,28 @@ self.addEventListener('fetch',event=>{
   const request=event.request;
   if(request.method!=='GET')return;
   const url=new URL(request.url);
-  // Supabase, auth, functions, and all cross-origin requests always bypass Cache API.
-  if(url.origin!==self.location.origin)return;
-  if(request.headers.has('authorization')||/\\/(?:rest\\/v1|auth\\/v1|functions\\/v1)(?:\\/|$)/.test(url.pathname))return;
-  const isAppShell=request.mode==='navigate'||/\\.(?:html|js|css|svg|png|webp|jpg|jpeg|ico|json|woff2?)$/i.test(url.pathname);
-  if(!isAppShell)return;
+  const trustedStaticOrigin=url.origin===self.location.origin||[
+    'https://cdn.jsdelivr.net','https://cdn.tailwindcss.com',
+    'https://fonts.googleapis.com','https://fonts.gstatic.com'
+  ].includes(url.origin);
+  if(!trustedStaticOrigin||request.headers.has('authorization'))return;
+  const path=url.pathname.toLowerCase();
+  const isStaticAsset=request.mode==='navigate'||[
+    '.html','.js','.css','.svg','.png','.webp','.jpg','.jpeg','.ico','.json','.woff','.woff2'
+  ].some(ext=>path.endsWith(ext));
+  if(!isStaticAsset)return;
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
     const cached=await cache.match(request);
     if(cached){
-      event.waitUntil(fetch(request).then(response=>{if(response.ok)return cache.put(request,response.clone());}).catch(()=>{}));
+      event.waitUntil(fetch(request).then(response=>{
+        if(response.ok||response.type==='opaque')return cache.put(request,response.clone());
+      }).catch(()=>{}));
       return cached;
     }
     try{
       const response=await fetch(request);
-      if(response.ok)await cache.put(request,response.clone());
+      if(response.ok||response.type==='opaque')await cache.put(request,response.clone());
       return response;
     }catch(error){
       if(request.mode==='navigate')return await cache.match('./index.html')||Response.error();
