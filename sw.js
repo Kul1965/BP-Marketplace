@@ -1,4 +1,4 @@
-const CACHE='bp-marketplace-cloud-shell-75';
+const CACHE='bp-marketplace-cloud-shell-76';
 const CORE=[
   './',
   './index.html',
@@ -23,18 +23,18 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 })()));
 self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return;
-  const requestUrl=new URL(event.request.url);
-  if(requestUrl.hostname.endsWith('.supabase.co'))return;
   event.respondWith((async()=>{
-    try{
-      const response=await fetch(event.request);
-      if(response.ok){const cache=await caches.open(CACHE);event.waitUntil(cache.put(event.request,response.clone()));}
+    const cache=await caches.open(CACHE);
+    const cached=await cache.match(event.request);
+    const refresh=fetch(event.request).then(response=>{
+      if(response.ok)event.waitUntil(cache.put(event.request,response.clone()));
       return response;
-    }catch(error){
-      const cached=await caches.match(event.request);
-      if(cached)return cached;
-      if(event.request.mode==='navigate')return await caches.match('./index.html')||Response.error();
-      return Response.error();
-    }
+    }).catch(()=>null);
+    // Serve the installed app shell immediately; refresh it in the background.
+    if(cached){event.waitUntil(refresh.then(()=>{}));return cached;}
+    const response=await refresh;
+    if(response)return response;
+    if(event.request.mode==='navigate')return await cache.match('./index.html')||Response.error();
+    return Response.error();
   })());
 });
