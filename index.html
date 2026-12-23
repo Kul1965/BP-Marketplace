@@ -62,7 +62,7 @@
     body.delivery-public > main { padding-top:16px !important; padding-bottom:88px !important; max-width:640px; } body.delivery-public #delivery-navbar { display:block !important; } body.delivery-public .delivery-nav-btn { border-radius:12px; padding:7px 2px; } body.delivery-public .delivery-nav-btn.active { background:#174a34; color:#f4c430; } body.delivery-public .delivery-job-card { background:#04160f; border:1px solid #185e43; border-radius:14px; padding:11px; }
     body.delivery-public > main > .view:not(#view-delivery) { display:none !important; }
     body.delivery-public #view-delivery { display:block !important; }
-      #auth-gate{display:none;position:fixed;inset:0;z-index:100000;background:radial-gradient(circle at top,#0d3f2c 0%,#051d14 70%);padding:18px;place-items:center}#auth-gate.show{display:grid}#auth-gate .auth-card{width:min(420px,100%);background:#0d2d20;border:1px solid #2a6548;border-radius:20px;padding:22px;box-shadow:0 20px 70px #0009}#auth-gate label{display:block;color:#b7e4c7;font-size:12px;margin:12px 0 5px}#auth-gate input{width:100%;background:#04160f;border:1px solid #286044;color:white;border-radius:10px;padding:12px;font:inherit}#auth-gate button{width:100%;margin-top:15px;padding:12px}body.auth-locked>header,body.auth-locked>main,body.auth-locked>.bottom-nav,body.auth-locked>#toast{visibility:hidden}body.marketplace-customer-authenticated>header,body.marketplace-customer-authenticated>main,body.marketplace-customer-authenticated>.bottom-nav,body.marketplace-customer-authenticated>#toast{display:none!important}body.marketplace-customer-authenticated #marketplace-customer-auth{display:block!important}body.marketplace-public>header,body.marketplace-public>.bottom-nav{display:none!important}body.marketplace-public>main{padding-top:14px!important;padding-bottom:20px!important;max-width:680px}</style>
+      #auth-gate{display:none;position:fixed;inset:0;z-index:100000;background:radial-gradient(circle at top,#0d3f2c 0%,#051d14 70%);padding:18px;place-items:center}#auth-gate.show{display:grid}#auth-gate .auth-card{width:min(420px,100%);background:#0d2d20;border:1px solid #2a6548;border-radius:20px;padding:22px;box-shadow:0 20px 70px #0009}#auth-gate label{display:block;color:#b7e4c7;font-size:12px;margin:12px 0 5px}#auth-gate input{width:100%;background:#04160f;border:1px solid #286044;color:white;border-radius:10px;padding:12px;font:inherit}#auth-gate button{width:100%;margin-top:15px;padding:12px}body.auth-locked>header,body.auth-locked>main,body.auth-locked>.bottom-nav,body.auth-locked>#toast{visibility:hidden}body.marketplace-customer-authenticated>header,body.marketplace-customer-authenticated>main,body.marketplace-customer-authenticated>.bottom-nav,body.marketplace-customer-authenticated>#toast{display:none!important}body.marketplace-customer-authenticated #marketplace-customer-auth{display:block!important}body.marketplace-public>header,body.marketplace-public>.bottom-nav{display:none!important}body.marketplace-public #marketplace-public-nav{display:grid!important}body.marketplace-public>main{padding-bottom:100px!important}body.marketplace-public>main{padding-top:14px!important;padding-bottom:20px!important;max-width:680px}</style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 </head>
 <body class="auth-locked">
@@ -339,12 +339,16 @@
 
     <!-- MARKETPLACE CUSTOMER SHOPPING -->
     <section id="view-marketplace" class="view hidden space-y-3">
-      <div class="card-3d p-3 space-y-2">
-        <div class="flex items-center justify-between gap-2"><div><h2 class="text-sm font-black text-[#f4c430]">🛍️ Nearby Marketplace</h2><p class="text-[10px] text-emerald-200">Har dukaan ka apna samaan, rate aur stock</p></div><div class="flex gap-1"><button id="marketplace-customer-dashboard-btn" onclick="openLinkedCustomerDashboard()" class="btn-dark px-2 py-2 text-[10px] hidden">👤 My Dashboard</button><button onclick="copyMarketplaceLink()" class="btn-dark px-2 py-2 text-[10px]">↗ Share</button><button onclick="marketplaceLocate()" class="btn-gold px-3 py-2 text-[10px]">📍 Find Nearby</button></div></div>
+      <div class="card-3d p-3 space-y-2 sticky top-0 z-30" style="background:linear-gradient(135deg,#0d3f2c,#04160f);">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0"><div class="w-10 h-10 rounded-xl bg-[#f4c430] text-[#062217] flex items-center justify-center text-xl font-black">BP</div><div class="min-w-0"><div class="text-[9px] uppercase tracking-widest text-emerald-300">BP Marketplace · Online</div><h2 class="text-base font-black text-[#f4c430] truncate">Nearby Shopping</h2><p class="text-[10px] text-emerald-100">Welcome, Guest Customer</p></div></div>
+          <div class="flex gap-1 shrink-0"><button id="marketplace-customer-dashboard-btn" onclick="openLinkedCustomerDashboard()" class="btn-dark px-2 py-2 text-[10px] hidden">👤 My Dashboard</button><button onclick="copyMarketplaceLink()" class="btn-dark px-2 py-2 text-[10px]">↗ Share</button></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2"><button onclick="marketplaceLocate()" class="btn-gold py-2 text-[11px]">📍 Find Nearby Shops</button><button onclick="marketplaceNavigate('marketplace-cart-panel')" class="btn-mint py-2 text-[11px]">🛒 Open My Cart</button></div>
         <input id="marketplace-search" class="inp" placeholder="Search products or shops..." oninput="renderMarketplaceResults()">
         <div class="flex items-center gap-2"><label class="text-[10px] text-emerald-200 whitespace-nowrap">Radius</label><select id="marketplace-search-radius" class="inp" style="max-width:110px" onchange="loadMarketplaceNearby()"><option value="5">5 km</option><option value="10">10 km</option><option value="15" selected>15 km</option><option value="25">25 km</option><option value="50">50 km</option><option value="100">100 km</option></select><span id="marketplace-customer-status" class="text-[10px] text-emerald-200 flex-1">Location required to find nearby shops.</span></div>
       </div>
-      <div id="marketplace-results" class="space-y-2"><div class="card-3d p-4 text-center text-xs text-emerald-200">Tap Find Nearby to see shops and their available products.</div></div>
+      <div id="marketplace-results" class="space-y-2 scroll-mt-24"><div class="card-3d p-4 text-center text-xs text-emerald-200">Tap Find Nearby to see shops and their available products.</div></div>
       <div class="card-3d p-3 space-y-2">
         <div class="flex justify-between items-center"><b class="text-xs text-[#f4c430]">🛒 Marketplace Cart</b><span id="marketplace-cart-count" class="text-[10px] text-emerald-200">0 items</span></div>
         <div id="marketplace-cart-items" class="text-xs text-emerald-100">Cart is empty.</div>
@@ -1708,6 +1712,7 @@
     function openPrint(html){ document.getElementById('print-area').innerHTML=html; openModal('modal-print'); const q=document.getElementById('portal-customer-link-qr');if(q&&q.dataset.customerLink){try{if(typeof QRCode==='undefined')throw new Error('QR library not loaded');q.innerHTML='';new QRCode(q,{text:q.dataset.customerLink,width:260,height:260,correctLevel:QRCode.CorrectLevel.L});if(!q.querySelector('canvas, img'))throw new Error('QR image was not rendered');}catch(e){q.innerHTML='<a style="font-size:10px;color:#0f766e;text-decoration:underline;word-break:break-all" href="'+q.dataset.customerLink+'">Open Customer Dashboard Link</a><div style="font-size:9px;color:#b91c1c;margin-top:4px">QR unavailable · open link above</div>';console.warn('Customer QR generation failed',e);}} }
     function printBox(id){ openPrint(document.getElementById(id).outerHTML); }
 
+    function marketplaceNavigate(id){const target=document.getElementById(id);if(target){target.scrollIntoView({behavior:'smooth',block:'start'});}}
     function updateLocalClock(){const n=new Date();const clock=document.getElementById('live-clock'),date=document.getElementById('live-date');if(clock)clock.textContent=n.toLocaleTimeString('en-GB',{hour12:false});if(date)date.textContent=n.toLocaleDateString('en-GB');}
     updateLocalClock();
     setInterval(updateLocalClock,1000);
@@ -1737,4 +1742,10 @@
       <p id="managed-user-message" class="text-xs text-emerald-200"></p>
     </div>
   </div>
+  <nav id="marketplace-public-nav" class="hidden fixed bottom-0 left-0 right-0 z-[80] grid grid-cols-4 gap-1 border-t border-[#185e43] px-2 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))]" style="background:rgba(5,29,20,.98);backdrop-filter:blur(12px)">
+    <button onclick="marketplaceNavigate('marketplace-results')" class="rounded-xl py-2 text-[10px] font-black text-emerald-100">🏬<span class="block">Shop</span></button>
+    <button onclick="marketplaceNavigate('marketplace-cart-panel')" class="rounded-xl py-2 text-[10px] font-black text-emerald-100">🛒<span class="block">Cart</span></button>
+    <button onclick="marketplaceNavigate('marketplace-delivery-panel')" class="rounded-xl py-2 text-[10px] font-black text-emerald-100">📍<span class="block">Delivery</span></button>
+    <button onclick="marketplaceNavigate('marketplace-track-panel')" class="rounded-xl py-2 text-[10px] font-black text-emerald-100">📦<span class="block">Orders</span></button>
+  </nav>
 </body></html>
