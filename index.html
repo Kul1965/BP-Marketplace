@@ -84,6 +84,7 @@
         <div class="grid grid-cols-2 gap-2">
           <button id="customer-signup-btn" type="button" onclick="createMarketplaceCustomerAccount()" class="btn-mint py-3 text-sm font-black">Create Customer ID</button>
           <button id="customer-login-btn" type="button" onclick="loginMarketplaceCustomerProfile()" class="btn-gold py-3 text-sm font-black">Customer Login</button>
+          <button id="customer-reset-btn" type="button" onclick="resetMarketplaceCustomerPassword()" class="btn-dark col-span-2 py-2.5 text-xs font-black">Forgot / Reset Customer Password</button>
         </div>
         <button type="button" onclick="updateSavedMarketplaceCustomer()" class="btn-dark w-full py-3 text-sm font-black">Update My Name</button>
         <div id="customer-signup-code" class="hidden rounded-lg border border-[#286044] p-2 text-center text-sm text-[#f4c430]"></div>
@@ -781,6 +782,27 @@
         console.error('Customer profile login failed:',err);
         if(status){status.textContent='Login failed: '+(err?.message||'Unknown error. Please try again.');status.scrollIntoView({block:'center',behavior:'smooth'});}
       }finally{if(button){button.disabled=false;button.textContent='Customer Login';}}
+    }
+    async function resetMarketplaceCustomerPassword(){
+      const customerId=document.getElementById('customer-signup-id')?.value.trim().toUpperCase()||'';
+      const password=document.getElementById('customer-signup-password')?.value||'';
+      const confirmPassword=document.getElementById('customer-signup-confirm')?.value||'';
+      const status=document.getElementById('customer-signup-message'),button=document.getElementById('customer-reset-btn');
+      if(!/^[A-Z0-9_-]{3,30}$/.test(customerId)){if(status)status.textContent='Enter your existing Customer ID first.';return;}
+      if(password.length<8||password.length>128){if(status)status.textContent='Enter a new password of 8–128 characters in the password fields.';return;}
+      if(password!==confirmPassword){if(status)status.textContent='New password and confirmation do not match.';return;}
+      if(!confirm('Reset password for Customer ID '+customerId+'? Without OTP or email verification, anyone who knows this ID could reset it.'))return;
+      if(button){button.disabled=true;button.textContent='Resetting…';}
+      if(status)status.textContent='Saving new password…';
+      try{
+        const {data,error}=await sb.functions.invoke('customer-profile',{body:{action:'reset_password',customer_id:customerId,password}});
+        if(error)throw new Error(error.message||'Server request failed.');
+        if(data?.error)throw new Error(data.error);
+        if(!data?.success)throw new Error('Password reset was not confirmed.');
+        if(status)status.textContent='Password reset saved in Supabase. Now tap Customer Login.';
+        toast('Customer password reset');
+      }catch(err){if(status)status.textContent='Password reset failed: '+(err.message||'Please try again.');}
+      finally{if(button){button.disabled=false;button.textContent='Forgot / Reset Customer Password';}}
     }
     async function updateSavedMarketplaceCustomer(){
       const status=document.getElementById('customer-signup-message'),name=document.getElementById('customer-signup-name')?.value.trim()||'Customer';
