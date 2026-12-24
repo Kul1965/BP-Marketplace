@@ -212,7 +212,15 @@
             <label class="text-[#f4c430] underline cursor-pointer">Import JSON<input type="file" accept=".json" onchange="importBackup(event)" class="hidden"></label>
           </div>
         </div>
-        <div id="platform-admin-shortcuts" class="hidden grid grid-cols-2 gap-2"><button type="button" onclick="switchTab(&quot;admin-orders&quot;)" class="card-3d border border-[#f4c430] p-3 text-left"><div class="text-xl">📦</div><b class="block text-xs text-[#f4c430] mt-1">All Orders</b><span class="text-[10px] text-emerald-200">All businesses</span></button><button type="button" onclick="switchTab(&quot;chat&quot;)" class="card-3d border border-[#2dd4bf] p-3 text-left"><div class="text-xl">💬</div><b class="block text-xs text-[#f4c430] mt-1">All Customer Chat</b><span class="text-[10px] text-emerald-200">One inbox · all shops</span></button></div><div id="home-biz-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        <div id="platform-admin-shortcuts" class="hidden grid grid-cols-2 gap-2"><button type="button" onclick="switchTab(&quot;admin-orders&quot;)" class="card-3d border border-[#f4c430] p-3 text-left"><div class="text-xl">📦</div><b class="block text-xs text-[#f4c430] mt-1">All Orders</b><span class="text-[10px] text-emerald-200">All businesses</span></button><button type="button" onclick="switchTab(&quot;chat&quot;)" class="card-3d border border-[#2dd4bf] p-3 text-left"><div class="text-xl">💬</div><b class="block text-xs text-[#f4c430] mt-1">All Customer Chat</b><span class="text-[10px] text-emerald-200">One inbox · all shops</span></button><button type="button" onclick="switchTab(&quot;admin-customers&quot;)" class="card-3d border border-[#b99a42] p-3 text-left"><div class="text-xl">👥</div><b class="block text-xs text-[#f4c430] mt-1">All Customers</b><span class="text-[10px] text-emerald-200">Every registered customer</span></button></div><div id="home-biz-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      </div>
+    </section>
+
+    <section id="view-admin-customers" class="view hidden space-y-2.5">
+      <div class="card-3d p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2"><div><h2 class="text-sm font-black text-[#f4c430]">👥 All Registered Customers</h2><p class="text-[10px] text-emerald-200">Every completed Customer ID registration, whether they have purchased or not.</p></div><button type="button" onclick="loadPlatformCustomers()" class="btn-dark px-3 py-2 text-[10px]">↻ Refresh</button></div>
+        <div id="platform-customer-count" class="text-xs text-emerald-200">Loading customers…</div>
+        <div id="platform-customer-list" class="space-y-2"><div class="text-xs text-emerald-200">Loading…</div></div>
       </div>
     </section>
 
@@ -776,6 +784,19 @@
       const notice=document.getElementById('customer-signup-message');if(notice){notice.classList.remove('notice-show','notice-error','notice-success');notice.textContent='';}
     }
     function showAuthGate(messageText){const gate=document.getElementById('auth-gate');if(gate){gate.classList.add('show');if(messageText)document.getElementById('auth-message').textContent=messageText;}setCloudStatus('Sign in required');}
+    async function loadPlatformCustomers(){
+      if(!isPlatformAdmin){toast('Platform admin only');return;}
+      const count=document.getElementById('platform-customer-count'),list=document.getElementById('platform-customer-list');
+      if(count)count.textContent='Loading registered customers…';if(list)list.innerHTML='<div class="text-xs text-emerald-200">Loading…</div>';
+      try{
+        const {data,error}=await sb.functions.invoke('customer-profile',{body:{action:'admin_list'}});
+        if(error)throw new Error(error.message||'Customer list request failed');
+        if(!data?.success)throw new Error(data?.error||'Unable to load customers');
+        const rows=Array.isArray(data.customers)?data.customers:[];
+        if(count)count.textContent=rows.length+' registered customers · purchases not required';
+        if(list)list.innerHTML=rows.map(c=>'<article class="rounded-xl border border-[#185e43] bg-[#072619] p-3 flex items-center gap-3"><div class="w-10 h-10 shrink-0 rounded-full border-2 border-[#f4c430] bg-[#104731] flex items-center justify-center text-lg">👤</div><div class="min-w-0 flex-1"><b class="block text-xs text-[#f4c430] truncate">'+esc(c.full_name||'Customer')+'</b><div class="text-[10px] text-emerald-200">Customer ID: '+esc(c.customer_code||'—')+'</div><div class="text-[9px] text-emerald-300">'+Number(c.linked_shops||0)+' linked shops · Joined '+(c.created_at?new Date(c.created_at).toLocaleDateString():'—')+'</div></div><span class="text-[9px] rounded-full border border-[#2dd4bf] px-2 py-1 text-emerald-200">Registered</span></article>').join('')||'<div class="text-xs text-emerald-200 text-center py-8">No registered customers yet.</div>';
+      }catch(e){if(count)count.textContent='Could not load customers';if(list)list.innerHTML='<div class="text-xs text-rose-300 p-3">'+esc(e.message||'Please retry')+'</div>';}
+    }
     async function loadMarketplaceCustomerOrders(){
       const status=document.getElementById('mca-orders-status'),list=document.getElementById('mca-orders-list');
       if(status)status.textContent='Loading your private order history…';
@@ -1114,7 +1135,7 @@
       ['en','hi','ne'].forEach(l=>{ const b=document.getElementById('lang-'+l); b.className = l===state.lang ? 'px-1.5 py-1 rounded-md bg-[#f4c430] text-[#062217]' : 'px-1.5 py-1 rounded-md text-emerald-200'; });
     }
     function openPortersNav(){switchTab('more');switchMore('porters');document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.nav==='porters'));}
-    function switchTab(t){ tab=t; document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden')); const target=document.getElementById('view-'+t);if(!target)return;target.classList.remove('hidden');document.querySelectorAll('.nav-item').forEach(n=>{const active=n.dataset.nav===t;n.classList.toggle('active',active);if(active&&n.scrollIntoView)n.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});});if(t!=='billing')stopCam();render();if(t==='shop')loadShopDashboard();if(t==='admin-orders')loadAdminOrderCenter();if(t==='marketplace'){restoreCustomerMarketplaceCart();marketplaceSetPanel('shop');marketplaceLocate();refreshMarketplaceSavedOrders();} }
+    function switchTab(t){ tab=t; document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden')); const target=document.getElementById('view-'+t);if(!target)return;target.classList.remove('hidden');document.querySelectorAll('.nav-item').forEach(n=>{const active=n.dataset.nav===t;n.classList.toggle('active',active);if(active&&n.scrollIntoView)n.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});});if(t!=='billing')stopCam();render();if(t==='shop')loadShopDashboard();if(t==='admin-orders')loadAdminOrderCenter();if(t==='admin-customers')loadPlatformCustomers();if(t==='marketplace'){restoreCustomerMarketplaceCart();marketplaceSetPanel('shop');marketplaceLocate();refreshMarketplaceSavedOrders();} }
     function goMore(m){ switchTab('more'); switchMore(m); }
     function switchMore(m){
       moreTab=m; document.querySelectorAll('.m-panel').forEach(p=>p.classList.add('hidden')); document.getElementById('m-'+m).classList.remove('hidden');
