@@ -291,6 +291,18 @@
       <div id="orders-list" class="space-y-2.5"></div>
     </section>
 
+    <!-- PLATFORM ADMIN CENTRAL ORDER CONTROL -->
+    <section id="view-admin-orders" class="view hidden space-y-2.5">
+      <div class="card-3d p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2"><h2 class="text-sm font-black text-[#f4c430]">🛡️ All Businesses · Order Control</h2><button onclick="loadAdminOrderCenter()" class="btn-dark px-3 py-1.5 text-xs">↻ Refresh</button></div>
+        <p class="text-[10px] text-emerald-200">Platform Admin · All shops are shown separately. Assignment and order edits open the selected shop context.</p>
+        <div id="admin-order-summary" class="grid grid-cols-3 gap-1.5"></div>
+        <select id="admin-order-business-filter" class="inp text-xs" onchange="renderAdminOrderCenter()"><option value="ALL">All Businesses</option></select>
+        <div class="flex gap-1.5 overflow-x-auto"><button class="btn-gold px-3 py-1.5 text-[10px]" onclick="setAdminOrderStatusFilter('ALL')">ALL</button><button class="btn-dark px-3 py-1.5 text-[10px]" onclick="setAdminOrderStatusFilter('NEW')">NEW</button><button class="btn-dark px-3 py-1.5 text-[10px]" onclick="setAdminOrderStatusFilter('ACCEPTED')">ACCEPTED</button><button class="btn-dark px-3 py-1.5 text-[10px]" onclick="setAdminOrderStatusFilter('PREPARING')">PREPARING</button><button class="btn-dark px-3 py-1.5 text-[10px]" onclick="setAdminOrderStatusFilter('READY')">READY</button><button class="btn-dark px-3 py-1.5 text-[10px]" onclick="setAdminOrderStatusFilter('ASSIGNED')">ASSIGNED</button><button class="btn-dark px-3 py-1.5 text-[10px]" onclick="setAdminOrderStatusFilter('DELIVERED')">DELIVERED</button></div>
+      </div>
+      <div id="admin-order-list" class="space-y-2.5"><div class="card-3d p-3 text-xs">Loading all business orders…</div></div>
+    </section>
+
     <!-- CHAT -->
     <section id="view-chat" class="view hidden space-y-2.5">
       <div class="card-3d p-2.5 space-y-2">
@@ -579,6 +591,7 @@
       <button onclick="switchTab('billing')" data-nav="billing" class="nav-item flex-none min-w-[58px] px-2 py-2 rounded-xl" data-i="navBilling">Billing</button>
       <button onclick="switchTab('cart')" data-nav="cart" class="nav-item relative flex-none min-w-[54px] px-2 py-2 rounded-xl"><span id="cart-badge" class="px-1 rounded-full bg-[#f4c430] text-[#062217] text-[9px] font-black mr-0.5">0</span><span data-i="navCart">Cart</span></button>
       <button onclick="switchTab('orders')" data-nav="orders" class="nav-item flex-none min-w-[58px] px-2 py-2 rounded-xl" data-i="navOrders">Orders</button>
+      <button id="nav-admin-orders" onclick="switchTab('admin-orders')" data-nav="admin-orders" class="nav-item hidden flex-none min-w-[92px] px-2 py-2 rounded-xl text-[#f4c430]">🛡️ All Orders</button>
       <button onclick="switchTab('chat')" data-nav="chat" class="nav-item flex-none min-w-[54px] px-2 py-2 rounded-xl" data-i="navChat">Chat</button>
       <button onclick="switchTab('customers')" data-nav="customers" class="nav-item flex-none min-w-[78px] px-2 py-2 rounded-xl">👥 Customer</button>
       <button onclick="openPortersNav()" data-nav="porters" class="nav-item flex-none min-w-[62px] px-2 py-2 rounded-xl">🛵 Porter</button>
@@ -1087,7 +1100,7 @@
       ['en','hi','ne'].forEach(l=>{ const b=document.getElementById('lang-'+l); b.className = l===state.lang ? 'px-1.5 py-1 rounded-md bg-[#f4c430] text-[#062217]' : 'px-1.5 py-1 rounded-md text-emerald-200'; });
     }
     function openPortersNav(){switchTab('more');switchMore('porters');document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.nav==='porters'));}
-    function switchTab(t){ tab=t; document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden')); const target=document.getElementById('view-'+t);if(!target)return;target.classList.remove('hidden');document.querySelectorAll('.nav-item').forEach(n=>{const active=n.dataset.nav===t;n.classList.toggle('active',active);if(active&&n.scrollIntoView)n.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});});if(t!=='billing')stopCam();render();if(t==='shop')loadShopDashboard();if(t==='marketplace'){restoreCustomerMarketplaceCart();marketplaceSetPanel('shop');marketplaceLocate();refreshMarketplaceSavedOrders();} }
+    function switchTab(t){ tab=t; document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden')); const target=document.getElementById('view-'+t);if(!target)return;target.classList.remove('hidden');document.querySelectorAll('.nav-item').forEach(n=>{const active=n.dataset.nav===t;n.classList.toggle('active',active);if(active&&n.scrollIntoView)n.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});});if(t!=='billing')stopCam();render();if(t==='shop')loadShopDashboard();if(t==='admin-orders')loadAdminOrderCenter();if(t==='marketplace'){restoreCustomerMarketplaceCart();marketplaceSetPanel('shop');marketplaceLocate();refreshMarketplaceSavedOrders();} }
     function goMore(m){ switchTab('more'); switchMore(m); }
     function switchMore(m){
       moreTab=m; document.querySelectorAll('.m-panel').forEach(p=>p.classList.add('hidden')); document.getElementById('m-'+m).classList.remove('hidden');
@@ -1157,7 +1170,7 @@
       document.getElementById('kpi-orders').textContent=b.orders.length;
       document.getElementById('kpi-pending').textContent=b.orders.filter(o=>o.status==='NEW').length;
       document.getElementById('kpi-stockval').textContent=fmt(b.products.reduce((s,p)=>s+(p.sell||0)*(p.stock||0),0));
-      document.getElementById('kpi-biz-meta').textContent=state.businesses.length+' Businesses';const managedUserBtn=document.getElementById('btn-managed-users');if(managedUserBtn)managedUserBtn.classList.toggle('hidden',!isPlatformAdmin);const managedBizSelect=document.getElementById('managed-businesses');if(managedBizSelect)managedBizSelect.innerHTML=state.businesses.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
+      document.getElementById('kpi-biz-meta').textContent=state.businesses.length+' Businesses';const managedUserBtn=document.getElementById('btn-managed-users');if(managedUserBtn)managedUserBtn.classList.toggle('hidden',!isPlatformAdmin);const adminOrderNav=document.getElementById('nav-admin-orders');if(adminOrderNav)adminOrderNav.classList.toggle('hidden',!isPlatformAdmin);const managedBizSelect=document.getElementById('managed-businesses');if(managedBizSelect)managedBizSelect.innerHTML=state.businesses.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
       document.getElementById('home-biz-list').innerHTML=state.businesses.map(x=>`<button onclick="switchBiz('${x.id}')" class="w-full text-left p-2.5 rounded-xl border ${x.id===state.activeBiz?'bg-[#104731] border-[#f4c430]':'bg-[#072619] border-[#185e43]'}"><div class="flex justify-between"><b class="text-xs text-[#f4c430] truncate">${esc(x.name)}</b><span class="text-[10px] text-[#34d399] shrink-0">${x.products.length} items</span></div><div class="text-[10.5px] text-emerald-200 truncate">${esc(x.tagline)}</div></button>`).join('');
       renderBilling(); renderCart(); renderOrders(); renderChat(); renderStock(); renderMembers(); renderCustomerListNav(); renderCustomerPortal(); if(tab==='more'&&moreTab==='settings')renderShopSettings();
     }
@@ -1317,6 +1330,29 @@
       }
       switchTab('chat');toast('बिल Messenger मा फोनमा सुरक्षित छ · Online भएपछि sync हुनेछ');
     }
+
+    let adminOrderRows=[],adminOrderStatusFilter='ALL';
+    function setAdminOrderStatusFilter(v){adminOrderStatusFilter=v;renderAdminOrderCenter();}
+    async function loadAdminOrderCenter(){
+      if(!isPlatformAdmin)return toast('Platform Admin only');
+      const host=document.getElementById('admin-order-list');if(host)host.innerHTML='<div class="card-3d p-3 text-xs">Loading all businesses…</div>';
+      try{
+        const ids=state.businesses.map(x=>x.id).filter(Boolean);if(!ids.length)throw new Error('No managed businesses are loaded');
+        const {data,error}=await sb.from('business_state').select('business_id,state,revision').in('business_id',ids);if(error)throw error;
+        const byId=new Map((data||[]).map(x=>[x.business_id,x]));
+        adminOrderRows=[];
+        for(const b of state.businesses){const row=byId.get(b.id);if(!row?.state?.business)continue;const live=row.state.business;const orders=Array.isArray(live.orders)?live.orders:[];adminOrderRows.push(...orders.map(o=>({...o,businessId:b.id,businessName:live.name||b.name||'Business'})));}
+        const filter=document.getElementById('admin-order-business-filter');if(filter){const current=filter.value||'ALL';filter.innerHTML='<option value="ALL">All Businesses ('+state.businesses.length+')</option>'+state.businesses.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join('');filter.value=[...filter.options].some(x=>x.value===current)?current:'ALL';}
+        renderAdminOrderCenter();
+      }catch(e){if(host)host.innerHTML='<div class="card-3d p-3 text-xs text-rose-200">Could not load all business orders: '+esc(e.message||e)+'</div>';}
+    }
+    function renderAdminOrderCenter(){
+      if(!isPlatformAdmin)return;const filter=document.getElementById('admin-order-business-filter')?.value||'ALL';
+      const rows=adminOrderRows.filter(o=>(filter==='ALL'||o.businessId===filter)&&(adminOrderStatusFilter==='ALL'||String(o.status||'NEW').toUpperCase()===adminOrderStatusFilter||String(o.deliveryStatus||'').toUpperCase()===adminOrderStatusFilter)).sort((a,b)=>String(b.createdAt||b.time||'').localeCompare(String(a.createdAt||a.time||'')));
+      const summary=document.getElementById('admin-order-summary');if(summary){const total=adminOrderRows.length,pending=adminOrderRows.filter(o=>['NEW','ACCEPTED','PREPARING','READY'].includes(String(o.status||'').toUpperCase())).length,delivery=adminOrderRows.filter(o=>['ASSIGNED','PICKED_UP','ARRIVED','ON_THE_WAY'].includes(String(o.deliveryStatus||o.status||'').toUpperCase())).length;summary.innerHTML=[['Orders',total],['Shop queue',pending],['Delivery',delivery]].map(x=>'<div class="rounded-xl border border-[#185e43] bg-[#04160f] p-2 text-center"><b class="text-base text-[#f4c430]">'+x[1]+'</b><div class="text-[9px] text-emerald-200">'+x[0]+'</div></div>').join('');}
+      const host=document.getElementById('admin-order-list');if(!host)return;host.innerHTML=rows.length?rows.map(o=>'<article class="card-3d p-3 space-y-2"><div class="flex justify-between gap-2"><div class="min-w-0"><div class="text-[10px] text-emerald-300 font-bold">'+esc(o.businessName)+'</div><b class="text-sm text-[#f4c430]">'+esc(o.id||o.order_code||'Order')+'</b><div class="text-xs">'+esc(o.customerName||o.customer_name||'Customer')+' · '+esc(o.customerPhone||o.customer_phone||'')+'</div><div class="text-[10px] text-emerald-200">'+esc(o.payment||o.payment_method||'')+' · '+esc(o.status||'NEW')+' · '+esc(o.deliveryStatus||o.delivery_status||'')+'</div></div><b class="text-[#f4c430]">'+fmt(Number(o.total??o.subtotal??0))+'</b></div><div class="flex flex-wrap gap-1.5"><button class="btn-gold flex-1 py-2 text-[10px]" onclick="openAdminBusinessOrder(\''+esc(o.businessId)+'\')">Open Shop Orders</button><button class="btn-dark flex-1 py-2 text-[10px]" onclick="openAdminBusinessOrder(\''+esc(o.businessId)+'\',\''+esc(o.marketplaceOrderId||'')+'\')">Manage This Order</button></div></article>').join(''):'<div class="card-3d p-4 text-center text-xs text-emerald-200">No orders match this business/status filter.</div>';
+    }
+    async function openAdminBusinessOrder(businessId,orderId){if(!isPlatformAdmin)return;await switchBiz(businessId);switchTab('orders');if(orderId){const target=(biz().orders||[]).find(o=>o.marketplaceOrderId===orderId||o.id===orderId);if(target){const cards=[...document.querySelectorAll('#orders-list > div')];const idx=biz().orders.indexOf(target);cards[idx]?.scrollIntoView({behavior:'smooth',block:'center'});}}}
 
     function renderOrders(){
       const b=biz(), sts=['NEW','ACCEPTED','PREPARING','READY','ASSIGNED','DELIVERED','CANCELLED',...b.customStatuses.filter(x=>!['NEW','ACCEPTED','PREPARING','READY','ASSIGNED','DELIVERED','CANCELLED'].includes(String(x).toUpperCase()))], staff=ensureDeliveryStaff(b);
