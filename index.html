@@ -1894,21 +1894,39 @@
       host.innerHTML=DELETE_DATA_TYPES.map(k=>'<label class="flex items-center justify-between gap-3 rounded-xl bg-[#04160f] border border-[#123d2c] p-3 text-xs"><span class="flex items-center gap-2"><input type="checkbox" class="delete-data-check accent-emerald-400 w-4 h-4" value="'+k+'"><span>'+labels[k]+'</span></span><b>'+counts[k]+'</b></label>').join('');
     }
     function selectAllDeleteData(on){document.querySelectorAll('.delete-data-check').forEach(x=>x.checked=!!on);}
-    function deleteSelectedBusinessData(){
+    async function deleteSelectedBusinessData(){
       const selected=[...document.querySelectorAll('.delete-data-check:checked')].map(x=>x.value);
       if(!selected.length)return toast('पहिले delete गर्न records छान्नुहोस्');
       const names={sales:'Sales / Counter Bills',online:'Online Orders',purchases:'Purchase Register',customers:'Customer Directory',messages:'Customer / Admin Messages',reviews:'Customer Reviews',offers:'Offers / Promotions'};
       if(!confirm('Selected records delete गर्ने?\n\n'+selected.map(k=>names[k]).join('\n')+'\n\nपहिले JSON backup download हुनेछ। यो काम undo गर्न मिल्दैन।'))return;
+      const b=biz();
+      const marketplaceOrders=selected.includes('online')?(b.orders||[]).filter(o=>o.marketplaceOrderId):[];
+      if(marketplaceOrders.length&&(!cloudReady||!navigator.onLine))return toast('Marketplace orders delete गर्न online shop-owner sign-in जरूरी छ. कुनै record delete भएन.');
       try{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='smartpos-before-delete-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);}catch(e){return toast('Backup बन्न सकेन; delete रोकियो');}
-      const b=biz();if(!Array.isArray(b.orders))b.orders=[];
-      if(selected.includes('sales'))b.orders=b.orders.filter(isOnlineOrder);
-      if(selected.includes('online'))b.orders=b.orders.filter(o=>!isOnlineOrder(o));
-      if(selected.includes('purchases')){b.purchases=[];b.purchaseRegister=[];b.stockPurchases=[];}
-      if(selected.includes('customers'))b.customers=[];
-      if(selected.includes('messages'))b.chats={};
-      if(selected.includes('reviews')){b.orders.forEach(o=>{delete o.rating;delete o.review;});try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('smartpos_customer_ratings_'))localStorage.removeItem(k);}}catch(e){}}
-      if(selected.includes('offers')){b.offers=[];b.promotions=[];}
-      save();render();renderDeleteDataOptions();toast('Selected records deleted; backup downloaded');
+      try{
+        for(const order of marketplaceOrders){
+          const {data,error}=await sb.rpc('marketplace_admin_delete_order',{p_order_id:order.marketplaceOrderId});
+          if(error)throw error;
+          if(!data?.success)throw new Error(data?.message||('Could not delete '+order.id));
+        }
+        if(marketplaceOrders.length){
+          const {data:remote,error}=await sb.from('business_state').select('state,revision').eq('business_id',b.id).maybeSingle();
+          if(error)throw error;
+          if(!remote?.state?.business)throw new Error('Deleted in Marketplace database, but shop state could not be reloaded. Refresh before continuing.');
+          const index=state.businesses.findIndex(x=>x.id===b.id);
+          if(index>=0)state.businesses[index]={...remote.state.business,id:b.id};
+          cloudRevisions.set(b.id,Number(remote.revision));cloudPendingRevisions.delete(b.id);cloudDirty.delete(b.id);cloudConflicts.delete(b.id);
+        }
+        const current=biz();if(!Array.isArray(current.orders))current.orders=[];
+        if(selected.includes('sales'))current.orders=current.orders.filter(isOnlineOrder);
+        if(selected.includes('online'))current.orders=current.orders.filter(o=>!isOnlineOrder(o)&&!o.marketplaceOrderId);
+        if(selected.includes('purchases')){current.purchases=[];current.purchaseRegister=[];current.stockPurchases=[];}
+        if(selected.includes('customers'))current.customers=[];
+        if(selected.includes('messages'))current.chats={};
+        if(selected.includes('reviews')){current.orders.forEach(o=>{delete o.rating;delete o.review;});try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('smartpos_customer_ratings_'))localStorage.removeItem(k);}}catch(e){}}
+        if(selected.includes('offers')){current.offers=[];current.promotions=[];}
+        save();render();renderDeleteDataOptions();toast('Selected records deleted from shop and Marketplace; backup downloaded');
+      }catch(e){toast('Delete failed: '+String(e?.message||e)+'. Please refresh and check remaining orders.');}
     }
     async function loadMarketplaceCatalogStatus(){const el=document.getElementById('marketplace-catalog-status');if(!el||!cloudReady||!biz()?.id){if(el)el.textContent='Sign in to check this shop catalog.';return;}try{const {data,error}=await sb.from('marketplace_catalog').select('product_id,is_available,stock_on_hand').eq('business_id',biz().id);if(error)throw error;const rows=data||[],available=rows.filter(x=>x.is_available&&Number(x.stock_on_hand)>0).length;el.textContent=rows.length+' products synced · '+available+' currently available to customers.';}catch(e){el.textContent='Catalog check failed: '+(e.message||'unknown error');}}
     function renderShopSettings(){renderDeleteDataOptions();const b=biz();document.getElementById('set-admin-name').value=state.adminName||'Kul Prasad Acharya';document.getElementById('set-app-name').value=state.appName||'SmartRetail POS';document.getElementById('set-shop-name').value=b.name||'';document.getElementById('set-shop-tag').value=b.tagline||'';document.getElementById('set-shop-phone').value=b.phone||'';document.getElementById('set-shop-address').value=b.address||'';document.getElementById('storage-engine').textContent=localDb?'IndexedDB + localStorage backup':'localStorage fallback';loadMarketplaceSettings();loadMarketplaceCatalogStatus();}
