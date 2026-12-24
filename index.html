@@ -218,7 +218,7 @@
 
     <section id="view-admin-customers" class="view hidden space-y-2.5">
       <div class="card-3d p-3 space-y-2">
-        <div class="flex items-center justify-between gap-2"><div><h2 class="text-sm font-black text-[#f4c430]">👥 All Registered Customers</h2><p class="text-[10px] text-emerald-200">Every completed Customer ID registration, whether they have purchased or not.</p></div><button type="button" onclick="loadPlatformCustomers()" class="btn-dark px-3 py-2 text-[10px]">↻ Refresh</button></div>
+        <div class="flex items-center justify-between gap-2"><div><h2 class="text-sm font-black text-[#f4c430]">👥 All Registered Customers</h2><p class="text-[10px] text-emerald-200">Every completed Customer ID registration, whether they have purchased or not.</p></div><button type="button" onclick="loadPlatformCustomers(true)" class="btn-dark px-3 py-2 text-[10px]">↻ Refresh</button></div>
         <div id="platform-customer-count" class="text-xs text-emerald-200">Loading customers…</div>
         <div id="platform-customer-list" class="space-y-2"><div class="text-xs text-emerald-200">Loading…</div></div>
       </div>
@@ -791,14 +791,22 @@
       const notice=document.getElementById('customer-signup-message');if(notice){notice.classList.remove('notice-show','notice-error','notice-success');notice.textContent='';}
     }
     function showAuthGate(messageText){const gate=document.getElementById('auth-gate');if(gate){gate.classList.add('show');if(messageText)document.getElementById('auth-message').textContent=messageText;}setCloudStatus('Sign in required');}
-    async function loadPlatformCustomers(){
+    let platformCustomerCache=null,platformCustomerCacheAt=0;
+    async function loadPlatformCustomers(forceRefresh=false){
       if(!isPlatformAdmin){toast('Platform admin only');return;}
       const count=document.getElementById('platform-customer-count'),list=document.getElementById('platform-customer-list');
-      if(count)count.textContent='Loading registered customers…';if(list)list.innerHTML='<div class="text-xs text-emerald-200">Loading…</div>';
+      const cached=!forceRefresh&&platformCustomerCache&&Date.now()-platformCustomerCacheAt<60000;
+      if(!cached){if(count)count.textContent='Loading registered customers…';if(list)list.innerHTML='<div class="text-xs text-emerald-200">Loading…</div>';}
       try{
-        const {data,error}=await sb.functions.invoke('customer-profile',{body:{action:'admin_list'}});
-        if(error)throw new Error(error.message||'Customer list request failed');
-        if(!data?.success)throw new Error(data?.error||'Unable to load customers');
+        let data;
+        if(cached){data=platformCustomerCache;}
+        else{
+          const response=await sb.functions.invoke('customer-profile',{body:{action:'admin_list'}});
+          if(response.error)throw new Error(response.error.message||'Customer list request failed');
+          data=response.data;
+          if(!data?.success)throw new Error(data?.error||'Unable to load customers');
+          platformCustomerCache=data;platformCustomerCacheAt=Date.now();
+        }
         const rows=Array.isArray(data.customers)?data.customers:[];
         const shopRows=Array.isArray(data.shop_customers)?data.shop_customers:[];
         const globalCards=rows.map(c=>({key:'global:'+String(c.id||c.customer_code||''),name:c.full_name||'Customer',sub:'Global Customer ID: '+(c.customer_code||'—'),meta:Number(c.linked_shops||0)+' linked shop QR(s) · Joined '+(c.created_at?new Date(c.created_at).toLocaleDateString():'—'),type:'Global Registered'}));
