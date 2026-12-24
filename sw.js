@@ -1,4 +1,4 @@
-const CACHE='bp-marketplace-cloud-shell-84';
+const CACHE='bp-marketplace-cloud-shell-85';
 const CORE=[
   './','./index.html','./manifest.json','./manifest.json?v=6',
   './qrcode.min.js','./icons/bp2-icon-v4.svg','./icons/apple-touch-icon.png',
@@ -45,7 +45,7 @@ self.addEventListener('fetch',event=>{
       }
     }
     const cached=await cache.match(request);
-    const refreshableScript=/\.js(?:$|\?)/i.test(url.pathname)||url.hostname==='cdn.tailwindcss.com';
+    const refreshableScript=/\.js(?:$|\?)/i.test(url.pathname)||url.hostname==='cdn.tailwindcss.com'||(url.hostname==='cdn.jsdelivr.net'&&url.pathname.includes('/@supabase/supabase-js'));
     if(refreshableScript){
       try{
         const response=await fetch(request,{cache:'no-store'});
