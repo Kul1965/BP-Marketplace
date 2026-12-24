@@ -1,4 +1,4 @@
-const CACHE='bp-marketplace-cloud-shell-79';
+const CACHE='bp-marketplace-cloud-shell-80';
 const CORE=[
   './','./index.html','./manifest.json','./manifest.json?v=4',
   './qrcode.min.js','./icons/bp2-icon-v4.svg',
