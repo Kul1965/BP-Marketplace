@@ -587,6 +587,7 @@
   </nav>
 
   <!-- MODALS -->
+  <div id="modal-customer-qr" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 no-print"><div class="card-3d w-full max-w-sm p-4 space-y-3"><div class="flex justify-between items-center gap-2"><b id="customer-qr-title" class="text-sm text-[#f4c430]">Customer Dashboard</b><button type="button" onclick="document.getElementById('modal-customer-qr').classList.add('hidden')" class="text-xl">×</button></div><div id="customer-qr-code" class="bg-white p-3 rounded-xl flex justify-center"></div><p class="text-center text-xs text-emerald-200">Scan this QR to open the customer's dashboard, bills and orders.</p><p id="customer-qr-link" class="text-[10px] text-emerald-100 break-all"></p><button type="button" onclick="copyCustomerDashboardLink()" class="btn-gold w-full py-2 text-xs">🔗 Copy Customer Link</button></div></div>
   <div id="modal-delivery-qr" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 no-print"><div class="card-3d w-full max-w-sm p-4 space-y-3"><div class="flex justify-between"><b id="delivery-qr-title" class="text-sm text-[#f4c430]">Delivery Dashboard</b><button onclick="document.getElementById('modal-delivery-qr').classList.add('hidden')" class="text-xl">×</button></div><div id="delivery-qr-code" class="bg-white p-3 rounded-xl flex justify-center"></div><p class="text-center text-xs text-emerald-200">Scan this QR to open the Delivery Boy Dashboard.</p><p id="delivery-qr-link" class="hidden" aria-hidden="true"></p><button onclick="GenUICopyDeliveryLink()" class="btn-gold w-full py-2 text-xs">🔗 Copy Dashboard Link</button></div></div>
   <div id="modal-biz" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 no-print">
     <div class="card-3d w-full max-w-sm p-4 space-y-2">
@@ -1502,12 +1503,30 @@
           </div>
         </div>`).join('');
     }
+    function openCustomerDashboardQr(customerId){
+      const b=biz(),c=(b.customers||[]).find(x=>String(x.id)===String(customerId));
+      if(!c)return toast('Customer not found');
+      if(!b.id)return toast('Shop ID unavailable');
+      const payload={businessId:b.id,customerId:c.id,name:String(c.name||'Customer').slice(0,40),phone:String(c.phone||'').slice(0,20)};
+      const link=location.origin+location.pathname+'?customer='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(payload)))));
+      const title=document.getElementById('customer-qr-title'),url=document.getElementById('customer-qr-link'),host=document.getElementById('customer-qr-code');
+      if(title)title.textContent=(c.name||'Customer')+' · Customer Dashboard';
+      if(url)url.textContent=link;
+      if(host){host.innerHTML='';try{if(typeof QRCode==='undefined')throw new Error('QR library unavailable');new QRCode(host,{text:link,width:230,height:230,correctLevel:QRCode.CorrectLevel.M});if(!host.querySelector('canvas, img'))throw new Error('QR not rendered');}catch(e){host.innerHTML='<div class="text-center text-xs text-rose-700 p-3">QR unavailable. Use Copy Customer Link below.</div>';console.warn('Customer QR generation:',e);}}
+      document.getElementById('modal-customer-qr')?.classList.remove('hidden');
+    }
+    function copyCustomerDashboardLink(){
+      const value=document.getElementById('customer-qr-link')?.textContent||'';
+      if(!value)return toast('Customer link unavailable');
+      if(navigator.clipboard?.writeText)navigator.clipboard.writeText(value).then(()=>toast('Customer link copied')).catch(()=>prompt('Copy customer link',value));
+      else prompt('Copy customer link',value);
+    }
     function renderCustomerListNav(){
       const box=document.getElementById('customer-nav-list');if(!box)return;
       const q=(document.getElementById('customer-nav-search')?.value||'').toLowerCase();
       const customers=biz().customers.filter(c=>(c.name||'').toLowerCase().includes(q)||(c.phone||'').toLowerCase().includes(q));
       document.getElementById('customer-nav-count').textContent=customers.length+' customers';
-      box.innerHTML=customers.length?customers.map(c=>'<div class="flex items-center gap-2 rounded-xl border border-[#185e43] bg-[#04160f] p-2"><div class="w-10 h-10 rounded-full overflow-hidden border border-[#f4c430] shrink-0">'+(c.img?'<img src="'+c.img+'" class="w-full h-full object-cover">':'<div class="w-full h-full flex items-center justify-center">👤</div>')+'</div><div class="min-w-0 flex-1"><b class="block text-xs truncate">'+esc(c.name)+'</b><div class="text-[10px] text-emerald-200">'+esc(c.phone||'No phone')+'</div></div><div class="grid grid-cols-2 gap-1"><button data-customer="'+esc(c.id)+'" onclick="viewCustomer(this.dataset.customer)" class="btn-mint px-2 py-1 text-[10px]">View</button><button data-customer="'+esc(c.id)+'" onclick="editCustomer(this.dataset.customer)" class="btn-dark px-2 py-1 text-[10px]">Edit</button><button data-customer="'+esc(c.id)+'" onclick="customerPortalCid=this.dataset.customer;customerPortalShared=null;switchTab(\'customer\')" class="btn-mint px-2 py-1 text-[10px]">Dashboard</button><button data-customer="'+esc(c.id)+'" onclick="deleteCustomer(this.dataset.customer)" class="btn-dark px-2 py-1 text-[10px] text-rose-300">Delete</button></div></div>').join(''):'<div class="text-xs text-emerald-200 text-center py-4">No customers found.</div>';
+      box.innerHTML=customers.length?customers.map(c=>'<div class="flex items-center gap-2 rounded-xl border border-[#185e43] bg-[#04160f] p-2"><div class="w-10 h-10 rounded-full overflow-hidden border border-[#f4c430] shrink-0">'+(c.img?'<img src="'+c.img+'" class="w-full h-full object-cover">':'<div class="w-full h-full flex items-center justify-center">👤</div>')+'</div><div class="min-w-0 flex-1"><b class="block text-xs truncate">'+esc(c.name)+'</b><div class="text-[10px] text-emerald-200">'+esc(c.phone||'No phone')+'</div></div><div class="grid grid-cols-2 gap-1"><button data-customer="'+esc(c.id)+'" onclick="viewCustomer(this.dataset.customer)" class="btn-mint px-2 py-1 text-[10px]">View</button><button data-customer="'+esc(c.id)+'" onclick="editCustomer(this.dataset.customer)" class="btn-dark px-2 py-1 text-[10px]">Edit</button><button data-customer="'+esc(c.id)+'" onclick="customerPortalCid=this.dataset.customer;customerPortalShared=null;switchTab(\'customer\')" class="btn-mint px-2 py-1 text-[10px]">Dashboard</button><button data-customer="'+esc(c.id)+'" onclick="openCustomerDashboardQr(this.dataset.customer)" class="btn-gold px-2 py-1 text-[10px]">QR</button><button data-customer="'+esc(c.id)+'" onclick="deleteCustomer(this.dataset.customer)" class="btn-dark px-2 py-1 text-[10px] text-rose-300">Delete</button></div></div>').join(''):'<div class="text-xs text-emerald-200 text-center py-4">No customers found.</div>';
     }
     let customerPanel='home';
     function customerMarketplaceCartKey(){
