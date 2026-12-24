@@ -1,7 +1,7 @@
-const CACHE='bp-marketplace-cloud-shell-82';
+const CACHE='bp-marketplace-cloud-shell-83';
 const CORE=[
   './','./index.html','./manifest.json','./manifest.json?v=4',
-  './qrcode.min.js','./icons/bp2-icon-v4.svg',
+  './qrcode.min.js','./icons/bp2-icon-v4.svg','./icons/apple-touch-icon.png','./icons/icon-192.png','./icons/icon-512.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0',
   'https://cdn.tailwindcss.com',
   'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js',
@@ -33,20 +33,23 @@ self.addEventListener('fetch',event=>{
   if(!isStaticAsset)return;
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
-    const cached=await cache.match(request);
-    if(cached){
-      event.waitUntil(fetch(request).then(response=>{
-        if(response.ok||response.type==='opaque')return cache.put(request,response.clone());
-      }).catch(()=>{}));
-      return cached;
+    // Always check the network first for page navigations so iPhone/iPad
+    // standalone apps do not stay pinned to an old cached HTML shell.
+    if(request.mode==='navigate'){
+      try{
+        const fresh=await fetch(request,{cache:'no-store'});
+        if(fresh.ok)await cache.put('./index.html',fresh.clone());
+        return fresh;
+      }catch(error){
+        return await cache.match(request)||await cache.match('./index.html')||Response.error();
+      }
     }
+    const cached=await cache.match(request);
+    if(cached)return cached;
     try{
       const response=await fetch(request);
       if(response.ok||response.type==='opaque')await cache.put(request,response.clone());
       return response;
-    }catch(error){
-      if(request.mode==='navigate')return await cache.match('./index.html')||Response.error();
-      return Response.error();
-    }
+    }catch(error){return Response.error();}
   })());
 });
