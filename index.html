@@ -1767,7 +1767,8 @@
       if(button){button.disabled=true;button.textContent='Verifying…';}
       try{
         const {data,error}=await sb.functions.invoke('delivery-portal',{body:{action:'verify-otp',business_id:deliveryPublicData.businessId,staff_id:deliveryPublicData.id,portal_token:deliveryPublicData.portalToken,order_id:job.marketplaceOrderId,otp}});
-        if(error)throw error;if(data?.error)throw new Error(data.error);
+        if(error){let detail='';try{detail=(await error.context.json())?.error||'';}catch(_){}throw new Error(detail||error.message||'Delivery verification service failed');}
+        if(data?.error)throw new Error(data.error);
         job.status='DELIVERED';job.updatedAt=new Date().toISOString();renderDeliveryJobs();
         deliveryPublicData._pendingSync=false;try{localStorage.setItem(deliveryStoreKey(),JSON.stringify(deliveryPublicData));}catch(e){}
         closeDeliveryOtpModal();toast('Customer OTP verified · delivery completed');deliveryLoadCloud();
