@@ -444,6 +444,12 @@
           <details open class="rounded-xl border border-[#185e43] p-2"><summary class="cursor-pointer text-xs font-bold text-emerald-200">Order code se live status dekhein</summary><div class="space-y-2 pt-2"><input id="marketplace-track-code" class="inp" maxlength="40" placeholder="Order code e.g. MP-XXXXXXXXXX"><input id="marketplace-track-phone" class="inp" type="tel" maxlength="20" placeholder="Checkout wala mobile number"><button onclick="trackMarketplaceOrder()" class="btn-gold w-full py-2.5 text-xs">Find Order</button><div id="marketplace-track-result" class="text-xs text-emerald-100" role="status" aria-live="polite"></div></div></details>
         </div>
       </div>
+      <div id="marketplace-bills-panel" class="marketplace-panel hidden space-y-3">
+        <div class="card-3d p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2"><h3 class="text-sm font-black text-[#f4c430]">🧾 My Bills &amp; Purchases</h3><button type="button" onclick="loadSharedCustomerPortal()" class="btn-dark px-3 py-2 text-xs">↻ Refresh</button></div>
+          <div id="marketplace-bills-content" class="space-y-2 text-xs text-emerald-100">Loading your bills…</div>
+        </div>
+      </div>
     </section>
     <!-- MORE -->
     <section id="view-more" class="view hidden space-y-2.5">
@@ -2452,12 +2458,13 @@
       for(const [id,value] of fields){const el=document.getElementById(id);if(el&&!el.value.trim()&&String(value||'').trim())el.value=String(value).trim();}
     }
     function marketplaceSetPanel(panel){
-      const ids={shop:'marketplace-shop-panel',cart:'marketplace-cart-panel',orders:'marketplace-orders-panel'};
+      const ids={shop:'marketplace-shop-panel',cart:'marketplace-cart-panel',orders:'marketplace-orders-panel',bills:'marketplace-bills-panel'};
       Object.values(ids).forEach(id=>document.getElementById(id)?.classList.add('hidden'));
       document.getElementById(ids[panel]||ids.shop)?.classList.remove('hidden');
       document.querySelectorAll('[data-market-panel]').forEach(btn=>{const active=btn.dataset.marketPanel===panel;btn.classList.toggle('text-[#f4c430]',active);btn.classList.toggle('text-emerald-100',!active);btn.classList.toggle('bg-[#174a34]',active);});
       if(panel==='cart'){prefillMarketplaceCustomerDetails();renderMarketplaceCart();}
       if(panel==='orders'){renderMarketplaceSavedOrders();refreshMarketplaceSavedOrders();}
+      if(panel==='bills'){const target=document.getElementById('marketplace-bills-content'),source=document.getElementById('portal-purchases');if(target)target.innerHTML=source?.innerHTML||'<div>No bills found for this customer.</div>';}
       savePagePosition(tab,panel);
       window.scrollTo({top:0,behavior:'smooth'});
     }
@@ -2511,7 +2518,7 @@
       <button data-market-panel="shop" onclick="marketplaceSetPanel('shop')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">🏬<span class="block">Shop</span></button>
       <button data-market-panel="cart" onclick="marketplaceSetPanel('cart')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">🛒<span id="marketplace-nav-cart-count" class="block">Cart</span></button>
       <button data-market-panel="orders" onclick="marketplaceSetPanel('orders')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">📦<span class="block">Status</span></button>
-      <button onclick="openMarketplaceCustomerFeature('bill')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">🧾<span class="block">Bills</span></button>
+      <button data-market-panel="bills" onclick="marketplaceSetPanel('bills')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">🧾<span class="block">Bills</span></button>
       <button onclick="openMarketplaceCustomerFeature('rating')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">⭐<span class="block">Rating</span></button>
       <button onclick="openMarketplaceCustomerFeature('chat')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">💬<span class="block">Chat</span></button>
       <button onclick="openMarketplaceCustomerFeature('dashboard')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">👤<span class="block">Account</span></button>
