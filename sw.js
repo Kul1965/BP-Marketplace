@@ -1,7 +1,7 @@
 const CACHE='bp-marketplace-cloud-shell-83';
 const CORE=[
-  './','./index.html','./manifest.json','./manifest.json?v=4',
-  './qrcode.min.js','./icons/bp2-icon-v4.svg','./icons/apple-touch-icon.png','./icons/icon-192.png','./icons/icon-512.png',
+  './','./index.html','./manifest.json','./manifest.json?v=5',
+  './qrcode.min.js','./icons/bp2-icon-v4.svg','./icons/apple-touch-icon.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0',
   'https://cdn.tailwindcss.com',
   'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js',
