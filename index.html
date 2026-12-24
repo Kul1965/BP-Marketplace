@@ -1458,16 +1458,22 @@
     }
 
     let adminOrderRows=[],adminOrderStatusFilter='ALL';
+    let adminDeliveryStaffRows=[];
     function setAdminOrderStatusFilter(v){adminOrderStatusFilter=v;renderAdminOrderCenter();}
     async function loadAdminOrderCenter(){
       if(!isPlatformAdmin)return toast('Platform Admin only');
-      const host=document.getElementById('admin-order-list');if(host)host.innerHTML='<div class="card-3d p-3 text-xs">Loading all businesses…</div>';
+      const host=document.getElementById('admin-order-list');if(host)host.innerHTML='<div class="card-3d p-3 text-xs">Loading all businesses and delivery boys…</div>';
       try{
         const ids=state.businesses.map(x=>x.id).filter(Boolean);if(!ids.length)throw new Error('No managed businesses are loaded');
         const {data,error}=await sb.from('business_state').select('business_id,state,revision').in('business_id',ids);if(error)throw error;
         const byId=new Map((data||[]).map(x=>[x.business_id,x]));
-        adminOrderRows=[];
-        for(const b of state.businesses){const row=byId.get(b.id);if(!row?.state?.business)continue;const live=row.state.business;const orders=Array.isArray(live.orders)?live.orders:[];adminOrderRows.push(...orders.map(o=>({...o,businessId:b.id,businessName:live.name||b.name||'Business'})));}
+        adminOrderRows=[];adminDeliveryStaffRows=[];
+        for(const b of state.businesses){
+          const row=byId.get(b.id);if(!row?.state?.business)continue;
+          const live=row.state.business,orders=Array.isArray(live.orders)?live.orders:[];
+          adminOrderRows.push(...orders.map(o=>({...o,businessId:b.id,businessName:live.name||b.name||'Business'})));
+          (Array.isArray(live.deliveryStaff)?live.deliveryStaff:[]).forEach(staff=>adminDeliveryStaffRows.push({...staff,businessId:b.id,businessName:live.name||b.name||'Business'}));
+        }
         const filter=document.getElementById('admin-order-business-filter');if(filter){const current=filter.value||'ALL';filter.innerHTML='<option value="ALL">All Businesses ('+state.businesses.length+')</option>'+state.businesses.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join('');filter.value=[...filter.options].some(x=>x.value===current)?current:'ALL';}
         renderAdminOrderCenter();
       }catch(e){if(host)host.innerHTML='<div class="card-3d p-3 text-xs text-rose-200">Could not load all business orders: '+esc(e.message||e)+'</div>';}
@@ -1476,7 +1482,23 @@
       if(!isPlatformAdmin)return;const filter=document.getElementById('admin-order-business-filter')?.value||'ALL';
       const rows=adminOrderRows.filter(o=>(filter==='ALL'||o.businessId===filter)&&(adminOrderStatusFilter==='ALL'||String(o.status||'NEW').toUpperCase()===adminOrderStatusFilter||String(o.deliveryStatus||'').toUpperCase()===adminOrderStatusFilter)).sort((a,b)=>String(b.createdAt||b.time||'').localeCompare(String(a.createdAt||a.time||'')));
       const summary=document.getElementById('admin-order-summary');if(summary){const total=adminOrderRows.length,pending=adminOrderRows.filter(o=>['NEW','ACCEPTED','PREPARING','READY'].includes(String(o.status||'').toUpperCase())).length,delivery=adminOrderRows.filter(o=>['ASSIGNED','PICKED_UP','ARRIVED','ON_THE_WAY'].includes(String(o.deliveryStatus||o.status||'').toUpperCase())).length;summary.innerHTML=[['Orders',total],['Shop queue',pending],['Delivery',delivery]].map(x=>'<div class="rounded-xl border border-[#185e43] bg-[#04160f] p-2 text-center"><b class="text-base text-[#f4c430]">'+x[1]+'</b><div class="text-[9px] text-emerald-200">'+x[0]+'</div></div>').join('');}
-      const host=document.getElementById('admin-order-list');if(!host)return;host.innerHTML=rows.length?rows.map(o=>'<article class="card-3d p-3 space-y-2"><div class="flex justify-between gap-2"><div class="min-w-0"><div class="text-[10px] text-emerald-300 font-bold">'+esc(o.businessName)+'</div><b class="text-sm text-[#f4c430]">'+esc(o.id||o.order_code||'Order')+'</b><div class="text-xs">'+esc(o.customerName||o.customer_name||'Customer')+' · '+esc(o.customerPhone||o.customer_phone||'')+'</div><div class="text-[10px] text-emerald-200">'+esc(o.payment||o.payment_method||'')+' · '+esc(o.status||'NEW')+' · '+esc(o.deliveryStatus||o.delivery_status||'')+'</div></div><b class="text-[#f4c430]">'+fmt(Number(o.total??o.subtotal??0))+'</b></div><div class="flex flex-wrap gap-1.5"><button class="btn-gold flex-1 py-2 text-[10px]" onclick="openAdminBusinessOrder(\''+esc(o.businessId)+'\')">Open Shop Orders</button><button class="btn-dark flex-1 py-2 text-[10px]" onclick="openAdminBusinessOrder(\''+esc(o.businessId)+'\',\''+esc(o.marketplaceOrderId||'')+'\')">Manage This Order</button></div></article>').join(''):'<div class="card-3d p-4 text-center text-xs text-emerald-200">No orders match this business/status filter.</div>';
+      const host=document.getElementById('admin-order-list');if(!host)return;
+      host.innerHTML=rows.length?rows.map(o=>{
+        const assignedId=o.porterId||o.assigned_delivery_staff_id||'';
+        const assignedName=o.porter||o.assigned_delivery_staff_name||'';
+        const staffOptions=adminDeliveryStaffRows.filter(st=>!!st.portalToken).map(st=>'<option value="'+esc(st.businessId+'|'+st.id)+'" '+(String(st.id)===String(assignedId)||(!assignedId&&assignedName&&String(st.name)===String(assignedName))?'selected':'')+'>'+esc(st.name||'Delivery Boy')+' · '+esc(st.businessName)+'</option>').join('');
+        const assignControl=o.marketplaceOrderId?'<label class="block flex-1 min-w-[190px] text-[10px] text-emerald-200">Assign to Delivery Boy<select class="inp mt-1 w-full text-xs" data-order-id="'+esc(o.marketplaceOrderId)+'" onchange="assignAdminOrderDelivery(this)"><option value="">'+(assignedName?'Select / change delivery boy':'Select delivery boy name')+'</option>'+staffOptions+'</select></label>':'<button class="btn-dark flex-1 py-2 text-[10px]" onclick="openAdminBusinessOrder(\''+esc(o.businessId)+'\',\''+esc(o.marketplaceOrderId||'')+'\')">Manage This Order</button>';
+        return '<article class="card-3d p-3 space-y-2"><div class="flex justify-between gap-2"><div class="min-w-0"><div class="text-[10px] text-emerald-300 font-bold">'+esc(o.businessName)+'</div><b class="text-sm text-[#f4c430]">'+esc(o.id||o.order_code||'Order')+'</b><div class="text-xs">'+esc(o.customerName||o.customer_name||'Customer')+' · '+esc(o.customerPhone||o.customer_phone||'')+'</div><div class="text-[10px] text-emerald-200">'+esc(o.payment||o.payment_method||'')+' · '+esc(o.status||'NEW')+' · '+esc(o.deliveryStatus||o.delivery_status||'')+'</div></div><b class="text-[#f4c430]">'+fmt(Number(o.total??o.subtotal??0))+'</b></div><div class="flex flex-wrap items-end gap-1.5"><button class="btn-gold flex-1 py-2 text-[10px]" onclick="openAdminBusinessOrder(\''+esc(o.businessId)+'\')">Open Shop Orders</button>'+assignControl+'</div></article>';
+      }).join(''):'<div class="card-3d p-4 text-center text-xs text-emerald-200">No orders match this business/status filter.</div>';
+    }
+    async function assignAdminOrderDelivery(select){
+      const value=select?.value||'',orderId=select?.dataset.orderId||'';
+      if(!value||!orderId)return;
+      const [staffBusinessId,staffId]=value.split('|');
+      select.disabled=true;
+      await assignPlatformOrderToStaff(staffBusinessId,staffId,orderId);
+      select.disabled=false;
+      await loadAdminOrderCenter();
     }
     async function openAdminBusinessOrder(businessId,orderId){if(!isPlatformAdmin)return;await switchBiz(businessId);switchTab('orders');if(orderId){const target=(biz().orders||[]).find(o=>o.marketplaceOrderId===orderId||o.id===orderId);if(target){const cards=[...document.querySelectorAll('#orders-list > div')];const idx=biz().orders.indexOf(target);cards[idx]?.scrollIntoView({behavior:'smooth',block:'center'});}}}
 
