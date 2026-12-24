@@ -342,7 +342,7 @@
       </div>
     </section>
 <section id="view-customer" class="view hidden space-y-2.5">
-      <div class="card-3d p-3 space-y-3">
+      <div id="customer-portal-profile-card" class="card-3d p-3 space-y-3">
         <div class="flex items-center justify-between gap-2"><h2 class="text-base font-black text-[#f4c430]">👤 My Customer Dashboard</h2><div class="flex items-center gap-1"><a id="customer-dashboard-marketplace-link" href="./?market=1" onclick="this.href=customerMarketplaceUrl()" class="btn-gold inline-flex items-center justify-center px-2 py-2 text-[10px] font-black relative z-10 pointer-events-auto">🛍️ Marketplace</a><button type="button" onclick="customerPortalShared?loadSharedCustomerPortal():renderCustomerPortal()" class="btn-dark px-2 py-1.5 text-[10px]">↻ Refresh</button></div></div>
         <select id="portal-customer-select" onchange="customerPortalCid=this.value;renderCustomerPortal()" class="inp"></select>
         <div id="portal-customer-profile-row" class="hidden flex items-center gap-3 rounded-2xl border border-[#8a7339] bg-[#104731] p-3">
@@ -1817,6 +1817,7 @@
     }
     function switchCustomerPanel(panel){
       customerPanel=panel;
+      const profileCard=document.getElementById('customer-portal-profile-card');if(profileCard)profileCard.classList.toggle('hidden',panel!=='home');
       document.querySelectorAll('.customer-panel').forEach(el=>el.classList.toggle('hidden',el.id!=='cpanel-'+panel));
       document.querySelectorAll('.cpanel-btn').forEach(el=>{const active=el.dataset.cpanel===panel;el.className='cpanel-btn '+(active?'btn-gold':'btn-dark')+' rounded-xl py-2 text-[10px]';});
     }
