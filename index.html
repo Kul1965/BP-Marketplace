@@ -831,45 +831,52 @@
     async function renderPlatformStaff(){
       if(!isPlatformAdmin)return;
       const count=document.getElementById('platform-staff-count'),list=document.getElementById('platform-staff-list');
-      if(list)list.innerHTML='<div class="text-xs text-emerald-200 p-3">Loading staff and unassigned orders…</div>';
+      if(list)list.innerHTML='<div class="text-xs text-emerald-200 p-3">Loading all delivery partners and Marketplace orders…</div>';
       try{
         const ids=(state.businesses||[]).map(b=>b.id).filter(Boolean);
-        const {data,error}=await sb.from('business_state').select('business_id,state,revision').in('business_id',ids);
+        const {data:rows,error}=await sb.from('business_state').select('business_id,state,revision').in('business_id',ids);
         if(error)throw error;
-        const liveById=new Map((data||[]).map(row=>[row.business_id,row]));
+        const liveById=new Map((rows||[]).map(row=>[row.business_id,row]));
         const records=[];
         for(const base of (state.businesses||[])){
           const row=liveById.get(base.id),live=row?.state?.business||base;
-          (Array.isArray(live.deliveryStaff)?live.deliveryStaff:[]).forEach(s=>records.push({...s,businessId:base.id,businessName:live.name||base.name||'Business',orders:(Array.isArray(live.orders)?live.orders:[]).filter(o=>!!o.marketplaceOrderId&&String(o.status||'').toUpperCase()!=='DELIVERED'&&String(o.deliveryStatus||o.delivery_status||'').toUpperCase()!=='DELIVERED')}));
+          (Array.isArray(live.deliveryStaff)?live.deliveryStaff:[]).forEach(s=>records.push({...s,businessId:base.id,businessName:live.name||base.name||'Business'}));
         }
-        if(count)count.textContent=records.length+' delivery staff across '+ids.length+' businesses · assign Marketplace orders here';
+        const {data:orders,error:ordersError}=await sb.from('marketplace_orders')
+          .select('id,order_code,business_id,customer_name,subtotal,status,delivery_status,assigned_delivery_staff_id')
+          .not('status','in','(DELIVERED,CANCELLED)')
+          .order('created_at',{ascending:false}).limit(200);
+        if(ordersError)throw ordersError;
+        const businessNames=new Map((state.businesses||[]).map(b=>[b.id,b.name||'Business']));
+        const activeOrders=(orders||[]).filter(o=>!['DELIVERED','CANCELLED'].includes(String(o.status||'').toUpperCase())&&!['DELIVERED','CANCELLED'].includes(String(o.delivery_status||'').toUpperCase()));
+        if(count)count.textContent=records.length+' delivery partners · '+activeOrders.length+' active orders across all businesses';
         if(list)list.innerHTML=records.map(s=>{
-          const available=s.orders.filter(o=>!o.porterId&&!o.delivery_staff&&!o.deliveryStaff&&!o.porter||String(o.porterId||'')===String(s.id));
-          const options=available.map(o=>'<option value="'+esc(o.marketplaceOrderId)+'">'+esc(o.id||o.order_code||'Order')+' · '+esc(o.customerName||o.customer_name||'Customer')+' · Rs '+Number(o.total??o.subtotal??0).toFixed(2)+'</option>').join('');
+          const available=activeOrders.filter(o=>!o.assigned_delivery_staff_id||String(o.assigned_delivery_staff_id)===String(s.id));
+          const options=available.map(o=>'<option value="'+esc(o.id)+'">'+esc(businessNames.get(o.business_id)||'Business')+' · '+esc(o.order_code||'Order')+' · '+esc(o.customer_name||'Customer')+' · Rs '+Number(o.subtotal||0).toFixed(2)+(o.assigned_delivery_staff_id?' · currently assigned':'')+'</option>').join('');
           const canAssign=!!s.portalToken;
-          return '<article class="rounded-xl border border-[#185e43] bg-[#072619] p-3 space-y-2"><div class="flex items-center gap-3"><div class="w-11 h-11 shrink-0 rounded-full border-2 border-[#f4c430] bg-[#104731] overflow-hidden flex items-center justify-center text-lg">'+(s.photo?'<img src="'+esc(s.photo)+'" class="w-full h-full object-cover" alt="">':'🧑‍💼')+'</div><div class="min-w-0 flex-1"><b class="block text-xs text-[#f4c430] truncate">'+esc(s.name||'Staff')+'</b><div class="text-[10px] text-emerald-200">'+esc(s.businessName)+'</div><div class="text-[9px] text-emerald-300">'+esc(s.phone||'Phone not added')+' · '+esc(s.address||'Address not added')+'</div></div><span class="text-[9px] rounded-full border '+(s.duty?'border-[#2dd4bf] text-emerald-200':'border-[#b99a42] text-amber-200')+' px-2 py-1 shrink-0">'+(s.duty?'Duty ON':'Duty OFF')+'</span></div><div class="grid grid-cols-1 gap-1.5"><label class="text-[10px] text-emerald-200">Assign Marketplace order<select id="platform-assign-'+esc(s.id)+'" class="inp mt-1" '+(!canAssign||!available.length?'disabled':'')+'><option value="">'+(!canAssign?'Create staff QR in shop first':(!available.length?'No unassigned orders for this shop':'Select order to assign'))+'</option>'+options+'</select></label><button class="btn-gold w-full py-2 text-[11px]" '+(!canAssign||!available.length?'disabled':'')+' onclick="assignPlatformOrderToStaff(\''+esc(s.businessId)+'\',\''+esc(s.id)+'\',document.getElementById(\'platform-assign-'+esc(s.id)+'\').value)">🛵 Assign Order to '+esc(s.name||'Staff')+'</button></div></article>';
+          return '<article class="rounded-xl border border-[#185e43] bg-[#072619] p-3 space-y-2"><div class="flex items-center gap-3"><div class="w-11 h-11 shrink-0 rounded-full border-2 border-[#f4c430] bg-[#104731] overflow-hidden flex items-center justify-center text-lg">'+(s.photo?'<img src="'+esc(s.photo)+'" class="w-full h-full object-cover" alt="">':'🧑‍💼')+'</div><div class="min-w-0 flex-1"><b class="block text-xs text-[#f4c430] truncate">'+esc(s.name||'Staff')+'</b><div class="text-[10px] text-emerald-200">Registered with: '+esc(s.businessName)+' · can deliver for any business</div><div class="text-[9px] text-emerald-300">'+esc(s.phone||'Phone not added')+' · '+esc(s.address||'Address not added')+'</div></div><span class="text-[9px] rounded-full border '+(s.duty?'border-[#2dd4bf] text-emerald-200':'border-[#b99a42] text-amber-200')+' px-2 py-1 shrink-0">'+(s.duty?'Duty ON':'Duty OFF')+'</span></div><div class="grid grid-cols-1 gap-1.5"><label class="text-[10px] text-emerald-200">Assign any business order<select id="platform-assign-'+esc(s.id)+'" class="inp mt-1" '+(!canAssign||!available.length?'disabled':'')+'><option value="">'+(!canAssign?'Create staff QR in registered shop first':(!available.length?'No active unassigned orders':'Select any business order'))+'</option>'+options+'</select></label><button class="btn-gold w-full py-2 text-[11px]" '+(!canAssign||!available.length?'disabled':'')+' onclick="assignPlatformOrderToStaff(\''+esc(s.businessId)+'\',\''+esc(s.id)+'\',document.getElementById(\'platform-assign-'+esc(s.id)+'\').value)">🛵 Assign cross-business delivery</button></div></article>';
         }).join('')||'<div class="text-xs text-emerald-200 text-center py-8">No delivery staff found.</div>';
       }catch(e){if(list)list.innerHTML='<div class="text-xs text-rose-300 p-3">Could not load staff/orders: '+esc(e.message||e)+'</div>';}
     }
-    async function assignPlatformOrderToStaff(businessId,staffId,orderId){
+    async function assignPlatformOrderToStaff(staffBusinessId,staffId,orderId){
       if(!isPlatformAdmin)return toast('Platform Admin only');
-      if(!orderId)return toast('Pehle Marketplace order select karein');
+      if(!orderId)return toast('Pehle kisi bhi business ka order select karein');
       if(!cloudReady||!navigator.onLine)return toast('Delivery assignment ke liye internet zaroori hai');
-      const base=(state.businesses||[]).find(x=>x.id===businessId);
-      if(!base)return toast('Business not found');
       try{
-        const {data,error}=await sb.rpc('marketplace_assign_delivery',{p_order_id:orderId,p_staff_id:staffId});
-        if(error)throw error;
-        if(!data?.success)throw new Error(data?.message||'Assignment was not confirmed');
-        const {data:remote,error:readError}=await sb.from('business_state').select('state,revision').eq('business_id',businessId).maybeSingle();
+        const {data:order,error:orderError}=await sb.from('marketplace_orders').select('business_id').eq('id',orderId).maybeSingle();
+        if(orderError)throw orderError;if(!order?.business_id)throw new Error('Marketplace order not found');
+        const {data,error}=await sb.rpc('marketplace_assign_delivery',{p_order_id:orderId,p_staff_id:staffId,p_staff_business_id:staffBusinessId});
+        if(error)throw error;if(!data?.success)throw new Error(data?.message||'Assignment was not confirmed');
+        const targetBusinessId=order.business_id;
+        const {data:remote,error:readError}=await sb.from('business_state').select('state,revision').eq('business_id',targetBusinessId).maybeSingle();
         if(readError)throw readError;
-        if(!remote?.state?.business)throw new Error('Could not reload the updated business');
-        const index=state.businesses.findIndex(x=>x.id===businessId);
-        if(index>=0)state.businesses[index]={...remote.state.business,id:businessId};
-        cloudRevisions.set(businessId,Number(remote.revision));cloudPendingRevisions.delete(businessId);cloudDirty.delete(businessId);cloudConflicts.delete(businessId);
+        if(!remote?.state?.business)throw new Error('Could not reload the order business');
+        const index=state.businesses.findIndex(x=>x.id===targetBusinessId);
+        if(index>=0)state.businesses[index]={...remote.state.business,id:targetBusinessId};
+        cloudRevisions.set(targetBusinessId,Number(remote.revision));cloudPendingRevisions.delete(targetBusinessId);cloudDirty.delete(targetBusinessId);cloudConflicts.delete(targetBusinessId);
         try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
         writeLocalState();
-        toast('Order assigned to '+(data.staff_name||'delivery staff'));
+        toast('Order assigned to '+(data.staff_name||'delivery partner')+' from another business');
         await renderPlatformStaff();
       }catch(e){toast('Assignment failed: '+String(e?.message||e));}
     }
