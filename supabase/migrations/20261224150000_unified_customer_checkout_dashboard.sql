@@ -147,7 +147,7 @@ begin
 end;
 $$;
 revoke all on function public.marketplace_place_order(text,text,text,jsonb,double precision,double precision) from public;
-grant execute on function public.marketplace_place_order(text,text,text,jsonb,numeric,numeric) to anon,authenticated;
+grant execute on function public.marketplace_place_order(text,text,text,jsonb,double precision,double precision) to anon,authenticated;
 
 -- Customer dashboard reads one purchase containing one fulfilment card per shop.
 create or replace function public.marketplace_customer_my_orders()
