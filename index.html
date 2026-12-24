@@ -828,12 +828,50 @@
         if(list)list.innerHTML=unique.map(c=>'<article class="rounded-xl border border-[#185e43] bg-[#072619] p-3 flex items-center gap-3"><div class="w-10 h-10 shrink-0 rounded-full border-2 border-[#f4c430] bg-[#104731] flex items-center justify-center text-lg">👤</div><div class="min-w-0 flex-1"><b class="block text-xs text-[#f4c430] truncate">'+esc(c.name)+'</b><div class="text-[10px] text-emerald-200">'+esc(c.sub)+'</div><div class="text-[9px] text-emerald-300">'+esc(c.meta)+'</div></div><span class="text-[9px] rounded-full border border-[#2dd4bf] px-2 py-1 text-emerald-200">'+esc(c.type)+'</span></article>').join('')||'<div class="text-xs text-emerald-200 text-center py-8">No customers found.</div>';
       }catch(e){if(count)count.textContent='Could not load customers';if(list)list.innerHTML='<div class="text-xs text-rose-300 p-3">'+esc(e.message||'Please retry')+'</div>';}
     }
-    function renderPlatformStaff(){
+    async function renderPlatformStaff(){
       if(!isPlatformAdmin)return;
       const count=document.getElementById('platform-staff-count'),list=document.getElementById('platform-staff-list');
-      const records=(state.businesses||[]).flatMap(b=>(Array.isArray(b.deliveryStaff)?b.deliveryStaff:[]).map(s=>({...s,businessName:b.name||'Business'})));
-      if(count)count.textContent=records.length+' delivery staff across '+(state.businesses||[]).length+' businesses';
-      if(list)list.innerHTML=records.map(s=>'<article class="rounded-xl border border-[#185e43] bg-[#072619] p-3 flex items-center gap-3"><div class="w-11 h-11 shrink-0 rounded-full border-2 border-[#f4c430] bg-[#104731] flex items-center justify-center text-lg">'+(s.photo?'<img src="'+esc(s.photo)+'" class="w-full h-full rounded-full object-cover" alt="">':'🧑‍💼')+'</div><div class="min-w-0 flex-1"><b class="block text-xs text-[#f4c430] truncate">'+esc(s.name||'Staff')+'</b><div class="text-[10px] text-emerald-200">'+esc(s.businessName)+'</div><div class="text-[9px] text-emerald-300">'+esc(s.phone||'Phone not added')+' · '+esc(s.address||'Address not added')+'</div></div><span class="text-[9px] rounded-full border '+(s.duty?'border-[#2dd4bf] text-emerald-200':'border-[#b99a42] text-amber-200')+' px-2 py-1">'+(s.duty?'Duty ON':'Duty OFF')+'</span></article>').join('')||'<div class="text-xs text-emerald-200 text-center py-8">No delivery staff found.</div>';
+      if(list)list.innerHTML='<div class="text-xs text-emerald-200 p-3">Loading staff and unassigned orders…</div>';
+      try{
+        const ids=(state.businesses||[]).map(b=>b.id).filter(Boolean);
+        const {data,error}=await sb.from('business_state').select('business_id,state,revision').in('business_id',ids);
+        if(error)throw error;
+        const liveById=new Map((data||[]).map(row=>[row.business_id,row]));
+        const records=[];
+        for(const base of (state.businesses||[])){
+          const row=liveById.get(base.id),live=row?.state?.business||base;
+          (Array.isArray(live.deliveryStaff)?live.deliveryStaff:[]).forEach(s=>records.push({...s,businessId:base.id,businessName:live.name||base.name||'Business',orders:(Array.isArray(live.orders)?live.orders:[]).filter(o=>!!o.marketplaceOrderId&&String(o.status||'').toUpperCase()!=='DELIVERED'&&String(o.deliveryStatus||o.delivery_status||'').toUpperCase()!=='DELIVERED')}));
+        }
+        if(count)count.textContent=records.length+' delivery staff across '+ids.length+' businesses · assign Marketplace orders here';
+        if(list)list.innerHTML=records.map(s=>{
+          const available=s.orders.filter(o=>!o.porterId&&!o.delivery_staff&&!o.deliveryStaff&&!o.porter||String(o.porterId||'')===String(s.id));
+          const options=available.map(o=>'<option value="'+esc(o.marketplaceOrderId)+'">'+esc(o.id||o.order_code||'Order')+' · '+esc(o.customerName||o.customer_name||'Customer')+' · Rs '+Number(o.total??o.subtotal??0).toFixed(2)+'</option>').join('');
+          const canAssign=!!s.portalToken;
+          return '<article class="rounded-xl border border-[#185e43] bg-[#072619] p-3 space-y-2"><div class="flex items-center gap-3"><div class="w-11 h-11 shrink-0 rounded-full border-2 border-[#f4c430] bg-[#104731] overflow-hidden flex items-center justify-center text-lg">'+(s.photo?'<img src="'+esc(s.photo)+'" class="w-full h-full object-cover" alt="">':'🧑‍💼')+'</div><div class="min-w-0 flex-1"><b class="block text-xs text-[#f4c430] truncate">'+esc(s.name||'Staff')+'</b><div class="text-[10px] text-emerald-200">'+esc(s.businessName)+'</div><div class="text-[9px] text-emerald-300">'+esc(s.phone||'Phone not added')+' · '+esc(s.address||'Address not added')+'</div></div><span class="text-[9px] rounded-full border '+(s.duty?'border-[#2dd4bf] text-emerald-200':'border-[#b99a42] text-amber-200')+' px-2 py-1 shrink-0">'+(s.duty?'Duty ON':'Duty OFF')+'</span></div><div class="grid grid-cols-1 gap-1.5"><label class="text-[10px] text-emerald-200">Assign Marketplace order<select id="platform-assign-'+esc(s.id)+'" class="inp mt-1" '+(!canAssign||!available.length?'disabled':'')+'><option value="">'+(!canAssign?'Create staff QR in shop first':(!available.length?'No unassigned orders for this shop':'Select order to assign'))+'</option>'+options+'</select></label><button class="btn-gold w-full py-2 text-[11px]" '+(!canAssign||!available.length?'disabled':'')+' onclick="assignPlatformOrderToStaff(\''+esc(s.businessId)+'\',\''+esc(s.id)+'\',document.getElementById(\'platform-assign-'+esc(s.id)+'\').value)">🛵 Assign Order to '+esc(s.name||'Staff')+'</button></div></article>';
+        }).join('')||'<div class="text-xs text-emerald-200 text-center py-8">No delivery staff found.</div>';
+      }catch(e){if(list)list.innerHTML='<div class="text-xs text-rose-300 p-3">Could not load staff/orders: '+esc(e.message||e)+'</div>';}
+    }
+    async function assignPlatformOrderToStaff(businessId,staffId,orderId){
+      if(!isPlatformAdmin)return toast('Platform Admin only');
+      if(!orderId)return toast('Pehle Marketplace order select karein');
+      if(!cloudReady||!navigator.onLine)return toast('Delivery assignment ke liye internet zaroori hai');
+      const base=(state.businesses||[]).find(x=>x.id===businessId);
+      if(!base)return toast('Business not found');
+      try{
+        const {data,error}=await sb.rpc('marketplace_assign_delivery',{p_order_id:orderId,p_staff_id:staffId});
+        if(error)throw error;
+        if(!data?.success)throw new Error(data?.message||'Assignment was not confirmed');
+        const {data:remote,error:readError}=await sb.from('business_state').select('state,revision').eq('business_id',businessId).maybeSingle();
+        if(readError)throw readError;
+        if(!remote?.state?.business)throw new Error('Could not reload the updated business');
+        const index=state.businesses.findIndex(x=>x.id===businessId);
+        if(index>=0)state.businesses[index]={...remote.state.business,id:businessId};
+        cloudRevisions.set(businessId,Number(remote.revision));cloudPendingRevisions.delete(businessId);cloudDirty.delete(businessId);cloudConflicts.delete(businessId);
+        try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
+        writeLocalState();
+        toast('Order assigned to '+(data.staff_name||'delivery staff'));
+        await renderPlatformStaff();
+      }catch(e){toast('Assignment failed: '+String(e?.message||e));}
     }
     async function loadMarketplaceCustomerOrders(){
       const status=document.getElementById('mca-orders-status'),list=document.getElementById('mca-orders-list');
