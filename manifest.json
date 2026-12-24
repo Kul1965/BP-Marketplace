@@ -10,7 +10,6 @@
   "background_color": "#051d14",
   "theme_color": "#051d14",
   "icons": [
-    {"src":"./icons/apple-touch-icon.png","sizes":"180x180","type":"image/png","purpose":"any"},
     {
       "src": "./icons/kp2-icon-v5.svg",
       "sizes": "512x512",
