@@ -45,7 +45,7 @@ self.addEventListener('fetch',event=>{
       }
     }
     const cached=await cache.match(request);
-    const refreshableScript=/\\.js(?:$|\\?)/i.test(url.pathname)||url.hostname==='cdn.tailwindcss.com';
+    const refreshableScript=/\.js(?:$|\?)/i.test(url.pathname)||url.hostname==='cdn.tailwindcss.com';
     if(refreshableScript){
       try{
         const response=await fetch(request,{cache:'no-store'});
