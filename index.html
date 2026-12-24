@@ -6,12 +6,10 @@
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#051d14">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="BP Marketplace">
+  <meta name="apple-mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-title" content="BP Marketplace">\n  <meta name="apple-mobile-web-app-title" content="BP Marketplace">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.json?v=5">
-  <link rel="icon" href="./icons/icon-192.png" type="image/png" sizes="192x192">
-  <link rel="icon" href="./icons/bp2-icon-v4.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png" sizes="192x192">\n  <link rel="icon" href="./icons/icon-192.png" type="image/png" sizes="192x192">\n  <link rel="icon" href="./icons/bp2-icon-v4.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" sizes="180x180">
   <title>Smart POS</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -1045,8 +1043,7 @@
         subscribeBusiness(state.activeBiz).catch(e=>console.warn('Live sync subscription delayed:',e));return true;
       }catch(e){
         const msg=String(e?.message||e);if(cached?.userId===cloudUser.id&&cached.state&&(!navigator.onLine||/fetch|network|timeout/i.test(msg))){state=cached.state;for(const [id,rev] of Object.entries(cached.revisions||{}))cloudRevisions.set(id,Number(rev));for(const [id,rev] of Object.entries(cached.pendingRevisions||{}))cloudPendingRevisions.set(id,Number(rev));for(const id of cached.pendingIds||[])cloudDirty.add(id);for(const id of cached.conflicts||[])cloudConflicts.add(id);cloudReady=false;setCloudStatus('Offline · local copy');return true;}
-        console.error('BP cloud bootstrap failed:',msg);alert('Supabase connection failed: '+msg+'\
-Please check internet and sign in again.');await sb.auth.signOut();location.replace('./');return false;
+        console.error('BP cloud bootstrap failed:',msg);alert('Supabase connection failed: '+msg+'\\nPlease check internet and sign in again.');await sb.auth.signOut();location.replace('./');return false;
       }
     }
     window.addEventListener('online',()=>{if(cloudUser&&!cloudReady){location.reload();return;}if(cloudReady){for(const id of cloudDirty)flushCloudSave(id);setCloudStatus('Online · syncing');}if(deliveryPublicData?._pendingSync)deliveryPersist();});
@@ -1272,13 +1269,7 @@ Please check internet and sign in again.');await sb.auth.signOut();location.repl
       const b=biz();if(!b.cart.length)return toast('Cart empty');
       const tot=calcCart(),selectedId=document.getElementById('cart-cust').value,name=document.getElementById('cart-cust-name').value.trim(),phone=document.getElementById('cart-cust-phone').value.trim(),address=document.getElementById('cart-cust-address').value.trim();
       let cust=b.customers.find(c=>c.id===selectedId);
-      if(name){if(!cust&&phone)cust=b.customers.find(c=>(c.phone||'').replace(/\D/g,'')===phone.replace(/\D/g,''));if(!cust){cust={id:'c_'+Date.now(),name,phone,address,img:tempCartCustomerImg||'',pts:0,udhar:0,orders:0,spent:0};b.customers.unshift(cust);b.chats[cust.id]=[];const welcome='🙏 नमस्कार '+(cust.name||'आदरणीय ग्राहक')+' ज्यू!
-
-'+(b.name||'हाम्रो पसल')+' को ग्राहक Messenger मा तपाईंलाई हार्दिक स्वागत छ। 🌸
-
-अब तपाईंले यहाँ आफ्ना खरिदका बिल, अर्डरको अवस्था र पसलसँगका सन्देशहरू सजिलै हेर्न सक्नुहुनेछ। कुनै जानकारी वा सहयोग आवश्यक परे यही Messenger मा हामीलाई सन्देश पठाउनुहोस्।
-
-हामीलाई सेवा गर्ने अवसर दिनुभएकोमा हार्दिक धन्यवाद। 💐';b.chats[cust.id].push({from:'admin',text:welcome,time:Date.now(),kind:'welcome'});cust.welcomeSent=true;}else{cust.name=name;cust.phone=phone;cust.address=address;if(tempCartCustomerImg)cust.img=tempCartCustomerImg;}}
+      if(name){if(!cust&&phone)cust=b.customers.find(c=>(c.phone||'').replace(/\D/g,'')===phone.replace(/\D/g,''));if(!cust){cust={id:'c_'+Date.now(),name,phone,address,img:tempCartCustomerImg||'',pts:0,udhar:0,orders:0,spent:0};b.customers.unshift(cust);b.chats[cust.id]=[];const welcome='🙏 नमस्कार '+(cust.name||'आदरणीय ग्राहक')+' ज्यू!\n\n'+(b.name||'हाम्रो पसल')+' को ग्राहक Messenger मा तपाईंलाई हार्दिक स्वागत छ। 🌸\n\nअब तपाईंले यहाँ आफ्ना खरिदका बिल, अर्डरको अवस्था र पसलसँगका सन्देशहरू सजिलै हेर्न सक्नुहुनेछ। कुनै जानकारी वा सहयोग आवश्यक परे यही Messenger मा हामीलाई सन्देश पठाउनुहोस्।\n\nहामीलाई सेवा गर्ने अवसर दिनुभएकोमा हार्दिक धन्यवाद। 💐';b.chats[cust.id].push({from:'admin',text:welcome,time:Date.now(),kind:'welcome'});cust.welcomeSent=true;}else{cust.name=name;cust.phone=phone;cust.address=address;if(tempCartCustomerImg)cust.img=tempCartCustomerImg;}}
       const ord={id:'ORD-'+Math.floor(1000+Math.random()*9000),customerId:cust?.id||'',customerName:cust?.name||'Walk-in',customerPhone:cust?.phone||'',customerAddress:cust?.address||'',items:[...b.cart],total:tot,payment:payMode,status:'NEW',porter:'',time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
       b.cart.forEach(c=>{const p=b.products.find(x=>x.id===c.id);if(p){p.stock=Math.max(0,p.stock-c.qty);p.sold=(p.sold||0)+c.qty;}});
       if(cust){cust.orders=(cust.orders||0)+1;cust.spent=(cust.spent||0)+tot;cust.pts=(cust.pts||0)+Math.floor(tot/20);if(payMode==='Udhar')cust.udhar=(cust.udhar||0)+tot;}
@@ -1308,21 +1299,8 @@ Please check internet and sign in again.');await sb.auth.signOut();location.repl
       if(!o.customerId)return toast('पहिले बिलमा ग्राहक छान्नुहोस्');
       const b=biz(),cust=b.customers.find(x=>x.id===o.customerId);if(!cust)return toast('ग्राहक भेटिएन');
       b.chats[cust.id]=b.chats[cust.id]||[];
-      if(!cust.welcomeSent){const welcome='🙏 नमस्कार '+(o.customerName||cust.name||'आदरणीय ग्राहक')+' ज्यू!
-
-'+(o.shopName||b.name||'हाम्रो पसल')+' को ग्राहक Messenger मा तपाईंलाई हार्दिक स्वागत छ। 🌸
-
-अब तपाईंले यहाँ आफ्ना खरिदका बिल, अर्डरको अवस्था र पसलसँगका सन्देशहरू सजिलै हेर्न सक्नुहुनेछ। कुनै जानकारी वा सहयोग आवश्यक परे यही Messenger मा हामीलाई सन्देश पठाउनुहोस्।
-
-हामीलाई सेवा गर्ने अवसर दिनुभएकोमा हार्दिक धन्यवाद। 💐';b.chats[cust.id].push({from:'admin',text:welcome,time:Date.now(),kind:'welcome'});cust.welcomeSent=true;}
-      const message='🙏 नमस्कार '+(o.customerName||'आदरणीय ग्राहक')+' ज्यू!
-
-'+(o.shopName||'हाम्रो पसल')+' बाट आज खरिद गर्नुभएकोमा हार्दिक धन्यवाद। तपाईंको बिल तल Messenger मै पठाइएको छ। कृपया बिल हेरी सुरक्षित राख्नुहोला।
-
-सामान, बिल वा अर्डरसम्बन्धी कुनै जिज्ञासा भए यही Messenger मा हामीलाई सन्देश पठाउनुहोस्। हामी सहयोग गर्न सधैँ तयार छौँ।
-
-पुनः सेवा गर्ने अवसरको अपेक्षासहित,
-'+(o.shopName||'हाम्रो पसल')+' परिवार 🌸';
+      if(!cust.welcomeSent){const welcome='🙏 नमस्कार '+(o.customerName||cust.name||'आदरणीय ग्राहक')+' ज्यू!\n\n'+(o.shopName||b.name||'हाम्रो पसल')+' को ग्राहक Messenger मा तपाईंलाई हार्दिक स्वागत छ। 🌸\n\nअब तपाईंले यहाँ आफ्ना खरिदका बिल, अर्डरको अवस्था र पसलसँगका सन्देशहरू सजिलै हेर्न सक्नुहुनेछ। कुनै जानकारी वा सहयोग आवश्यक परे यही Messenger मा हामीलाई सन्देश पठाउनुहोस्।\n\nहामीलाई सेवा गर्ने अवसर दिनुभएकोमा हार्दिक धन्यवाद। 💐';b.chats[cust.id].push({from:'admin',text:welcome,time:Date.now(),kind:'welcome'});cust.welcomeSent=true;}
+      const message='🙏 नमस्कार '+(o.customerName||'आदरणीय ग्राहक')+' ज्यू!\n\n'+(o.shopName||'हाम्रो पसल')+' बाट आज खरिद गर्नुभएकोमा हार्दिक धन्यवाद। तपाईंको बिल तल Messenger मै पठाइएको छ। कृपया बिल हेरी सुरक्षित राख्नुहोला।\n\nसामान, बिल वा अर्डरसम्बन्धी कुनै जिज्ञासा भए यही Messenger मा हामीलाई सन्देश पठाउनुहोस्। हामी सहयोग गर्न सधैँ तयार छौँ।\n\nपुनः सेवा गर्ने अवसरको अपेक्षासहित,\n'+(o.shopName||'हाम्रो पसल')+' परिवार 🌸';
       b.chats[cust.id].push({from:'admin',text:message,time:Date.now()});
       b.chats[cust.id].push({from:'admin',text:'',invoice:{id:o.id,items:o.items.map(i=>({name:i.name,qty:i.qty,price:i.price})),total:o.total,payment:o.payment,esewaQr:(/esewa/i.test(o.payment||'')?b.esewaQr||'':''),esewaMerchant:b.esewaMerchant||b.name,esewaId:b.esewaId||''},time:Date.now()});
       chatCid=cust.id;save();
@@ -1490,8 +1468,7 @@ Please check internet and sign in again.');await sb.auth.signOut();location.repl
     function viewCustomer(id){const b=biz(),c=b.customers.find(x=>x.id===id);if(!c)return;customerManageId=id;const orders=b.orders.filter(o=>o.customerId===id);document.getElementById('cm-title').textContent='Customer Details';document.getElementById('cm-view').classList.remove('hidden');document.getElementById('cm-edit').classList.add('hidden');document.getElementById('cm-delete').classList.remove('hidden');document.getElementById('cm-photo').src=c.img||'';document.getElementById('cm-name-view').textContent=c.name||'';document.getElementById('cm-phone-view').textContent=c.phone||'Phone not added';document.getElementById('cm-address-view').textContent=c.address||'Address not added';document.getElementById('cm-orders').textContent=orders.length;document.getElementById('cm-spent').textContent=fmt(orders.reduce((n,o)=>n+Number(o.total||0),0));document.getElementById('cm-due').textContent=fmt(c.udhar||0);document.getElementById('cm-history').innerHTML=orders.length?orders.slice().reverse().slice(0,20).map(o=>'<div class="rounded-lg bg-[#04160f] p-2 text-xs flex justify-between gap-2"><span><b>'+esc(o.id)+'</b><small class="block text-emerald-200">'+esc(o.time||'')+' · '+esc(o.status||'')+'</small></span><b>'+fmt(o.total)+'</b></div>').join(''):'<div class="text-xs text-emerald-200">No purchase history.</div>';openModal('modal-customer-manage');}
     function editCustomer(id){const c=biz().customers.find(x=>x.id===id);if(!c)return;customerManageId=id;document.getElementById('cm-title').textContent='Edit Customer';document.getElementById('cm-view').classList.add('hidden');document.getElementById('cm-edit').classList.remove('hidden');document.getElementById('cm-delete').classList.add('hidden');document.getElementById('cm-name').value=c.name||'';document.getElementById('cm-phone').value=c.phone||'';document.getElementById('cm-address').value=c.address||'';openModal('modal-customer-manage');}
     function saveCustomerEdit(){const c=biz().customers.find(x=>x.id===customerManageId);if(!c)return;const name=document.getElementById('cm-name').value.trim();if(!name)return toast('Customer name required');c.name=name;c.phone=document.getElementById('cm-phone').value.trim();c.address=document.getElementById('cm-address').value.trim();save();closeModal('modal-customer-manage');render();toast('Customer updated');}
-    function deleteCustomer(id){const b=biz(),c=b.customers.find(x=>x.id===id);if(!c)return;const linked=b.orders.filter(o=>o.customerId===id).length;if(!confirm('Delete customer '+c.name+'?
-'+linked+' past bill(s) will remain in sales history. This cannot be undone.'))return;b.customers=b.customers.filter(x=>x.id!==id);if(b.chats)delete b.chats[id];save();closeModal('modal-customer-manage');render();toast('Customer deleted; old bills kept');}
+    function deleteCustomer(id){const b=biz(),c=b.customers.find(x=>x.id===id);if(!c)return;const linked=b.orders.filter(o=>o.customerId===id).length;if(!confirm('Delete customer '+c.name+'?\n'+linked+' past bill(s) will remain in sales history. This cannot be undone.'))return;b.customers=b.customers.filter(x=>x.id!==id);if(b.chats)delete b.chats[id];save();closeModal('modal-customer-manage');render();toast('Customer deleted; old bills kept');}
     function settleUdhar(id){ const c=biz().customers.find(x=>x.id===id); if(!c) return; c.udhar=0; save(); renderMembers(); renderReports(); toast('Udhar settled'); }
     function renderMembers(){
       document.getElementById('members-list').innerHTML=biz().customers.map(c=>`
@@ -1834,8 +1811,7 @@ Please check internet and sign in again.');await sb.auth.signOut();location.repl
     }
     function exportAccountsCsv(){
       const b=biz(),rows=[['Date','Type','Category','Amount','Description'],...(b.accounts||[]).map(x=>[x.date,x.type,x.category,x.amount,x.note])];
-      const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('
-');
+      const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
       const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='accounts-ledger.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     }
     function renderReports(){
@@ -1860,12 +1836,7 @@ Please check internet and sign in again.');await sb.auth.signOut();location.repl
       const selected=[...document.querySelectorAll('.delete-data-check:checked')].map(x=>x.value);
       if(!selected.length)return toast('पहिले delete गर्न records छान्नुहोस्');
       const names={sales:'Sales / Counter Bills',online:'Online Orders',purchases:'Purchase Register',customers:'Customer Directory',messages:'Customer / Admin Messages',reviews:'Customer Reviews',offers:'Offers / Promotions'};
-      if(!confirm('Selected records delete गर्ने?
-
-'+selected.map(k=>names[k]).join('
-')+'
-
-पहिले JSON backup download हुनेछ। यो काम undo गर्न मिल्दैन।'))return;
+      if(!confirm('Selected records delete गर्ने?\n\n'+selected.map(k=>names[k]).join('\n')+'\n\nपहिले JSON backup download हुनेछ। यो काम undo गर्न मिल्दैन।'))return;
       try{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='smartpos-before-delete-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);}catch(e){return toast('Backup बन्न सकेन; delete रोकियो');}
       const b=biz();if(!Array.isArray(b.orders))b.orders=[];
       if(selected.includes('sales'))b.orders=b.orders.filter(isOnlineOrder);
