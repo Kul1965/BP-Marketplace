@@ -801,12 +801,21 @@
         if(!data?.success)throw new Error(data?.error||'Unable to load customers');
         const rows=Array.isArray(data.customers)?data.customers:[];
         const shopRows=Array.isArray(data.shop_customers)?data.shop_customers:[];
-        const cards=[
-          ...rows.map(c=>({name:c.full_name||'Customer',sub:'Customer ID: '+(c.customer_code||'—'),meta:Number(c.linked_shops||0)+' linked shops · Joined '+(c.created_at?new Date(c.created_at).toLocaleDateString():'—'),type:'Global Account',phone:''})),
-          ...shopRows.map(c=>({name:c.customer_name||'Customer',sub:'Shop Customer ID: '+(c.customer_id||'—'),meta:(c.business_name||'Shop')+(c.phone?' · '+c.phone:''),type:'Shop Register',phone:c.phone||''}))
-        ];
-        const seen=new Set(),unique=cards.filter(c=>{const k=(c.phone||c.sub).replace(/\\s/g,'').toLowerCase();if(seen.has(k))return false;seen.add(k);return true;});
-        if(count)count.textContent=unique.length+' customer records · '+rows.length+' Global IDs + '+shopRows.length+' shop records';
+        const globalCards=rows.map(c=>({key:'global:'+String(c.id||c.customer_code||''),name:c.full_name||'Customer',sub:'Global Customer ID: '+(c.customer_code||'—'),meta:Number(c.linked_shops||0)+' linked shop QR(s) · Joined '+(c.created_at?new Date(c.created_at).toLocaleDateString():'—'),type:'Global Registered'}));
+        const phoneGroups=new Map(),noPhoneCards=[];
+        shopRows.forEach(c=>{
+          const phone=String(c.phone||'').replace(/\\D/g,'');
+          const id=String(c.customer_id||'unknown'),business=String(c.business_name||'Shop');
+          if(phone){
+            if(!phoneGroups.has(phone))phoneGroups.set(phone,{key:'phone:'+phone,name:c.customer_name||'Customer',phone,shops:new Set(),ids:new Set()});
+            const group=phoneGroups.get(phone);group.shops.add(business);group.ids.add(id);
+          }else{
+            noPhoneCards.push({key:'shop:'+String(c.business_id||'')+':'+id,name:c.customer_name||'Customer',sub:'Shop Customer ID: '+id,meta:business+' · Mobile number not available',type:'Shop Registered'});
+          }
+        });
+        const shopCards=Array.from(phoneGroups.values()).map(g=>({key:g.key,name:g.name,sub:'Mobile: '+g.phone,meta:Array.from(g.shops).join(' · ')+' · '+g.ids.size+' shop registration(s)',type:g.shops.size>1?'Registered at multiple shops':'Shop Registered'}));
+        const unique=[...globalCards,...shopCards,...noPhoneCards];
+        if(count)count.textContent=unique.length+' customer profiles · '+rows.length+' Global IDs + '+shopRows.length+' shop registrations · '+noPhoneCards.length+' without mobile';
         if(list)list.innerHTML=unique.map(c=>'<article class="rounded-xl border border-[#185e43] bg-[#072619] p-3 flex items-center gap-3"><div class="w-10 h-10 shrink-0 rounded-full border-2 border-[#f4c430] bg-[#104731] flex items-center justify-center text-lg">👤</div><div class="min-w-0 flex-1"><b class="block text-xs text-[#f4c430] truncate">'+esc(c.name)+'</b><div class="text-[10px] text-emerald-200">'+esc(c.sub)+'</div><div class="text-[9px] text-emerald-300">'+esc(c.meta)+'</div></div><span class="text-[9px] rounded-full border border-[#2dd4bf] px-2 py-1 text-emerald-200">'+esc(c.type)+'</span></article>').join('')||'<div class="text-xs text-emerald-200 text-center py-8">No customers found.</div>';
       }catch(e){if(count)count.textContent='Could not load customers';if(list)list.innerHTML='<div class="text-xs text-rose-300 p-3">'+esc(e.message||'Please retry')+'</div>';}
     }
