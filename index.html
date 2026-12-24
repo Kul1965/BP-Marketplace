@@ -1040,7 +1040,7 @@
       const name=document.getElementById('marketplace-customer-header-name'),button=document.getElementById('marketplace-customer-auth-toggle'),photo=document.getElementById('marketplace-customer-header-photo');
       const headerName=String(displayName||saved?.name||'').trim(),headerPhoto=photoSource||saved?.photo||'';
       if(name)name.textContent=headerName?'Welcome, '+headerName:'Welcome, Guest Customer';
-      if(photo&&/^(data:image\\/|https?:\\/\\/)/i.test(String(headerPhoto)))photo.src=headerPhoto;
+      if(photo&&(String(headerPhoto).startsWith('data:image/')||/^https?:\/\//i.test(String(headerPhoto))))photo.src=headerPhoto;
       if(button){button.textContent=saved?.id?'Logout':'Login / Register';button.onclick=saved?.id?logoutMarketplaceCustomerProfile:toggleMarketplaceCustomerAuth;}
     }
     function toggleMarketplaceCustomerAuth(){
