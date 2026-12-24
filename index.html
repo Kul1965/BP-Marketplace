@@ -357,7 +357,7 @@
       <div class="card-3d p-3 space-y-2 sticky top-0 z-30" style="background:linear-gradient(135deg,#0d3f2c,#04160f);">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0"><div class="w-10 h-10 rounded-xl bg-[#f4c430] text-[#062217] flex items-center justify-center text-xl font-black">BP</div><div class="min-w-0"><div class="text-[9px] font-bold uppercase tracking-wider text-emerald-300">Shop &amp; Buy · Online</div><h2 class="text-lg font-black truncate" style="color:#ffd54a;letter-spacing:.02em;text-shadow:0 1px 0 #9a6500,0 2px 0 #754900,0 3px 5px rgba(0,0,0,.85),0 0 12px rgba(255,190,35,.35);">BP Marketplace</h2><p class="text-[10px] text-emerald-100">Welcome, Guest Customer · No login needed</p></div></div>
-          <div class="flex gap-1 shrink-0"><button id="marketplace-customer-dashboard-btn" onclick="openLinkedCustomerDashboard()" class="btn-dark px-2 py-2 text-[10px] hidden">👤 My Dashboard</button><button onclick="copyMarketplaceLink()" class="btn-dark px-2 py-2 text-[10px]">↗ Share</button></div>
+          <div class="flex gap-1 shrink-0"><button id="marketplace-customer-dashboard-btn" onclick="openLinkedCustomerDashboard()" class="btn-dark px-2 py-2 text-[10px]">👤 My Dashboard</button><button onclick="copyMarketplaceLink()" class="btn-dark px-2 py-2 text-[10px]">↗ Share</button></div>
         </div>
         <div id="marketplace-customer-status" class="rounded-lg border border-[#185e43] bg-[#04160f] p-2 text-[10px] text-emerald-200" role="status">Loading available shop items…</div>
       </div>
@@ -1497,8 +1497,15 @@
     function openCustomerMarketplace(){location.href=customerMarketplaceUrl();}
     function openCustomerMarketplaceOrders(){const base=customerMarketplaceUrl();location.href=base+(base.includes('?')?'&':'?')+'orders=1';}
     function openCustomerMarketplaceCart(){const base=customerMarketplaceUrl();location.href=base+(base.includes('?')?'&':'?')+'cart=1';}
+    function openMarketplaceCustomerFeature(feature){
+      if(!customerPortalShared){
+        toast('For Bills, Rating and Chat, open the Customer Dashboard from your shop bill QR or link first.');
+        return;
+      }
+      openLinkedCustomerDashboard();
+    }
     function openLinkedCustomerDashboard(){
-      if(!customerPortalShared)return;
+      if(!customerPortalShared){toast('Scan your shop Customer Dashboard QR or open its shared link to access your shop account.');return;}
       const p=customerPortalShared,compact={businessId:p.businessId||'',customerId:p.customerId||'',name:p.name||'Customer',phone:p.phone||''};
       location.href='./?customer='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(compact)))));
     }
@@ -2151,9 +2158,15 @@
       <p id="managed-user-message" class="text-xs text-emerald-200"></p>
     </div>
   </div>
-  <nav id="marketplace-public-nav" class="hidden fixed bottom-0 left-0 right-0 z-[80] grid grid-cols-3 gap-1 border-t border-[#185e43] px-2 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))]" style="background:rgba(5,29,20,.98);backdrop-filter:blur(12px)">
-    <button data-market-panel="shop" onclick="marketplaceSetPanel('shop')" class="rounded-xl py-2 text-[10px] font-black text-emerald-100">🏬<span class="block">Shop</span></button>
-    <button data-market-panel="cart" onclick="marketplaceSetPanel('cart')" class="rounded-xl py-2 text-[10px] font-black text-emerald-100">🛒<span id="marketplace-nav-cart-count" class="block">Cart</span></button>
-    <button data-market-panel="orders" onclick="marketplaceSetPanel('orders')" class="rounded-xl py-2 text-[10px] font-black text-emerald-100">📦<span class="block">Orders</span></button>
+  <nav id="marketplace-public-nav" class="hidden fixed bottom-0 left-0 right-0 z-[80] border-t border-[#185e43] px-1 pt-1.5 pb-[calc(7px+env(safe-area-inset-bottom))] overflow-x-auto" style="background:rgba(5,29,20,.98);backdrop-filter:blur(12px);scrollbar-width:none;-webkit-overflow-scrolling:touch">
+    <div class="min-w-[470px] max-w-2xl mx-auto grid grid-cols-7 gap-0.5 text-center">
+      <button data-market-panel="shop" onclick="marketplaceSetPanel('shop')" class="rounded-xl py-2 text-[10px] font-black text-emerald-100">🏬<span class="block">Shop</span></button>
+      <button data-market-panel="cart" onclick="marketplaceSetPanel('cart')" class="rounded-xl py-2 text-[10px] font-black text-emerald-100">🛒<span id="marketplace-nav-cart-count" class="block">Cart</span></button>
+      <button data-market-panel="orders" onclick="marketplaceSetPanel('orders')" class="rounded-xl py-2 text-[10px] font-black text-emerald-100">📦<span class="block">Status</span></button>
+      <button onclick="openMarketplaceCustomerFeature('bill')" class="rounded-xl py-2 text-[10px] font-black text-emerald-100">🧾<span class="block">Bills</span></button>
+      <button onclick="openMarketplaceCustomerFeature('rating')" class="rounded-xl py-2 text-[10px] font-black text-emerald-100">⭐<span class="block">Rating</span></button>
+      <button onclick="openMarketplaceCustomerFeature('chat')" class="rounded-xl py-2 text-[10px] font-black text-emerald-100">💬<span class="block">Chat</span></button>
+      <button onclick="openMarketplaceCustomerFeature('dashboard')" class="rounded-xl py-2 text-[10px] font-black text-emerald-100">👤<span class="block">Account</span></button>
+    </div>
   </nav>
 </body></html>
