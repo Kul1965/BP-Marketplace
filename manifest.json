@@ -1,6 +1,6 @@
 {
   "id": "./?app=bp-marketplace",
-  "name": "KP",
+  "name": "KP Marketplace",
   "short_name": "KP",
   "description": "Multi-business POS, stock, billing and marketplace manager",
   "start_url": "./",
