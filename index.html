@@ -400,7 +400,7 @@
       <div class="card-3d p-3 space-y-2 sticky top-0 z-30" style="background:linear-gradient(135deg,#0d3f2c,#04160f);">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0"><div class="w-10 h-10 rounded-xl bg-[#f4c430] text-[#062217] flex items-center justify-center text-xl font-black">KP</div><div class="min-w-0"><div class="text-[9px] font-bold uppercase tracking-wider text-emerald-300">Shop &amp; Buy · Online</div><h2 class="text-lg font-black truncate" style="color:#ffd54a;letter-spacing:.02em;text-shadow:0 1px 0 #9a6500,0 2px 0 #754900,0 3px 5px rgba(0,0,0,.85),0 0 12px rgba(255,190,35,.35);">KP Marketplace</h2><p id="marketplace-customer-header-name" class="text-[10px] text-emerald-100">Welcome, Guest Customer</p></div></div>
-          <div class="flex gap-1 shrink-0"><button id="marketplace-customer-auth-toggle" onclick="toggleMarketplaceCustomerAuth()" class="btn-gold px-2 py-2 text-[10px]">Login / Register</button><button onclick="copyMarketplaceLink()" class="btn-dark px-2 py-2 text-[10px]">↗ Share</button></div>
+          <div class="flex items-center gap-1 shrink-0"><img id="marketplace-customer-header-photo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%2308291c'/%3E%3Ctext x='32' y='43' font-size='32' text-anchor='middle'%3E%F0%9F%91%A4%3C/text%3E%3C/svg%3E" alt="Customer photo" class="w-9 h-9 rounded-full object-cover border-2 border-[#f4c430] bg-[#08291c]"><button id="marketplace-customer-auth-toggle" onclick="toggleMarketplaceCustomerAuth()" class="btn-gold px-2 py-2 text-[10px]">Login / Register</button><button onclick="copyMarketplaceLink()" class="btn-dark px-2 py-2 text-[10px]">↗ Share</button></div>
         </div>
         <div id="marketplace-customer-auth-slot" class="hidden"></div>
         <div id="marketplace-customer-status" class="rounded-lg border border-[#185e43] bg-[#04160f] p-2 text-[10px] text-emerald-200" role="status">Loading available shop items…</div>
@@ -973,6 +973,10 @@
       const success=document.getElementById('cpd-success');if(success)success.classList.remove('hidden');
       document.getElementById('customer-profile-dashboard').classList.remove('hidden');
       await loadCustomerProfileDashboard(saved);
+      if(document.body.classList.contains('marketplace-public')&&customerProfileShops.length){
+        const customerPhoto=customerProfileShops.find(p=>p?.photo)?.photo||'';
+        if(customerPhoto){saved.photo=customerPhoto;localStorage.setItem('bp_market_customer_profile',JSON.stringify(saved));setMarketplaceCustomerHeader(saved);}
+      }
       if(customerProfileShops.length){
         const p=customerProfileShops[0];
         customerPortalShared={businessId:p.businessId,customerId:p.customerId,phone:p.phone,name:p.name,address:p.address,photo:p.photo,business:p.business,esewaQr:p.esewaQr,esewaMerchant:p.esewaMerchant,esewaId:p.esewaId,bills:p.orders||[],chat:p.chat||[]};
@@ -1033,8 +1037,9 @@
       location.href='./';
     }
     function setMarketplaceCustomerHeader(saved){
-      const name=document.getElementById('marketplace-customer-header-name'),button=document.getElementById('marketplace-customer-auth-toggle');
+      const name=document.getElementById('marketplace-customer-header-name'),button=document.getElementById('marketplace-customer-auth-toggle'),photo=document.getElementById('marketplace-customer-header-photo');
       if(name)name.textContent=saved?.name?'Welcome, '+saved.name:'Welcome, Guest Customer';
+      if(photo&&saved?.photo&&String(saved.photo).startsWith('data:image/'))photo.src=saved.photo;
       if(button){button.textContent=saved?.id?'Logout':'Login / Register';button.onclick=saved?.id?logoutMarketplaceCustomerProfile:toggleMarketplaceCustomerAuth;}
     }
     function toggleMarketplaceCustomerAuth(){
