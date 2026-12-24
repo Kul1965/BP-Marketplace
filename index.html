@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#051d14">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="BP Marketplace">
+  <meta name="apple-mobile-web-app-title" content="KP Marketplace">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.json?v=7">
   <link rel="icon" href="./icons/kp2-icon-v5.svg" type="image/svg+xml">
@@ -68,7 +68,7 @@
 <body class="auth-locked">
   <section id="auth-gate">
     <div class="auth-card">
-      <div class="text-center mb-4"><div class="text-3xl font-black text-[#f4c430]">BP</div><h1 class="text-xl font-black text-white mt-1">BP Marketplace</h1><p class="text-xs text-emerald-200 mt-1">Welcome · Choose how to continue</p></div>
+      <div class="text-center mb-4"><div class="text-3xl font-black text-[#f4c430]">BP</div><h1 class="text-xl font-black text-white mt-1">KP Marketplace</h1><p class="text-xs text-emerald-200 mt-1">Welcome · Choose how to continue</p></div>
       <div id="auth-role-choice" class="space-y-3">
         <button type="button" onclick="chooseAuthRole('customer')" class="w-full rounded-2xl border border-[#2dd4bf] bg-[#073c2d] p-4 text-left">
           <span class="block text-lg font-black text-white">🛍️ Customer</span><span class="block text-xs text-emerald-100 mt-1">Shop products, cart and orders</span>
@@ -111,7 +111,7 @@
   </section>
 
   <section id="customer-profile-dashboard" class="hidden min-h-screen max-w-2xl mx-auto px-3 py-5 space-y-3">
-    <div class="card-3d p-4 flex items-center justify-between gap-3"><div><div class="text-[10px] uppercase tracking-widest text-emerald-300">BP Marketplace · Customer</div><h1 class="text-xl font-black text-[#f4c430]">My Dashboard</h1><p class="text-xs text-emerald-100">Welcome, <span id="cpd-name">Customer</span></p><div id="cpd-success" class="hidden mt-2 rounded-xl border border-[#2dd4bf] bg-[#073c2d] px-3 py-2 text-xs font-bold text-[#99f6e4]" role="status" aria-live="polite">✓ Login successful. Welcome to your Customer Dashboard!</div></div><button type="button" onclick="logoutMarketplaceCustomerProfile()" class="btn-dark px-3 py-2 text-xs">Logout</button></div>
+    <div class="card-3d p-4 flex items-center justify-between gap-3"><div><div class="text-[10px] uppercase tracking-widest text-emerald-300">KP Marketplace · Customer</div><h1 class="text-xl font-black text-[#f4c430]">My Dashboard</h1><p class="text-xs text-emerald-100">Welcome, <span id="cpd-name">Customer</span></p><div id="cpd-success" class="hidden mt-2 rounded-xl border border-[#2dd4bf] bg-[#073c2d] px-3 py-2 text-xs font-bold text-[#99f6e4]" role="status" aria-live="polite">✓ Login successful. Welcome to your Customer Dashboard!</div></div><button type="button" onclick="logoutMarketplaceCustomerProfile()" class="btn-dark px-3 py-2 text-xs">Logout</button></div>
     <div class="card-3d p-4 space-y-2"><div class="text-xs text-emerald-200">Your Customer ID</div><div id="cpd-id" class="text-2xl font-black tracking-wide text-[#f4c430]">—</div><p class="text-[11px] text-emerald-200">Your ID and password are saved in Supabase. Keep your password private.</p></div>
     <div class="grid grid-cols-2 gap-2"><a href="./?market=1" class="btn-gold text-center py-3 text-sm font-black rounded-xl">🛍️ Shop Marketplace</a><button type="button" onclick="editCustomerProfileName()" class="btn-dark py-3 text-sm font-black">✏️ Update Name</button></div>
     <div class="grid grid-cols-3 gap-2"><div class="card-3d p-2 text-center"><b id="cpd-total-orders" class="block text-xl text-[#f4c430]">0</b><span class="text-[10px] text-emerald-200">Orders</span></div><div class="card-3d p-2 text-center"><b id="cpd-active-orders" class="block text-xl text-[#f4c430]">0</b><span class="text-[10px] text-emerald-200">Active</span></div><div class="card-3d p-2 text-center"><b id="cpd-total-spent" class="block text-sm text-[#f4c430]">Rs 0</b><span class="text-[10px] text-emerald-200">Total spent</span></div></div>
@@ -120,7 +120,7 @@
   </section>
   <section id="marketplace-customer-auth" class="hidden min-h-screen px-3 py-5 max-w-2xl mx-auto space-y-3">
     <div class="card-3d p-4 flex items-center justify-between gap-3">
-      <div><div class="text-[10px] uppercase tracking-wider text-emerald-300">BP Marketplace</div><h1 class="text-xl font-black text-[#f4c430]">My Customer Dashboard</h1><p id="mca-customer-name" class="text-xs text-emerald-100 mt-1">Customer</p></div>
+      <div><div class="text-[10px] uppercase tracking-wider text-emerald-300">KP Marketplace</div><h1 class="text-xl font-black text-[#f4c430]">My Customer Dashboard</h1><p id="mca-customer-name" class="text-xs text-emerald-100 mt-1">Customer</p></div>
       <button type="button" class="btn-dark px-3 py-2 text-xs" onclick="signOutApp()">Logout</button>
     </div>
     <div class="card-3d p-3 space-y-2">
@@ -398,7 +398,7 @@
     <section id="view-marketplace" class="view hidden space-y-3">
       <div class="card-3d p-3 space-y-2 sticky top-0 z-30" style="background:linear-gradient(135deg,#0d3f2c,#04160f);">
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0"><div class="w-10 h-10 rounded-xl bg-[#f4c430] text-[#062217] flex items-center justify-center text-xl font-black">BP</div><div class="min-w-0"><div class="text-[9px] font-bold uppercase tracking-wider text-emerald-300">Shop &amp; Buy · Online</div><h2 class="text-lg font-black truncate" style="color:#ffd54a;letter-spacing:.02em;text-shadow:0 1px 0 #9a6500,0 2px 0 #754900,0 3px 5px rgba(0,0,0,.85),0 0 12px rgba(255,190,35,.35);">BP Marketplace</h2><p class="text-[10px] text-emerald-100">Welcome, Guest Customer · No login needed</p></div></div>
+          <div class="flex items-center gap-2 min-w-0"><div class="w-10 h-10 rounded-xl bg-[#f4c430] text-[#062217] flex items-center justify-center text-xl font-black">BP</div><div class="min-w-0"><div class="text-[9px] font-bold uppercase tracking-wider text-emerald-300">Shop &amp; Buy · Online</div><h2 class="text-lg font-black truncate" style="color:#ffd54a;letter-spacing:.02em;text-shadow:0 1px 0 #9a6500,0 2px 0 #754900,0 3px 5px rgba(0,0,0,.85),0 0 12px rgba(255,190,35,.35);">KP Marketplace</h2><p class="text-[10px] text-emerald-100">Welcome, Guest Customer · No login needed</p></div></div>
           <div class="flex gap-1 shrink-0"><button id="marketplace-customer-dashboard-btn" onclick="openLinkedCustomerDashboard()" class="btn-dark px-2 py-2 text-[10px]">👤 My Dashboard</button><button onclick="copyMarketplaceLink()" class="btn-dark px-2 py-2 text-[10px]">↗ Share</button></div>
         </div>
         <div id="marketplace-customer-status" class="rounded-lg border border-[#185e43] bg-[#04160f] p-2 text-[10px] text-emerald-200" role="status">Loading available shop items…</div>
@@ -2092,7 +2092,7 @@
     }
     function addMarketplaceCart(businessId,productId){const p=marketplaceRows.find(x=>String(x.business_id)===String(businessId)&&String(x.product_id)===String(productId));if(!p)return;const key=businessId+'|'+productId,old=marketplaceCart.find(x=>x.key===key),stock=Number(p.stock_on_hand||0);if(old&&old.qty>=stock){toast('Only '+stock+' in stock');return;}if(!old&&stock<1){toast('Out of stock');return;}if(old)old.qty++;else marketplaceCart.push({key,businessId,productId,name:p.product_name,shop:p.business_name,price:Number(p.price||0),image:p.product_image||'',qty:1});unlockLanAudio();playAddBeep();saveCustomerMarketplaceCart();renderMarketplaceCart();renderMarketplaceResults();if(customerPortalShared)renderCustomerMarketplaceCart();toast('Added to Marketplace cart');}
     function changeMarketplaceCart(key,delta){const item=marketplaceCart.find(x=>x.key===key);if(!item)return;const product=marketplaceRows.find(x=>String(x.business_id)===String(item.businessId)&&String(x.product_id)===String(item.productId)),stock=Number(product?.stock_on_hand||0);if(delta>0&&item.qty>=stock){toast('Only '+stock+' in stock');return;}item.qty+=delta;if(item.qty<=0)marketplaceCart=marketplaceCart.filter(x=>x.key!==key);else if(delta>0){unlockLanAudio();playAddBeep();}saveCustomerMarketplaceCart();renderMarketplaceCart();renderMarketplaceResults();if(customerPortalShared)renderCustomerMarketplaceCart();}
-    async function copyMarketplaceLink(){const url=location.origin+location.pathname+'?market=1';try{if(navigator.share){await navigator.share({title:'BP Marketplace',url});}else{await navigator.clipboard.writeText(url);toast('Marketplace link copied');}}catch(e){if(e.name!=='AbortError'){try{await navigator.clipboard.writeText(url);toast('Marketplace link copied');}catch(_){prompt('Copy Marketplace link',url);}}}}
+    async function copyMarketplaceLink(){const url=location.origin+location.pathname+'?market=1';try{if(navigator.share){await navigator.share({title:'KP Marketplace',url});}else{await navigator.clipboard.writeText(url);toast('Marketplace link copied');}}catch(e){if(e.name!=='AbortError'){try{await navigator.clipboard.writeText(url);toast('Marketplace link copied');}catch(_){prompt('Copy Marketplace link',url);}}}}
     const MARKETPLACE_ORDER_HISTORY_KEY='bp_marketplace_order_history_v1';
     function readMarketplaceOrderHistory(){try{const rows=JSON.parse(localStorage.getItem(MARKETPLACE_ORDER_HISTORY_KEY)||'[]');return Array.isArray(rows)?rows.slice(0,40):[];}catch(e){return[];}}
     function saveMarketplaceOrderHistory(rows){try{localStorage.setItem(MARKETPLACE_ORDER_HISTORY_KEY,JSON.stringify(rows.slice(0,40)));}catch(e){console.warn('Could not save local order history:',e);}}
@@ -2194,7 +2194,7 @@
     }
     function getShopDashboardLink(){return location.origin+location.pathname+'?market=1&shop='+encodeURIComponent(biz()?.id||'');}
     function copyShopDashboardLink(){const url=getShopDashboardLink();if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>toast('Shop link copied')).catch(()=>prompt('Copy shop link',url));else prompt('Copy shop link',url);}
-    async function shareShopDashboardLink(){const url=getShopDashboardLink();try{if(navigator.share)await navigator.share({title:biz().name+' · BP Marketplace',url});else copyShopDashboardLink();}catch(e){if(e.name!=='AbortError')copyShopDashboardLink();}}
+    async function shareShopDashboardLink(){const url=getShopDashboardLink();try{if(navigator.share)await navigator.share({title:biz().name+' · KP Marketplace',url});else copyShopDashboardLink();}catch(e){if(e.name!=='AbortError')copyShopDashboardLink();}}
     async function loadShopDashboard(){
       const b=biz();if(!b?.id)return;const link=getShopDashboardLink();
       const name=document.getElementById('shopdash-name');if(name)name.textContent=b.name||'My Shop';
