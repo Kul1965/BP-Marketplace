@@ -2107,14 +2107,32 @@
     function openPrint(html){ document.getElementById('print-area').innerHTML=html; openModal('modal-print'); const q=document.getElementById('portal-customer-link-qr');if(q&&q.dataset.customerLink){try{if(typeof QRCode==='undefined')throw new Error('QR library not loaded');q.innerHTML='';new QRCode(q,{text:q.dataset.customerLink,width:260,height:260,correctLevel:QRCode.CorrectLevel.L});if(!q.querySelector('canvas, img'))throw new Error('QR image was not rendered');}catch(e){q.innerHTML='<a style="font-size:10px;color:#0f766e;text-decoration:underline;word-break:break-all" href="'+q.dataset.customerLink+'">Open Customer Dashboard Link</a><div style="font-size:9px;color:#b91c1c;margin-top:4px">QR unavailable · open link above</div>';console.warn('Customer QR generation failed',e);}} }
     function printBox(id){ openPrint(document.getElementById(id).outerHTML); }
 
+    async function reverseGeocodeMarketplaceCustomer(lat,lng){
+      const addressField=document.getElementById('marketplace-customer-address');
+      const status=document.getElementById('marketplace-location-status');
+      try{
+        const response=await fetch('https://photon.komoot.io/reverse?lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lng)+'&lang=en',{headers:{'Accept':'application/json'}});
+        if(!response.ok)throw new Error('Address lookup unavailable');
+        const data=await response.json(),p=data.features?.[0]?.properties||{};
+        const parts=[p.name,p.housenumber&&p.street?(p.housenumber+' '+p.street):p.street,p.district,p.suburb,p.city||p.town||p.village,p.state,p.postcode,p.country].filter((x,i,a)=>x&&a.indexOf(x)===i);
+        const formatted=parts.join(', ');
+        if(formatted&&addressField){addressField.value=formatted;addressField.dispatchEvent(new Event('input',{bubbles:true}));if(status)status.textContent='✓ Current location selected and address filled automatically: '+formatted;}
+        else if(status)status.textContent='GPS location added. Address details were not found; please type your street/landmark.';
+      }catch(error){
+        if(status)status.textContent='GPS location added, but address lookup failed. Please type your street/landmark manually.';
+        console.warn('Customer reverse geocoding:',error);
+      }
+    }
     function captureMarketplaceDeliveryLocation(){
       const status=document.getElementById('marketplace-location-status'),btn=document.getElementById('marketplace-use-location-btn');
       if(!navigator.geolocation){if(status)status.textContent='Location is not supported by this browser. You can still enter your address.';return;}
       if(btn){btn.disabled=true;btn.textContent='📍 Getting location…';}
       if(status)status.textContent='Please allow location access when your phone asks.';
-      navigator.geolocation.getCurrentPosition(pos=>{
-        marketplaceCustomerCoords={latitude:Number(pos.coords.latitude.toFixed(7)),longitude:Number(pos.coords.longitude.toFixed(7)),accuracy:Math.round(pos.coords.accuracy||0)};
-        if(status)status.textContent='✓ Current location added (accuracy about '+marketplaceCustomerCoords.accuracy+' m). Your written address will also be saved.';
+      navigator.geolocation.getCurrentPosition(async pos=>{
+        const lat=Number(pos.coords.latitude.toFixed(7)),lng=Number(pos.coords.longitude.toFixed(7));
+        marketplaceCustomerCoords={latitude:lat,longitude:lng,accuracy:Math.round(pos.coords.accuracy||0)};
+        if(status)status.textContent='GPS found. Finding your street address…';
+        await reverseGeocodeMarketplaceCustomer(lat,lng);
         if(btn){btn.disabled=false;btn.textContent='📍 Update my current location';}
       },err=>{
         const msg=err.code===1?'Location permission was denied. Allow location access in phone settings.':err.code===2?'Could not determine location. Try again outdoors or check GPS.':'Location request timed out. Please try again.';
