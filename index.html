@@ -1891,9 +1891,23 @@
     }
     async function refreshMarketplaceSavedOrders(){
       const host=document.getElementById('marketplace-saved-orders'),home=document.getElementById('marketplace-home-order'),dashboardHome=document.getElementById('customer-dashboard-order-status');
-      const history=readMarketplaceOrderHistory();
-      const empty='<div class="rounded-xl border border-dashed border-[#185e43] p-3 text-center text-[11px] text-emerald-200">Abhi koi order nahi hai. Shopping karke order place karein.</div>';
-      if(!history.length){if(host)host.innerHTML=empty;if(home)home.innerHTML='No active orders yet. Place an order and track it here.';if(dashboardHome)dashboardHome.textContent='No Marketplace orders found on this device yet.';return;}
+      let history=readMarketplaceOrderHistory();
+      // Signed-in Marketplace customers get their complete order list from the secure account RPC,
+      // not only from this browser's local storage.
+      try{
+        const session=(await sb.auth.getSession()).data?.session;
+        if(session?.user?.user_metadata?.account_type==='marketplace_customer'){
+          const {data,error}=await sb.rpc('marketplace_customer_my_orders');
+          if(error)throw error;
+          if(Array.isArray(data)){
+            const cloud=data.map(o=>({code:o.order_code,phone:'',name:session.user.user_metadata?.full_name||'',shop:o.shop_name||'Marketplace shop',subtotal:Number(o.subtotal||0),createdAt:o.created_at,items:(o.items||[]).map(i=>({name:i.name,qty:i.quantity,price:Number(i.line_total||0)/Math.max(1,Number(i.quantity||1))})),cloudOrder:o}));
+            const byCode=new Map(cloud.map(x=>[x.code,x]));
+            history=[...cloud,...history.filter(x=>!byCode.has(x.code))].slice(0,40);
+          }
+        }
+      }catch(e){console.warn('Marketplace customer order list:',e);}
+      const empty='<div class="rounded-xl border border-dashed border-[#185e43] p-3 text-center text-[11px] text-emerald-200">Is browser mein order history saved nahi hai. Apna order code aur checkout wala mobile number neeche daal kar live status dekhein.</div>';
+      if(!history.length){if(host)host.innerHTML=empty;if(home)home.innerHTML='Order history is not saved on this device. Use order code + checkout mobile below to retrieve live status.';if(dashboardHome)dashboardHome.textContent='No saved order history on this device. Track with order code and checkout mobile.';return;}
       if(!navigator.onLine){
         const cached=history.map(x=>marketplaceTrackingCard({order_code:x.code,shop_name:x.shop,status:'STATUS CHECK PENDING',delivery_status:'NEEDS_ASSIGNMENT',subtotal:x.subtotal,payment_method:'Cash on Delivery',items:[]},x)).join('');
         if(host)host.innerHTML='<p class="text-xs text-amber-200">Offline: showing saved order details only. Live status needs internet.</p>'+cached;
@@ -1902,7 +1916,7 @@
       }
       if(host)host.innerHTML='<p class="text-xs text-emerald-200">Aapke orders ka latest status check ho raha hai…</p>';
       if(home)home.textContent='Checking your latest order…';
-      const results=await Promise.all(history.map(async x=>{try{const {data,error}=await sb.rpc('marketplace_track_order',{p_order_code:x.code,p_customer_phone:x.phone});if(error)throw error;return {local:x,order:data?.found?data.order:null,error:null};}catch(e){return {local:x,order:null,error:e.message||'Status unavailable'};}}));
+      const results=await Promise.all(history.map(async x=>{if(x.cloudOrder)return {local:x,order:x.cloudOrder,error:null};try{const {data,error}=await sb.rpc('marketplace_track_order',{p_order_code:x.code,p_customer_phone:x.phone});if(error)throw error;return {local:x,order:data?.found?data.order:null,error:null};}catch(e){return {local:x,order:null,error:e.message||'Status unavailable'};}}));
       const cards=results.map(r=>r.order?marketplaceTrackingCard(r.order,r.local):'<article class="rounded-xl border border-[#185e43] p-3 text-xs"><b class="text-[#f4c430]">'+esc(r.local.code)+'</b><p class="text-amber-200 mt-1">Latest status unavailable: '+esc(r.error||'Order not found')+'</p><p class="text-emerald-200">'+esc(r.local.shop||'Marketplace shop')+' · Rs '+Number(r.local.subtotal||0).toFixed(2)+'</p></article>');
       if(host)host.innerHTML=cards.join('');
       const latest=results[results.length-1];
