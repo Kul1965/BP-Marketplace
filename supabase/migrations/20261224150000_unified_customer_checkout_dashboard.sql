@@ -19,8 +19,8 @@ create or replace function public.marketplace_place_order(
   p_customer_phone text,
   p_delivery_address text,
   p_items jsonb,
-  p_delivery_latitude numeric default null,
-  p_delivery_longitude numeric default null
+  p_delivery_latitude double precision default null,
+  p_delivery_longitude double precision default null
 )
 returns jsonb
 language plpgsql security definer set search_path=''
@@ -146,7 +146,7 @@ begin
   );
 end;
 $$;
-revoke all on function public.marketplace_place_order(text,text,text,jsonb,numeric,numeric) from public;
+revoke all on function public.marketplace_place_order(text,text,text,jsonb,double precision,double precision) from public;
 grant execute on function public.marketplace_place_order(text,text,text,jsonb,numeric,numeric) to anon,authenticated;
 
 -- Customer dashboard reads one purchase containing one fulfilment card per shop.
