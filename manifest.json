@@ -10,6 +10,7 @@
   "background_color": "#051d14",
   "theme_color": "#051d14",
   "icons": [
+    {"src":"./icons/apple-touch-icon.png","sizes":"180x180","type":"image/png","purpose":"any"},
     {
       "src": "./icons/bp2-icon-v4.svg",
       "sizes": "512x512",
@@ -17,5 +18,5 @@
       "purpose": "any maskable"
     }
   ],
-  "version": "5"
+  "version": "6"
 }
