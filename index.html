@@ -461,6 +461,17 @@
           <div id="marketplace-bills-content" class="space-y-2 text-xs text-emerald-100">Loading your bills…</div>
         </div>
       </div>
+      <div id="marketplace-account-panel" class="marketplace-panel hidden space-y-3">
+        <div class="card-3d p-3 space-y-3">
+          <h3 class="text-sm font-black text-[#f4c430]">👤 My Customer Account</h3>
+          <div class="flex items-center gap-3 rounded-xl border border-[#185e43] bg-[#04160f] p-3">
+            <img id="marketplace-account-photo" class="w-16 h-16 rounded-full object-cover border-2 border-[#f4c430] bg-[#08291c]" alt="Customer photo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext x='32' y='46' font-size='42' text-anchor='middle'%3E%F0%9F%91%A4%3C/text%3E%3C/svg%3E">
+            <div class="min-w-0"><b id="marketplace-account-name" class="block text-sm text-[#f4c430]">Guest Customer</b><span id="marketplace-account-phone" class="block text-xs text-emerald-200">Not signed in</span><span id="marketplace-account-shop" class="block text-[10px] text-emerald-300"></span></div>
+          </div>
+          <div id="marketplace-account-message" class="text-xs text-emerald-200">Sign in or register to manage your Marketplace customer account.</div>
+          <button type="button" onclick="toggleMarketplaceCustomerAuth()" class="btn-gold w-full py-2.5 text-xs">Login / Register</button>
+        </div>
+      </div>
     </section>
     <!-- MORE -->
     <section id="view-more" class="view hidden space-y-2.5">
@@ -1821,13 +1832,17 @@
     function openMarketplaceAccountPanel(){
       let saved=null;try{saved=JSON.parse(localStorage.getItem('bp_market_customer_profile')||'null');}catch(e){}
       if(saved?.id&&saved?.key){openCustomerProfileDashboard(saved);return;}
-      if(cloudUser?.user_metadata?.account_type==='marketplace_customer'){
-        const edit=document.getElementById('mca-account-edit');
-        if(edit?.classList.contains('hidden'))toggleCustomerAccountEdit();
-        document.getElementById('mca-account-edit')?.scrollIntoView({behavior:'smooth',block:'center'});
-        return;
-      }
-      openMarketplaceCustomerFeature('dashboard');
+      marketplaceSetPanel('account');
+      const linked=customerPortalShared?.businessId&&customerPortalShared?.customerId?customerPortalShared:null;
+      const user=cloudUser?.user_metadata?.account_type==='marketplace_customer'?cloudUser:null;
+      const name=document.getElementById('marketplace-account-name'),phone=document.getElementById('marketplace-account-phone'),shop=document.getElementById('marketplace-account-shop'),photo=document.getElementById('marketplace-account-photo'),message=document.getElementById('marketplace-account-message');
+      if(name)name.textContent=user?(user.user_metadata?.full_name||user.user_metadata?.username||'Customer'):(linked?.name||'Guest Customer');
+      if(phone)phone.textContent=user?(user.phone||user.user_metadata?.phone||'Marketplace account'):(linked?.phone||'Not signed in');
+      if(shop)shop.textContent=linked?'🏪 '+(linked.business||'Shop')+' · linked shop customer':'';
+      const image=user?.user_metadata?.photo_url||linked?.photo||'';
+      if(photo&&image)photo.src=image;
+      if(message)message.textContent=user?'Your Marketplace customer account is active.':linked?'This is your linked shop customer profile. Login / Register to create or connect your Marketplace account.':'You are browsing as a guest. Login or register to manage your account.';
+      if(user){const auth=document.getElementById('marketplace-customer-auth-slot');if(auth)auth.classList.add('hidden');}
     }
     function openMarketplaceCustomerFeature(feature){
       if(!customerPortalShared){try{const saved=JSON.parse(localStorage.getItem('bp_market_last_shop_customer')||'null');if(saved?.businessId&&saved?.customerId&&saved?.phone)customerPortalShared=saved;}catch(e){}}
@@ -2565,7 +2580,7 @@
       for(const [id,value] of fields){const el=document.getElementById(id);if(el&&!el.value.trim()&&String(value||'').trim())el.value=String(value).trim();}
     }
     function marketplaceSetPanel(panel){
-      const ids={shop:'marketplace-shop-panel',cart:'marketplace-cart-panel',orders:'marketplace-orders-panel',bills:'marketplace-bills-panel'};
+      const ids={shop:'marketplace-shop-panel',cart:'marketplace-cart-panel',orders:'marketplace-orders-panel',bills:'marketplace-bills-panel',account:'marketplace-account-panel'};
       Object.values(ids).forEach(id=>document.getElementById(id)?.classList.add('hidden'));
       document.getElementById(ids[panel]||ids.shop)?.classList.remove('hidden');
       document.querySelectorAll('[data-market-panel]').forEach(btn=>{const active=btn.dataset.marketPanel===panel;btn.classList.toggle('text-[#f4c430]',active);btn.classList.toggle('text-emerald-100',!active);btn.classList.toggle('bg-[#174a34]',active);});
