@@ -212,7 +212,7 @@
             <label class="text-[#f4c430] underline cursor-pointer">Import JSON<input type="file" accept=".json" onchange="importBackup(event)" class="hidden"></label>
           </div>
         </div>
-        <div id="platform-admin-shortcuts" class="hidden grid grid-cols-2 gap-2"><button type="button" onclick="switchTab(&quot;admin-orders&quot;)" class="card-3d border border-[#f4c430] p-3 text-left"><div class="text-xl">📦</div><b class="block text-xs text-[#f4c430] mt-1">All Orders</b><span class="text-[10px] text-emerald-200">All businesses</span></button><button type="button" onclick="switchTab(&quot;chat&quot;)" class="card-3d border border-[#2dd4bf] p-3 text-left"><div class="text-xl">💬</div><b class="block text-xs text-[#f4c430] mt-1">All Customer Chat</b><span class="text-[10px] text-emerald-200">One inbox · all shops</span></button><button type="button" onclick="switchTab(&quot;admin-customers&quot;)" class="card-3d border border-[#b99a42] p-3 text-left"><div class="text-xl">👥</div><b class="block text-xs text-[#f4c430] mt-1">All Customers</b><span class="text-[10px] text-emerald-200">Customer IDs + shop registers</span></button><button type="button" onclick="switchTab(&quot;admin-staff&quot;)" class="card-3d border border-[#2dd4bf] p-3 text-left"><div class="text-xl">🧑‍💼</div><b class="block text-xs text-[#f4c430] mt-1">All Staff</b><span class="text-[10px] text-emerald-200">All businesses · delivery staff</span></button></div><div id="home-biz-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        <div id="platform-admin-shortcuts" class="hidden grid grid-cols-2 gap-2"><button type="button" onclick="switchTab(&quot;admin-orders&quot;)" class="card-3d border border-[#f4c430] p-3 text-left"><div class="text-xl">📦</div><b class="block text-xs text-[#f4c430] mt-1">All Orders</b><span class="text-[10px] text-emerald-200">All businesses</span></button><button type="button" onclick="switchTab(&quot;admin-commission&quot;)" class="card-3d border border-[#34d399] p-3 text-left"><div class="text-xl">💰</div><b class="block text-xs text-[#f4c430] mt-1">Admin Commission</b><span class="text-[10px] text-emerald-200">Sales · 10% · Shop earnings</span></button><button type="button" onclick="switchTab(&quot;chat&quot;)" class="card-3d border border-[#2dd4bf] p-3 text-left"><div class="text-xl">💬</div><b class="block text-xs text-[#f4c430] mt-1">All Customer Chat</b><span class="text-[10px] text-emerald-200">One inbox · all shops</span></button><button type="button" onclick="switchTab(&quot;admin-customers&quot;)" class="card-3d border border-[#b99a42] p-3 text-left"><div class="text-xl">👥</div><b class="block text-xs text-[#f4c430] mt-1">All Customers</b><span class="text-[10px] text-emerald-200">Customer IDs + shop registers</span></button><button type="button" onclick="switchTab(&quot;admin-staff&quot;)" class="card-3d border border-[#2dd4bf] p-3 text-left"><div class="text-xl">🧑‍💼</div><b class="block text-xs text-[#f4c430] mt-1">All Staff</b><span class="text-[10px] text-emerald-200">All businesses · delivery staff</span></button></div><div id="home-biz-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
       </div>
     </section>
 
@@ -316,6 +316,29 @@
         <div class="flex gap-1.5 overflow-x-auto"><button class="btn-gold px-3 py-1.5 text-[10px]" onclick="setAdminOrderStatusFilter('ALL')">ALL</button><button class="btn-dark px-3 py-1.5 text-[10px]" onclick="setAdminOrderStatusFilter('NEW')">NEW</button><button class="btn-dark px-3 py-1.5 text-[10px]" onclick="setAdminOrderStatusFilter('ACCEPTED')">ACCEPTED</button><button class="btn-dark px-3 py-1.5 text-[10px]" onclick="setAdminOrderStatusFilter('PREPARING')">PREPARING</button><button class="btn-dark px-3 py-1.5 text-[10px]" onclick="setAdminOrderStatusFilter('READY')">READY</button><button class="btn-dark px-3 py-1.5 text-[10px]" onclick="setAdminOrderStatusFilter('ASSIGNED')">ASSIGNED</button><button class="btn-dark px-3 py-1.5 text-[10px]" onclick="setAdminOrderStatusFilter('DELIVERED')">DELIVERED</button></div>
       </div>
       <div id="admin-order-list" class="space-y-2.5"><div class="card-3d p-3 text-xs">Loading all business orders…</div></div>
+    </section>
+
+    <!-- PLATFORM ADMIN COMMISSION DASHBOARD -->
+    <section id="view-admin-commission" class="view hidden space-y-2.5">
+      <div class="card-3d p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2"><h2 class="text-sm font-black text-[#f4c430]">💰 Marketplace · Admin Commission</h2><button onclick="loadAdminCommissionDashboard()" class="btn-dark px-3 py-2 text-xs">↻ Refresh</button></div>
+        <p class="text-[10px] text-emerald-200">Platform Admin only · Commission is calculated per shop order, not per product line.</p>
+        <div id="admin-commission-summary" class="grid grid-cols-2 gap-2"><div class="rounded-xl border border-[#185e43] bg-[#04160f] p-3">Loading commission…</div></div>
+        <div class="rounded-xl border border-[#b99a42] bg-[#04160f] p-3 space-y-2">
+          <div class="text-xs font-bold text-[#f4c430]">Commission rate for listed shops</div>
+          <p class="text-[10px] text-emerald-200">Apply the agreed 10% rate to every currently listed shop. This affects new orders; old orders keep the rate recorded when they were placed.</p>
+          <button id="admin-commission-apply-10" onclick="applyMarketplaceCommissionRate(10)" class="btn-gold w-full py-2 text-xs">Set 10% commission for all listed shops</button>
+          <p id="admin-commission-status" class="text-[10px] text-emerald-200" aria-live="polite"></p>
+        </div>
+      </div>
+      <div class="card-3d p-3 space-y-2">
+        <h3 class="text-xs font-black text-[#f4c430]">Shop-wise commission</h3>
+        <div id="admin-commission-shops" class="space-y-2"><p class="text-xs text-emerald-200">Loading shops…</p></div>
+      </div>
+      <div class="card-3d p-3 space-y-2">
+        <h3 class="text-xs font-black text-[#f4c430]">Recent commission entries</h3>
+        <div id="admin-commission-orders" class="space-y-2"><p class="text-xs text-emerald-200">Loading orders…</p></div>
+      </div>
     </section>
 
     <!-- CHAT -->
@@ -1327,7 +1350,7 @@
     function openPortersNav(){switchTab('more');switchMore('porters');document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.nav==='porters'));}
     function savePagePosition(t=tab,panel=''){try{sessionStorage.setItem('bp_marketplace_page_position',JSON.stringify({href:location.href,tab:t,panel:panel||'',moreTab:moreTab||'stock'}));}catch(e){}}
     function readPagePosition(){try{const x=JSON.parse(sessionStorage.getItem('bp_marketplace_page_position')||'null');return x&&x.href===location.href&&document.getElementById('view-'+x.tab)?x:null;}catch(e){return null;}}
-    function switchTab(t){ tab=t; document.body.classList.toggle('marketplace-shell-active',t==='marketplace'); document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden')); const target=document.getElementById('view-'+t);if(!target)return;target.classList.remove('hidden');document.querySelectorAll('.nav-item').forEach(n=>{const active=n.dataset.nav===t;n.classList.toggle('active',active);if(active&&n.scrollIntoView)n.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});});if(t!=='billing')stopCam();render();if(t==='shop')loadShopDashboard();if(t==='admin-orders')loadAdminOrderCenter();if(t==='admin-customers')loadPlatformCustomers();if(t==='admin-staff')renderPlatformStaff();if(t==='marketplace'){restoreCustomerMarketplaceCart();marketplaceSetPanel('shop');marketplaceLocate();refreshMarketplaceSavedOrders();}savePagePosition(t,t==='marketplace'?'shop':''); }
+    function switchTab(t){ tab=t; document.body.classList.toggle('marketplace-shell-active',t==='marketplace'); document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden')); const target=document.getElementById('view-'+t);if(!target)return;target.classList.remove('hidden');document.querySelectorAll('.nav-item').forEach(n=>{const active=n.dataset.nav===t;n.classList.toggle('active',active);if(active&&n.scrollIntoView)n.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});});if(t!=='billing')stopCam();render();if(t==='shop')loadShopDashboard();if(t==='admin-orders')loadAdminOrderCenter();if(t==='admin-commission')loadAdminCommissionDashboard();if(t==='admin-customers')loadPlatformCustomers();if(t==='admin-staff')renderPlatformStaff();if(t==='marketplace'){restoreCustomerMarketplaceCart();marketplaceSetPanel('shop');marketplaceLocate();refreshMarketplaceSavedOrders();}savePagePosition(t,t==='marketplace'?'shop':''); }
     function goMore(m){ switchTab('more'); switchMore(m); }
     function switchMore(m){
       moreTab=m; document.querySelectorAll('.m-panel').forEach(p=>p.classList.add('hidden')); document.getElementById('m-'+m).classList.remove('hidden');
@@ -1592,6 +1615,39 @@
         return '<article class="card-3d p-3 space-y-2"><div class="flex justify-between gap-2"><div class="min-w-0"><div class="text-[10px] text-emerald-300 font-bold">'+esc(o.businessName)+'</div><b class="text-sm text-[#f4c430]">'+esc(o.id||o.order_code||'Order')+'</b><div class="text-xs">'+esc(o.customerName||o.customer_name||'Customer')+' · '+esc(o.customerPhone||o.customer_phone||'')+'</div><div class="text-[10px] text-emerald-200">'+esc(o.payment||o.payment_method||'')+' · '+esc(o.status||'NEW')+' · '+esc(o.deliveryStatus||o.delivery_status||'')+'</div></div><b class="text-[#f4c430]">'+fmt(Number(o.total??o.subtotal??0))+'</b></div><div class="flex flex-wrap items-end gap-1.5"><button class="btn-gold flex-1 py-2 text-[10px]" onclick="openAdminBusinessOrder(\''+esc(o.businessId)+'\')">Open Shop Orders</button>'+assignControl+'</div></article>';
       }).join(''):'<div class="card-3d p-4 text-center text-xs text-emerald-200">No orders match this business/status filter.</div>';
     }
+    async function loadAdminCommissionDashboard(){
+      const summary=document.getElementById('admin-commission-summary'),shopsHost=document.getElementById('admin-commission-shops'),ordersHost=document.getElementById('admin-commission-orders'),status=document.getElementById('admin-commission-status');
+      if(!isPlatformAdmin){if(summary)summary.innerHTML='<p class="text-xs text-rose-200">Platform Admin access required.</p>';return;}
+      if(!cloudReady||!navigator.onLine){if(summary)summary.innerHTML='<p class="text-xs text-amber-200">Connect online to load live commission records.</p>';return;}
+      try{
+        const [{data:settings,error:se},{data:orders,error:oe}]=await Promise.all([
+          sb.from('marketplace_business_settings').select('business_id,commission_percent,is_listed').order('business_id'),
+          sb.from('marketplace_orders').select('order_code,business_id,customer_name,subtotal,commission_percent,commission_amount,status,delivery_status,created_at').order('created_at',{ascending:false}).limit(500)
+        ]);
+        if(se)throw se;if(oe)throw oe;
+        const shopMap=new Map((state.businesses||[]).map(b=>[String(b.id),b.name||'Business']));
+        const rows=orders||[],sales=rows.reduce((n,o)=>n+Number(o.subtotal||0),0),earned=rows.reduce((n,o)=>n+Number(o.commission_amount||0),0);
+        const listed=(settings||[]).filter(x=>x.is_listed),rates=listed.map(x=>Number(x.commission_percent||0));
+        if(summary)summary.innerHTML=[['Total sales',fmt(sales)],['Admin commission',fmt(earned)],['Orders',rows.length],['Listed shops',listed.length]].map(x=>'<div class="rounded-xl border border-[#185e43] bg-[#04160f] p-3 text-center"><b class="block text-base text-[#f4c430]">'+esc(String(x[1]))+'</b><span class="text-[10px] text-emerald-200">'+esc(x[0])+'</span></div>').join('');
+        if(shopsHost)shopsHost.innerHTML=(settings||[]).map(s=>{const sr=rows.filter(o=>String(o.business_id)===String(s.business_id)),ss=sr.reduce((n,o)=>n+Number(o.subtotal||0),0),sc=sr.reduce((n,o)=>n+Number(o.commission_amount||0),0);return '<article class="rounded-xl border border-[#185e43] bg-[#04160f] p-3 space-y-1"><div class="flex justify-between gap-2"><b class="text-xs text-[#f4c430]">'+esc(shopMap.get(String(s.business_id))||'Shop')+'</b><b class="text-xs">'+Number(s.commission_percent||0).toFixed(2)+'%</b></div><div class="grid grid-cols-3 gap-1 text-center text-[10px]"><div>Sales<br><b>'+fmt(ss)+'</b></div><div>Commission<br><b class="text-[#f4c430]">'+fmt(sc)+'</b></div><div>Orders<br><b>'+sr.length+'</b></div></div><div class="text-[9px] '+(s.is_listed?'text-emerald-300':'text-amber-300')+'">'+(s.is_listed?'Listed on Marketplace':'Not listed')+'</div></article>';}).join('')||'<p class="text-xs text-emerald-200">No Marketplace shops configured.</p>';
+        if(ordersHost)ordersHost.innerHTML=rows.slice(0,60).map(o=>'<div class="rounded-lg border border-[#185e43] bg-[#04160f] p-2"><div class="flex justify-between gap-2"><b class="text-[10px] text-[#f4c430]">'+esc(o.order_code||'Order')+'</b><b class="text-xs">'+fmt(Number(o.subtotal||0))+'</b></div><div class="text-[10px]">'+esc(shopMap.get(String(o.business_id))||'Shop')+' · '+esc(o.customer_name||'Customer')+'</div><div class="flex justify-between text-[10px] text-emerald-200"><span>Rate '+Number(o.commission_percent||0).toFixed(2)+'%</span><b class="text-[#f4c430]">Admin: '+fmt(Number(o.commission_amount||0))+'</b></div></div>').join('')||'<p class="text-xs text-emerald-200">No commission orders yet.</p>';
+        if(status)status.textContent='Loaded '+rows.length+' order records. Totals use commission captured on each order; previous 0% orders remain 0%.';
+      }catch(e){if(summary)summary.innerHTML='<p class="text-xs text-rose-200">Could not load commission: '+esc(e.message||e)+'</p>';}
+    }
+    async function applyMarketplaceCommissionRate(rate){
+      if(!isPlatformAdmin)return toast('Platform Admin only');
+      if(!cloudReady||!navigator.onLine)return toast('Connect online to update commission rates');
+      const button=document.getElementById('admin-commission-apply-10'),status=document.getElementById('admin-commission-status');if(button){button.disabled=true;button.textContent='Saving commission rates…';}
+      try{
+        const {data:shops,error}=await sb.from('marketplace_business_settings').select('business_id').eq('is_listed',true);if(error)throw error;
+        if(!shops?.length)throw new Error('No listed shops found');
+        for(const shop of shops){const {error:e}=await sb.from('marketplace_business_settings').update({commission_percent:Number(rate),updated_at:new Date().toISOString()}).eq('business_id',shop.business_id);if(e)throw e;}
+        if(status)status.textContent=Number(rate)+'% commission saved for '+shops.length+' listed shops. Applies to new orders.';
+        toast('Marketplace commission rate saved');await loadAdminCommissionDashboard();
+      }catch(e){if(status)status.textContent='Save failed: '+(e.message||e);toast('Commission update failed');}
+      finally{if(button){button.disabled=false;button.textContent='Set 10% commission for all listed shops';}}
+    }
+
     async function assignAdminOrderDelivery(select){
       const value=select?.value||'',orderId=select?.dataset.orderId||'';
       if(!value||!orderId)return;
