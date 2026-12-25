@@ -2660,9 +2660,11 @@
       const profileLoggedIn=!!(saved?.id&&saved?.key),loggedIn=!!user||profileLoggedIn;
       const nameWrap=document.getElementById('marketplace-guest-name-wrap'),phoneWrap=document.getElementById('marketplace-guest-phone-wrap'),identity=document.getElementById('marketplace-signed-customer'),editAddress=document.getElementById('marketplace-edit-address-btn'),address=document.getElementById('marketplace-customer-address'),addressLabel=document.getElementById('marketplace-address-label');
       if(!loggedIn){
-        for(const id of fields){const el=document.getElementById(id);if(el)el.value='';}
+        // Guest checkout: preserve anything the customer has typed. This function also runs
+        // immediately before placing an order, so clearing fields here would erase the form.
         nameWrap?.classList.remove('hidden');phoneWrap?.classList.remove('hidden');identity?.classList.add('hidden');
-        editAddress?.classList.add('hidden');if(address){address.readOnly=false;address.value='';}
+        editAddress?.classList.add('hidden');
+        if(address){address.readOnly=false;address.placeholder='Full delivery address / landmark';}
         if(addressLabel)addressLabel.textContent='Delivery address';return;
       }
       const meta=user?.user_metadata||{},detail=profileLoggedIn?await loadSavedCustomerProfileDetails():{name:String(meta.full_name||meta.username||user.email||'Customer'),phone:String(user.phone||meta.phone||''),address:String(meta.delivery_address||meta.address||'')};
