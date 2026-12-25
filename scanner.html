@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#051d14"><title>KP Marketplace · Mobile Barcode Scanner</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#0d3f2c,#051d14 70%);color:#ecfdf5;font:16px system-ui,sans-serif;min-height:100vh;padding:18px}.card{max-width:520px;margin:5vh auto;background:#0d3e2b;border:1px solid #2a7652;border-radius:24px;padding:20px;box-shadow:0 15px 45px #0008}h1{color:#f4c430;font-size:25px;margin:0 0 8px}p{color:#b7e4c7;line-height:1.5}#status{background:#041c12;border:1px solid #185e43;border-radius:13px;padding:12px;margin:14px 0}video{width:100%;max-height:55vh;object-fit:cover;background:#000;border-radius:16px;border:1px solid #287452}button{width:100%;padding:14px;border:1px solid #fde047;border-radius:13px;background:#f4c430;color:#062217;font-weight:900;font-size:16px;margin-top:12px}small{color:#8fc9a9}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/@zxing/browser@0.1.5/umd/index.min.js"></script>
+</head>
+<body><main class="card">
+<h1>KP Marketplace · Barcode Scanner</h1>
+<p>This phone is the wireless barcode scanner. Keep this page open while scanning products.</p>
+<div id="status">Connecting securely to Main POS…</div>
+<video id="camera" playsinline muted autoplay></video>
+<button id="start" type="button">Start / Retry Camera</button>
+<p><small>Allow camera permission when asked. Use the rear camera.</small></p>
+</main>
+<script>
+(()=> {
+const SUPABASE_URL='https://tnutibwpozkhsbogqtlo.supabase.co';
+const SUPABASE_KEY='sb_publishable_ik0XqPkIr9KIFud1Mvjysg_ZP-XXG3Z';
+const code=new URLSearchParams(location.search).get('code')||'';
+const status=document.getElementById('status'),video=document.getElementById('camera'),button=document.getElementById('start');
+const setStatus=s=>status.textContent=s;
+if(!/^\\d{8}$/.test(code)){setStatus('Invalid pairing link. Scan a fresh Pair QR from Main POS.');button.disabled=true;return;}
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+let channel=null,pc=null,dataChannel=null,scanTimer=null,stream=null,reader=null,connected=false,lastSku='',lastAt=0;
+const room='bp-scan-'+code;
+function cleanupCamera(){if(scanTimer){clearInterval(scanTimer);scanTimer=null;}if(reader){try{reader.reset()}catch(e){}reader=null;}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}video.srcObject=null;}
+function sendSku(sku){const now=Date.now();if(!sku||dataChannel?.readyState!=='open')return;if(sku!==lastSku||now-lastAt>2200){lastSku=sku;lastAt=now;dataChannel.send(JSON.stringify({sku}));setStatus('Scanned '+sku+' · sent to Main POS');}}
+async function startCamera(){if(!connected){setStatus('Waiting for secure connection to Main POS…');return;}cleanupCamera();try{setStatus('Requesting rear camera permission…');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});video.srcObject=stream;await video.play();if('BarcodeDetector' in window){let detector;try{detector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','upc_e','itf','qr_code']});}catch(e){detector=new BarcodeDetector();}setStatus('Camera ready · point at product barcode');let busy=false;scanTimer=setInterval(async()=>{if(busy||video.readyState<2)return;busy=true;try{const hits=await detector.detect(video);const sku=hits[0]?.rawValue?.trim();if(sku)sendSku(sku);}catch(e){}finally{busy=false;}},350);return;}
+if(window.ZXingBrowser?.BrowserMultiFormatReader){reader=new ZXingBrowser.BrowserMultiFormatReader();setStatus('Camera ready · barcode scanner active');await reader.decodeFromVideoElement(video,(result)=>{if(result)sendSku(result.getText().trim());});return;}
+setStatus('Camera is open, but this browser lacks barcode decoding. Open in Chrome for scanning.');
+}catch(e){setStatus('Camera permission/error: '+(e?.message||e)+'. Tap Start / Retry Camera and allow camera access.');}}
+button.addEventListener('click',startCamera);
+function makePeer(){if(pc)pc.close();pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]});pc.onconnectionstatechange=()=>{if(pc.connectionState==='connected'){connected=true;setStatus('Connected to Main POS · opening rear camera…');startCamera();}else if(pc.connectionState==='failed'||pc.connectionState==='disconnected')setStatus('Connection '+pc.connectionState+' · keep both phones online and retry QR.');};return pc;}
+async function sendAnswer(description){if(channel)await channel.send({type:'broadcast',event:'signal',payload:{type:'answer',description,from:'scanner',code}});}
+async function handleOffer(p){if(pc?.remoteDescription)return;try{const peer=makePeer();peer.ondatachannel=e=>{dataChannel=e.channel;dataChannel.onopen=()=>{connected=true;setStatus('Connected to Main POS · opening rear camera…');startCamera();};};await peer.setRemoteDescription(p.description);const answer=await peer.createAnswer();await peer.setLocalDescription(answer);await new Promise(resolve=>{if(peer.iceGatheringState==='complete')return resolve();const fn=()=>{if(peer.iceGatheringState==='complete'){peer.removeEventListener('icegatheringstatechange',fn);resolve();}};peer.addEventListener('icegatheringstatechange',fn);setTimeout(resolve,9000);});await sendAnswer(peer.localDescription);setStatus('Pair accepted · connecting camera to Main POS…');}catch(e){setStatus('Pairing failed: '+e.message);}}
+channel=sb.channel(room,{config:{broadcast:{self:false}}});
+channel.on('broadcast',{event:'signal'},msg=>{const p=msg?.payload;if(p?.type==='offer'&&p?.code===code)handleOffer(p);});
+channel.subscribe(state=>{if(state==='SUBSCRIBED')setStatus('Connected to pairing service · waiting for Main POS…');else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT')setStatus('Pairing service '+state+'. Check internet and scan a fresh QR.');});
+window.addEventListener('pagehide',()=>{cleanupCamera();if(channel)sb.removeChannel(channel);if(pc)pc.close();});
+})();
+</script></body></html>
