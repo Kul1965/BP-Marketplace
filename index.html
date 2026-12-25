@@ -435,9 +435,9 @@
         </div>
         <div class="card-3d p-3 space-y-2">
           <h3 class="text-sm font-black text-[#f4c430]">🚚 Delivery Details</h3>
-          <input id="marketplace-customer-name" class="inp" maxlength="100" autocomplete="name" placeholder="Customer full name">
-          <input id="marketplace-customer-phone" class="inp" type="tel" maxlength="20" autocomplete="tel" placeholder="Mobile number">
-          <textarea id="marketplace-customer-address" class="inp" rows="2" maxlength="500" autocomplete="street-address" placeholder="Full delivery address / landmark"></textarea>
+          <input id="marketplace-customer-name" class="inp" maxlength="100" autocomplete="off" placeholder="Customer full name">
+          <input id="marketplace-customer-phone" class="inp" type="tel" maxlength="20" autocomplete="off" placeholder="Mobile number">
+          <textarea id="marketplace-customer-address" class="inp" rows="2" maxlength="500" autocomplete="off" placeholder="Full delivery address / landmark"></textarea>
           <button type="button" id="marketplace-use-location-btn" onclick="captureMarketplaceDeliveryLocation()" class="btn-dark w-full py-2 text-xs font-black">📍 Use my current location</button>
           <p id="marketplace-location-status" class="text-[10px] text-emerald-200" role="status" aria-live="polite">Optional: share GPS location to help the delivery partner find you.</p>
           <div class="rounded-xl bg-[#04160f] border border-[#185e43] p-2 text-[10px] text-emerald-200">Payment: Cash on Delivery. Each shop receives its own order. Stock is checked when you place the order.</div>
@@ -2625,9 +2625,16 @@
       },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
     }
     function prefillMarketplaceCustomerDetails(){
-      const p=customerPortalShared;if(!p)return;
-      const fields=[['marketplace-customer-name',p.name],['marketplace-customer-phone',p.phone],['marketplace-customer-address',p.address]];
-      for(const [id,value] of fields){const el=document.getElementById(id);if(el&&!el.value.trim()&&String(value||'').trim())el.value=String(value).trim();}
+      const fields=['marketplace-customer-name','marketplace-customer-phone','marketplace-customer-address'];
+      const user=cloudUser?.user_metadata?.account_type==='marketplace_customer'?cloudUser:null;
+      if(!user){
+        // A previous shop QR/profile must never silently identify a guest checkout.
+        for(const id of fields){const el=document.getElementById(id);if(el)el.value='';}
+        return;
+      }
+      const meta=user.user_metadata||{};
+      const values=[meta.full_name||meta.username||'',user.phone||meta.phone||'',meta.address||''];
+      fields.forEach((id,index)=>{const el=document.getElementById(id);if(el&&!el.value.trim()&&String(values[index]||'').trim())el.value=String(values[index]).trim();});
     }
     function marketplaceSetPanel(panel){
       const ids={shop:'marketplace-shop-panel',cart:'marketplace-cart-panel',orders:'marketplace-orders-panel',bills:'marketplace-bills-panel',rating:'marketplace-rating-panel',chat:'marketplace-chat-panel',account:'marketplace-account-panel'};
