@@ -2394,8 +2394,8 @@
       const current=cancelled?'Cancelled':delivered?'Delivered':(marketplaceStatusLabels[delivery]||marketplaceStatusLabels[status]||delivery||status).replace(/_/g,' ');
       const message=cancelled?'This order was cancelled.':delivered?'Your order has been delivered. Thank you for shopping!':marketplaceOrderMessage(o);
       const items=Array.isArray(o.items)&&o.items.length?o.items:(localOrder?.items||[]).map(x=>({name:x.name,quantity:x.qty,line_total:Number(x.price)*Number(x.qty)}));
-      const otp=delivery==='ARRIVED'?(o.delivery_otp||localOrder?.otp||''):'';
-      return '<article class="rounded-xl border border-[#286044] bg-[#04160f] p-3 space-y-2"><div class="flex items-center justify-between gap-2"><div class="min-w-0"><b class="text-sm text-[#f4c430]">'+esc(o.order_code||localOrder?.code||'Order')+'</b><div class="text-[10px] text-emerald-300">'+esc(o.shop_name||localOrder?.shop||'Marketplace shop')+'</div></div><span class="shrink-0 rounded-lg border border-[#d5a72d] px-2.5 py-1.5 text-[11px] font-black text-[#f4c430]">'+esc(current)+'</span></div><p class="rounded-lg bg-[#08291c] px-3 py-2 text-xs text-emerald-100">'+esc(message)+'</p>'+(o.delivery_staff&&!delivered&&!cancelled?'<div class="text-xs text-emerald-100">🛵 Delivery partner: <b>'+esc(o.delivery_staff)+'</b></div>':'')+(otp&&!delivered&&!cancelled?'<div class="rounded-lg border border-[#d5a72d] bg-[#182b16] p-2 text-center"><div class="text-[10px] font-bold text-[#f4c430]">DELIVERY OTP · SHOW ON ARRIVAL</div><div class="text-xl font-black tracking-widest text-white">'+esc(otp)+'</div></div>':'')+'<div class="border-t border-[#185e43] pt-2 space-y-1">'+items.map(i=>'<div class="flex justify-between gap-2 text-[11px]"><span>'+esc(i.name||'Item')+' × '+Number(i.quantity||i.qty||0)+'</span><b>Rs '+Number(i.line_total??(Number(i.price||0)*Number(i.qty||0))).toFixed(2)+'</b></div>').join('')+'</div><div class="flex justify-between text-sm font-black text-[#f4c430]"><span>'+esc(o.payment_method||'Cash on Delivery')+'</span><span>Rs '+Number(o.subtotal??localOrder?.subtotal??0).toFixed(2)+'</span></div></article>';
+      const otp=!delivered&&!cancelled&&['ASSIGNED','PICKED_UP','ON_THE_WAY','IN_TRANSIT','ARRIVED'].includes(delivery)?(o.delivery_otp||localOrder?.otp||''):'';
+      return '<article class="rounded-xl border border-[#286044] bg-[#04160f] p-3 space-y-2"><div class="flex items-center justify-between gap-2"><div class="min-w-0"><b class="text-sm text-[#f4c430]">'+esc(o.order_code||localOrder?.code||'Order')+'</b><div class="text-[10px] text-emerald-300">'+esc(o.shop_name||localOrder?.shop||'Marketplace shop')+'</div></div><span class="shrink-0 rounded-lg border border-[#d5a72d] px-2.5 py-1.5 text-[11px] font-black text-[#f4c430]">'+esc(current)+'</span></div><p class="rounded-lg bg-[#08291c] px-3 py-2 text-xs text-emerald-100">'+esc(message)+'</p>'+(o.delivery_staff&&!delivered&&!cancelled?'<div class="text-xs text-emerald-100">🛵 Delivery partner: <b>'+esc(o.delivery_staff)+'</b></div>':'')+(otp&&!delivered&&!cancelled?'<div class="rounded-lg border border-[#d5a72d] bg-[#182b16] p-2 text-center"><div class="text-[10px] font-bold text-[#f4c430]">DELIVERY OTP · SHARE ONLY WHEN DRIVER ARRIVES</div><div class="text-xl font-black tracking-widest text-white">'+esc(otp)+'</div></div>':'')+'<div class="border-t border-[#185e43] pt-2 space-y-1">'+items.map(i=>'<div class="flex justify-between gap-2 text-[11px]"><span>'+esc(i.name||'Item')+' × '+Number(i.quantity||i.qty||0)+'</span><b>Rs '+Number(i.line_total??(Number(i.price||0)*Number(i.qty||0))).toFixed(2)+'</b></div>').join('')+'</div><div class="flex justify-between text-sm font-black text-[#f4c430]"><span>'+esc(o.payment_method||'Cash on Delivery')+'</span><span>Rs '+Number(o.subtotal??localOrder?.subtotal??0).toFixed(2)+'</span></div></article>';
     }
     async function refreshMarketplaceSavedOrders(){
       const host=document.getElementById('marketplace-saved-orders'),home=document.getElementById('marketplace-home-order'),dashboardHome=document.getElementById('customer-dashboard-order-status');
@@ -2411,14 +2411,14 @@
             const cloud=data.flatMap(purchase=>(Array.isArray(purchase.shops)?purchase.shops:[]).map(o=>({
               code:o.order_code,phone:'',name:session.user.user_metadata?.full_name||'',
               shop:o.shop_name||'Marketplace shop',subtotal:Number(o.subtotal||0),
-              createdAt:purchase.created_at,
+              createdAt:purchase.created_at,otp:history.find(h=>String(h.code)===String(o.order_code))?.otp||'',
               items:(o.items||[]).map(i=>({name:i.name,qty:Number(i.quantity||0),price:Number(i.unit_price||0)})),
               cloudOrder:{...o,checkout_id:purchase.checkout_id,created_at:purchase.created_at,payment_method:purchase.payment_method}
             })));
             // The account RPC is the source of truth. Do not append stale browser-only
             // order codes after an admin has permanently deleted an order.
             history=cloud.slice(0,40);
-            saveMarketplaceOrderHistory(history.map(x=>({code:x.code,phone:'',name:x.name,shop:x.shop,subtotal:x.subtotal,createdAt:x.createdAt,items:x.items})));
+            saveMarketplaceOrderHistory(history.map(x=>({code:x.code,phone:'',name:x.name,shop:x.shop,subtotal:x.subtotal,otp:x.otp||'',createdAt:x.createdAt,items:x.items})));
           }
         }
       }catch(e){console.warn('Marketplace customer order list:',e);}
