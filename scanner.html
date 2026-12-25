@@ -50,7 +50,7 @@ const SUPABASE_KEY='sb_publishable_ik0XqPkIr9KIFud1Mvjysg_ZP-XXG3Z';
 const code=new URLSearchParams(location.search).get('code')||'';
 const status=document.getElementById('status'),video=document.getElementById('camera'),button=document.getElementById('start'),stopButton=document.getElementById('stop'),cameraNote=document.getElementById('camera-note');
 const setStatus=s=>status.textContent=s;const setCameraNote=s=>cameraNote.textContent=s;
-if(!/^\\d{8}$/.test(code)){setStatus('Invalid pairing link. Scan a fresh Pair QR from Main POS.');button.disabled=true;return;}
+if(!/^\d{8}$/.test(code)){setStatus('Invalid pairing link. Scan a fresh Pair QR from Main POS.');button.disabled=true;return;}
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 let channel=null,pc=null,dataChannel=null,scanTimer=null,stream=null,reader=null,connected=false,lastSku='',lastAt=0;
 const room='bp-scan-'+code;
