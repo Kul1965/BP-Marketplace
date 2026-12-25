@@ -2273,7 +2273,13 @@
           const {data,error}=await sb.rpc('marketplace_customer_my_orders');
           if(error)throw error;
           if(Array.isArray(data)){
-            const cloud=data.map(o=>({code:o.order_code,phone:'',name:session.user.user_metadata?.full_name||'',shop:o.shop_name||'Marketplace shop',subtotal:Number(o.subtotal||0),createdAt:o.created_at,items:(o.items||[]).map(i=>({name:i.name,qty:i.quantity,price:Number(i.line_total||0)/Math.max(1,Number(i.quantity||1))})),cloudOrder:o}));
+            const cloud=data.flatMap(purchase=>(Array.isArray(purchase.shops)?purchase.shops:[]).map(o=>({
+              code:o.order_code,phone:'',name:session.user.user_metadata?.full_name||'',
+              shop:o.shop_name||'Marketplace shop',subtotal:Number(o.subtotal||0),
+              createdAt:purchase.created_at,
+              items:(o.items||[]).map(i=>({name:i.name,qty:Number(i.quantity||0),price:Number(i.unit_price||0)})),
+              cloudOrder:{...o,checkout_id:purchase.checkout_id,created_at:purchase.created_at,payment_method:purchase.payment_method}
+            })));
             const byCode=new Map(cloud.map(x=>[x.code,x]));
             history=[...cloud,...history.filter(x=>!byCode.has(x.code))].slice(0,40);
           }
@@ -2485,9 +2491,25 @@
       document.querySelectorAll('[data-market-panel]').forEach(btn=>{const active=btn.dataset.marketPanel===panel;btn.classList.toggle('text-[#f4c430]',active);btn.classList.toggle('text-emerald-100',!active);btn.classList.toggle('bg-[#174a34]',active);});
       if(panel==='cart'){prefillMarketplaceCustomerDetails();renderMarketplaceCart();}
       if(panel==='orders'){renderMarketplaceSavedOrders();refreshMarketplaceSavedOrders();}
-      if(panel==='bills'){const target=document.getElementById('marketplace-bills-content'),source=document.getElementById('portal-purchases');if(target)target.innerHTML=source?.innerHTML||'<div>No bills found for this customer.</div>';}
+      if(panel==='bills'){renderMarketplaceCustomerBills();}
       savePagePosition(tab,panel);
       window.scrollTo({top:0,behavior:'smooth'});
+    }
+    async function renderMarketplaceCustomerBills(){
+      const target=document.getElementById('marketplace-bills-content');if(!target)return;
+      target.innerHTML='<div class="card-3d p-3 text-xs text-emerald-200">Loading your purchase bills…</div>';
+      try{
+        const session=(await sb.auth.getSession()).data?.session;
+        if(session?.user?.user_metadata?.account_type==='marketplace_customer'){
+          const {data,error}=await sb.rpc('marketplace_customer_my_orders');if(error)throw error;
+          const purchases=Array.isArray(data)?data:[];
+          if(!purchases.length){target.innerHTML='<div class="card-3d p-3 text-xs text-emerald-200">No Marketplace purchases found for this account yet.</div>';return;}
+          target.innerHTML=purchases.map(p=>'<article class="card-3d p-3 space-y-2"><div class="flex justify-between gap-2"><b class="text-sm text-[#f4c430]">🧾 Purchase receipt</b><span class="text-[10px] text-emerald-200">'+esc(new Date(p.created_at||Date.now()).toLocaleString())+'</span></div><div class="text-xs text-emerald-200">Checkout: '+esc(p.checkout_id||'—')+'</div>'+(Array.isArray(p.shops)?p.shops.map(shop=>'<div class="rounded-lg border border-[#185e43] p-2 space-y-1"><b class="text-xs text-white">'+esc(shop.shop_name||'Marketplace shop')+'</b><div class="text-[10px] text-emerald-200">Order '+esc(shop.order_code||'—')+' · '+esc(shop.status||'Pending')+'</div>'+(Array.isArray(shop.items)?shop.items.map(i=>'<div class="flex justify-between gap-2 text-[11px] text-emerald-100"><span>'+esc(i.name||'Item')+' × '+Number(i.quantity||0)+'</span><b>Rs '+Number(i.line_total||0).toFixed(2)+'</b></div>').join(''):'')+'<div class="text-right text-xs font-black text-[#f4c430]">Shop total: Rs '+Number(shop.subtotal||0).toFixed(2)+'</div></div>').join(''):'')+'<div class="text-right font-black text-[#f4c430]">Purchase total: Rs '+Number(p.total||0).toFixed(2)+'</div><div class="text-[10px] text-emerald-200">Payment: '+esc(p.payment_method||'—')+'</div></article>').join('');
+          return;
+        }
+      }catch(e){console.warn('Marketplace bills:',e);}
+      const source=document.getElementById('portal-purchases');
+      target.innerHTML=source?.innerHTML?.trim()||'<div class="card-3d p-3 text-xs text-emerald-200">No bills found for this customer. Shop-linked bills appear after opening a linked shop dashboard.</div>';
     }
     function marketplaceNavigate(id){if(id==='marketplace-cart-panel')return marketplaceSetPanel('cart');if(id==='marketplace-track-panel'||id==='marketplace-orders-panel')return marketplaceSetPanel('orders');marketplaceSetPanel('shop');}
     function updateLocalClock(){const n=new Date();const clock=document.getElementById('live-clock'),date=document.getElementById('live-date');if(clock)clock.textContent=n.toLocaleTimeString('en-GB',{hour12:false});if(date)date.textContent=n.toLocaleDateString('en-GB');}
