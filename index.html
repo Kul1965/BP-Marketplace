@@ -2443,8 +2443,10 @@
         if(dashboardHome)dashboardHome.textContent='No saved Marketplace orders.';
         return;
       }
-      const cards=visibleResults.map(r=>r.order?marketplaceTrackingCard(r.order,r.local):'<article class="rounded-lg border border-[#185e43] bg-[#04160f] px-3 py-2 text-[11px]"><b class="text-[#f4c430]">'+esc(r.local.code)+'</b><span class="ml-2 text-amber-200">Status temporarily unavailable · '+esc(r.error||'Status unavailable')+'</span></article>');
-      if(host)host.innerHTML=cards.join('');
+      const purchaseGroups=new Map();
+      visibleResults.forEach(r=>{const key=String(r.order?.checkout_id||r.local.checkout_id||r.local.code);if(!purchaseGroups.has(key))purchaseGroups.set(key,[]);purchaseGroups.get(key).push(r);});
+      const cards=[...purchaseGroups.entries()].map(([checkoutId,group])=>{const total=group.reduce((sum,r)=>sum+Number(r.order?.subtotal??r.local.subtotal??0),0);const shopCards=group.map(r=>r.order?marketplaceTrackingCard(r.order,r.local):'<article class="rounded-lg border border-[#185e43] bg-[#04160f] px-3 py-2 text-[11px]"><b class="text-[#f4c430]">'+esc(r.local.code)+'</b><span class="ml-2 text-amber-200">Status temporarily unavailable · '+esc(r.error||'Status unavailable')+'</span></article>').join('');return '<section class="rounded-xl border-2 border-[#d5a72d] bg-[#08291c] p-2.5 space-y-2"><div class="flex items-center justify-between gap-2"><div><b class="text-sm text-[#f4c430]">🧾 One Marketplace Purchase</b><div class="text-[10px] text-emerald-200">'+group.length+' shop order'+(group.length===1?'':'s')+' · '+esc(String(checkoutId).slice(0,18))+'</div></div><b class="text-sm text-[#f4c430]">Rs '+total.toFixed(2)+'</b></div><div class="text-[10px] text-emerald-200">Your checkout is shown as one purchase. Each shop fulfils its own items and delivery status below.</div>'+shopCards+'</section>';}).join('');
+      if(host)host.innerHTML=cards;
       const latest=visibleResults[visibleResults.length-1];
       if(dashboardHome){
         if(latest?.order){
