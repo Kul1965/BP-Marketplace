@@ -343,7 +343,7 @@
     </section>
 <section id="view-customer" class="view hidden space-y-2.5">
       <div id="customer-portal-profile-card" class="card-3d p-3 space-y-3">
-        <div class="flex items-center justify-between gap-2"><h2 class="text-base font-black text-[#f4c430]">👤 My Customer Dashboard</h2><div class="flex items-center gap-1"><a id="customer-dashboard-marketplace-link" href="./?market=1" onclick="this.href=customerMarketplaceUrl()" class="btn-gold inline-flex items-center justify-center px-2 py-2 text-[10px] font-black relative z-10 pointer-events-auto">🛍️ Marketplace</a><button type="button" onclick="customerPortalShared?loadSharedCustomerPortal():renderCustomerPortal()" class="btn-dark px-2 py-1.5 text-[10px]">↻ Refresh</button></div></div>
+        <div class="flex items-center justify-between gap-2"><h2 class="text-base font-black text-[#f4c430]">👤 My Customer Dashboard</h2><div class="flex items-center gap-1"><a id="customer-dashboard-marketplace-link" href="./?market=1" onclick="this.href=customerMarketplaceUrl()" class="btn-gold inline-flex items-center justify-center px-2 py-2 text-[10px] font-black relative z-10 pointer-events-auto">🛍️ Enter KP Marketplace</a><button type="button" onclick="customerPortalShared?loadSharedCustomerPortal():renderCustomerPortal()" class="btn-dark px-2 py-1.5 text-[10px]">↻ Refresh</button></div></div>
         <select id="portal-customer-select" onchange="customerPortalCid=this.value;renderCustomerPortal()" class="inp"></select>
         <div id="portal-customer-profile-row" class="hidden flex items-center gap-3 rounded-2xl border border-[#8a7339] bg-[#104731] p-3">
           <img id="portal-customer-photo" class="w-16 h-16 rounded-full object-cover border-2 border-[#f4c430] bg-[#072619]" src="" alt="Customer photo">
@@ -408,7 +408,7 @@
           </div>
           <div class="flex items-center gap-1.5 min-w-0">
             <img id="marketplace-customer-header-photo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%2308291c'/%3E%3Ctext x='32' y='43' font-size='32' text-anchor='middle'%3E%F0%9F%91%A4%3C/text%3E%3C/svg%3E" alt="Customer photo" class="w-8 h-8 shrink-0 rounded-full object-cover border-2 border-[#f4c430] bg-[#08291c]">
-            <div class="min-w-0 flex-1 text-[9px] font-bold uppercase tracking-wider text-emerald-300 whitespace-nowrap">🛍️ Shop &amp; Buy · Online</div>
+            <div id="marketplace-customer-identity" class="min-w-0 flex-1 text-[9px] font-bold uppercase tracking-wider text-emerald-300 leading-tight">🛍️ Shop &amp; Buy · Online</div>
             <button id="marketplace-customer-auth-toggle" onclick="toggleMarketplaceCustomerAuth()" class="btn-gold px-2 py-2 text-[9px] whitespace-nowrap shrink-0">Login / Register</button>
             <button onclick="copyMarketplaceLink()" class="btn-dark px-2 py-2 text-[9px] whitespace-nowrap shrink-0">↗ Share</button>
           </div>
@@ -1063,9 +1063,13 @@
       const name=document.getElementById('marketplace-customer-header-name'),button=document.getElementById('marketplace-customer-auth-toggle'),photo=document.getElementById('marketplace-customer-header-photo');
       // Prefer the authenticated Marketplace Customer ID over a linked shop's
       // local customer label. QR-only customer links still show their own name.
-      const headerName=String(saved?.name||displayName||'').trim(),headerPhoto=saved?.photo||photoSource||'';
-      const hasCustomerSession=!!(saved?.id||customerPortalShared?.customerId);
+      const linkedShopCustomer=!!(customerPortalShared?.businessId&&customerPortalShared?.customerId);
+      const headerName=String(linkedShopCustomer?(customerPortalShared?.name||displayName||'Customer'):(saved?.name||displayName||'')).trim();
+      const headerPhoto=linkedShopCustomer?(customerPortalShared?.photo||photoSource||saved?.photo||''):(saved?.photo||photoSource||'');
+      const hasCustomerSession=!!(saved?.id||linkedShopCustomer);
+      const identity=document.getElementById('marketplace-customer-identity');
       if(name)name.textContent=headerName?'Welcome, '+headerName:'Welcome, Guest Customer';
+      if(identity)identity.textContent=linkedShopCustomer?'🏪 '+String(customerPortalShared.business||'Shop')+' · CUSTOMER':'🛍️ Shop & Buy · Online';
       if(photo){
         if(headerPhoto&&(String(headerPhoto).startsWith('data:image/')||(String(headerPhoto).startsWith('https://')||String(headerPhoto).startsWith('http://')))){photo.src=headerPhoto;photo.classList.remove('hidden');}
         else{photo.removeAttribute('src');photo.classList.add('hidden');}
@@ -1783,7 +1787,7 @@
     }
     function customerMarketplaceUrl(){
       if(!customerPortalShared)return './?market=1';
-      const p=customerPortalShared,compact={businessId:p.businessId||'',customerId:p.customerId||'',name:p.name||'Customer',phone:p.phone||''};
+      const p=customerPortalShared,compact={businessId:p.businessId||'',business:p.business||'Shop',customerId:p.customerId||'',name:p.name||'Customer',phone:p.phone||'',photo:p.photo||''};
       return './?market=1&customer='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(compact)))));
     }
     function openCustomerMarketplace(){location.href=customerMarketplaceUrl();}
@@ -1808,7 +1812,7 @@
     }
     function openLinkedCustomerDashboard(panel='home'){
       if(!customerPortalShared){toast('Place your first Marketplace order to open your shop Customer Dashboard automatically.');return;}
-      const p=customerPortalShared,compact={businessId:p.businessId||'',customerId:p.customerId||'',name:p.name||'Customer',phone:p.phone||''};
+      const p=customerPortalShared,compact={businessId:p.businessId||'',business:p.business||'Shop',customerId:p.customerId||'',name:p.name||'Customer',phone:p.phone||'',photo:p.photo||''};
       const token=encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(compact)))));
       if(panel==='ratings'||panel==='chat'){
         location.href='./?customer='+token+'&panel='+encodeURIComponent(panel);
