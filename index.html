@@ -1004,6 +1004,9 @@
         const {data,error}=await sb.functions.invoke('customer-profile',{body:{action:'dashboard',id:saved.id,access_key:saved.key}});
         if(error)throw error;if(data?.error)throw new Error(data.error);
         customerProfileShops=Array.isArray(data.shops)?data.shops:[];
+        // Restore only a portrait belonging to the signed-in Customer ID name.
+        const ownPhoto=customerProfileShops.find(p=>String(p.name||'').trim().toLowerCase()===String(saved.name||'').trim().toLowerCase()&&p.photo)?.photo;
+        if(ownPhoto&&!saved.photo){saved.photo=ownPhoto;try{localStorage.setItem('bp_market_customer_profile',JSON.stringify(saved));}catch(e){}}
         const allOrders=customerProfileShops.flatMap(p=>Array.isArray(p.orders)?p.orders:[]);
         const active=allOrders.filter(o=>!['SERVED','COMPLETED','CANCELLED','DELIVERED'].includes(String(o.delivery_status||o.status||'').toUpperCase()));
         const spent=allOrders.reduce((n,o)=>n+Number(o.total||0),0);
@@ -1042,7 +1045,10 @@
       const name=document.getElementById('marketplace-customer-header-name'),button=document.getElementById('marketplace-customer-auth-toggle'),photo=document.getElementById('marketplace-customer-header-photo');
       const headerName=String(displayName||saved?.name||'').trim(),headerPhoto=photoSource||saved?.photo||'';
       if(name)name.textContent=headerName?'Welcome, '+headerName:'Welcome, Guest Customer';
-      if(photo&&(String(headerPhoto).startsWith('data:image/')||/^https?:\/\//i.test(String(headerPhoto))))photo.src=headerPhoto;
+      if(photo){
+        if(headerPhoto&&(String(headerPhoto).startsWith('data:image/')||/^https?:\\/\\//i.test(String(headerPhoto)))){photo.src=headerPhoto;photo.classList.remove('hidden');}
+        else{photo.removeAttribute('src');photo.classList.add('hidden');}
+      }
       if(button){button.textContent=saved?.id?'Logout':'Login / Register';button.onclick=saved?.id?logoutMarketplaceCustomerProfile:toggleMarketplaceCustomerAuth;}
     }
     function toggleMarketplaceCustomerAuth(){
@@ -1782,7 +1788,12 @@
     function openLinkedCustomerDashboard(panel='home'){
       if(!customerPortalShared){toast('Place your first Marketplace order to open your shop Customer Dashboard automatically.');return;}
       const p=customerPortalShared,compact={businessId:p.businessId||'',customerId:p.customerId||'',name:p.name||'Customer',phone:p.phone||''};
-      location.href='./?market=1&customer='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(compact)))))+'&marketPanel='+encodeURIComponent(({home:'shop',cart:'cart',orders:'orders',bills:'bills',ratings:'shop',chat:'shop'})[panel]||'shop');
+      const token=encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(compact)))));
+      if(panel==='ratings'||panel==='chat'){
+        location.href='./?customer='+token+'&panel='+encodeURIComponent(panel);
+        return;
+      }
+      location.href='./?market=1&customer='+token+'&marketPanel='+encodeURIComponent(({home:'shop',cart:'cart',orders:'orders',bills:'bills'})[panel]||'shop');
     }
     function restoreCustomerMarketplaceCart(){
       try{const saved=JSON.parse(localStorage.getItem(customerMarketplaceCartKey())||'[]');marketplaceCart=Array.isArray(saved)?saved.filter(x=>x&&x.key&&x.businessId&&x.productId&&Number(x.qty)>0):[];}catch(e){marketplaceCart=[];}
@@ -1873,7 +1884,7 @@
         if(error)throw error;if(data?.error)throw new Error(data.error);
         p.name=data.customer?.name||p.name;p.phone=data.customer?.phone||p.phone;p.address=data.customer?.address||p.address;p.photo=data.customer?.photo||p.photo;
         p.business=data.business?.name||p.business;p.esewaQr=data.business?.esewaQr||'';p.esewaMerchant=data.business?.esewaMerchant||'';p.esewaId=data.business?.esewaId||'';
-        p.bills=(data.orders||[]).map(o=>({id:o.order_code||o.id||o.order_id,order_code:o.order_code||o.id||o.order_id,customerId:p.customerId,customer_name:o.customer_name||o.customerName||p.name,shop_name:o.shop_name||o.business_name||o.shopName||p.business,time:o.time||o.created_at,status:o.status||'NEW',delivery_status:o.delivery_status||o.deliveryStatus||(String(o.status||'').toUpperCase()==='ON_THE_WAY'?'PICKED_UP':''),delivery_staff:o.delivery_staff||o.deliveryStaff||o.porter||'',porter:o.porter||o.delivery_staff||'',delivery_otp:o.delivery_otp||o.deliveryOtp||o.otp||'',total:o.total??o.subtotal,payment:o.payment||o.payment_method,rating:o.rating,review:o.review,items:(o.items||[]).map(i=>({name:i.name||i.product_name||'Item',qty:i.qty??i.quantity??0,price:i.price??i.unit_price??0,line_total:i.line_total??(Number(i.price??i.unit_price??0)*Number(i.qty??i.quantity??0))}))}));
+        p.bills=(data.orders||[]).map(o=>({id:o.id||o.order_id||o.order_code,order_code:o.order_code||o.id||o.order_id,customerId:p.customerId,customer_name:o.customer_name||o.customerName||p.name,shop_name:o.shop_name||o.business_name||o.shopName||p.business,time:o.time||o.created_at,status:o.status||'NEW',delivery_status:o.delivery_status||o.deliveryStatus||(String(o.status||'').toUpperCase()==='ON_THE_WAY'?'PICKED_UP':''),delivery_staff:o.delivery_staff||o.deliveryStaff||o.porter||'',porter:o.porter||o.delivery_staff||'',delivery_otp:o.delivery_otp||o.deliveryOtp||o.otp||'',total:o.total??o.subtotal,payment:o.payment||o.payment_method,rating:o.rating,review:o.review,items:(o.items||[]).map(i=>({name:i.name||i.product_name||'Item',qty:i.qty??i.quantity??0,price:i.price??i.unit_price??0,line_total:i.line_total??(Number(i.price??i.unit_price??0)*Number(i.qty??i.quantity??0))}))}));
         p.chat=Array.isArray(data.chat)?data.chat:[];
         p.products=Array.isArray(data.products)?data.products:[];
         if(status)status.textContent='ONLINE · Shop products, orders, bills and chat synced';
