@@ -54,8 +54,8 @@
     body.customer-public > main { padding-top:16px !important; padding-bottom:24px !important; max-width:640px; }
     body.customer-public > main > .view:not(#view-customer) { display:none !important; }
     body.customer-public #view-customer { display:block !important; }
-    body.customer-public #portal-customer-select, body.customer-public #portal-customer-photo-file { display:none !important; }
-    body.customer-public #view-customer label:has(#portal-customer-photo-file) { display:none !important; }
+    body.customer-public #portal-customer-select { display:none !important; }
+    body.customer-public #view-customer label:has(#portal-customer-photo-file) { display:block !important; }
     body.customer-public > main { padding-bottom:84px !important; }
     body.customer-public #customer-portal-nav { position:fixed; z-index:45; left:0; right:0; bottom:0; background:rgba(5,29,20,.98); border-top:1px solid #185e43; padding:7px 4px calc(7px + env(safe-area-inset-bottom)); }
     body.customer-public #customer-portal-nav button { min-width:0; font-weight:800; }
@@ -343,10 +343,10 @@
     </section>
 <section id="view-customer" class="view hidden space-y-2.5">
       <div id="customer-portal-profile-card" class="card-3d p-3 space-y-3">
-        <div class="flex items-center justify-between gap-2"><h2 class="text-base font-black text-[#f4c430]">👤 My Customer Dashboard</h2><div class="flex items-center gap-1"><a id="customer-dashboard-marketplace-link" href="./?market=1" onclick="this.href=customerMarketplaceUrl()" class="btn-gold inline-flex items-center justify-center px-2 py-2 text-[10px] font-black relative z-10 pointer-events-auto">🛍️ Enter KP Marketplace</a><button type="button" onclick="customerPortalShared?loadSharedCustomerPortal():renderCustomerPortal()" class="btn-dark px-2 py-1.5 text-[10px]">↻ Refresh</button></div></div>
+        <div class="flex items-center justify-between gap-2 flex-wrap"><h2 class="text-base font-black text-[#f4c430]">👤 My Customer Dashboard</h2><div class="flex items-center gap-1"><a id="customer-dashboard-marketplace-link" href="./?market=1" onclick="this.href=customerMarketplaceUrl()" class="btn-gold inline-flex items-center justify-center px-2 py-2 text-[10px] font-black relative z-10 pointer-events-auto">🛍️ Enter KP Marketplace</a><button type="button" onclick="customerPortalShared?loadSharedCustomerPortal():renderCustomerPortal()" class="btn-dark px-2 py-1.5 text-[10px]">↻ Refresh</button><button type="button" onclick="exitLinkedCustomerDashboard()" class="btn-dark px-2 py-1.5 text-[10px] text-rose-200 border border-rose-400">Logout</button></div></div>
         <select id="portal-customer-select" onchange="customerPortalCid=this.value;renderCustomerPortal()" class="inp"></select>
         <div id="portal-customer-profile-row" class="hidden flex items-center gap-3 rounded-2xl border border-[#8a7339] bg-[#104731] p-3">
-          <img id="portal-customer-photo" class="w-16 h-16 rounded-full object-cover border-2 border-[#f4c430] bg-[#072619]" src="" alt="Customer photo">
+          <div class="relative w-16 h-16 shrink-0"><img id="portal-customer-photo" class="w-16 h-16 rounded-full object-cover border-2 border-[#f4c430] bg-[#072619]" src="" alt="Customer photo" style="display:none"><div id="portal-customer-photo-placeholder" class="w-16 h-16 rounded-full border-2 border-[#f4c430] bg-[#072619] flex items-center justify-center text-2xl">👤</div></div>
           <div class="min-w-0 flex-1"><b id="portal-customer-name" class="text-[#f4c430] text-base"></b><div id="portal-customer-phone" class="text-xs"></div><div id="portal-customer-address" class="text-xs"></div></div>
         </div>
         <label id="portal-customer-photo-label" class="hidden text-xs">Update customer photo<input id="portal-customer-photo-file" type="file" accept="image/*" class="inp mt-1"></label>
@@ -1956,11 +1956,16 @@
       }catch(e){if(status)status.textContent='Message not sent: '+(e.message||'Please retry');}
       finally{if(button){button.disabled=false;button.textContent='Send';}}
     }
+    function exitLinkedCustomerDashboard(){
+      customerPortalShared=null;
+      const clean=location.origin+location.pathname+'?market=1';
+      location.replace(clean);
+    }
     function renderCustomerPortal(){
       if(customerPortalShared){
-        const p=customerPortalShared,sel=document.getElementById('portal-customer-select');sel.classList.add('hidden');document.getElementById('portal-customer-profile-row').classList.remove('hidden');document.getElementById('portal-customer-photo-label').classList.add('hidden');document.getElementById('portal-customer-photo-file').classList.add('hidden');
+        const p=customerPortalShared,sel=document.getElementById('portal-customer-select');sel.classList.add('hidden');document.getElementById('portal-customer-profile-row').classList.remove('hidden');document.getElementById('portal-customer-photo-label').classList.remove('hidden');document.getElementById('portal-customer-photo-file').classList.remove('hidden');
         document.getElementById('portal-customer-name').textContent=p.name||'Customer';document.getElementById('portal-customer-phone').textContent=p.phone||'';document.getElementById('portal-customer-address').textContent=p.address||'';
-        const img=document.getElementById('portal-customer-photo');img.src=p.photo||'';
+        const img=document.getElementById('portal-customer-photo'),placeholder=document.getElementById('portal-customer-photo-placeholder');if(p.photo){img.src=p.photo;img.style.display='';if(placeholder)placeholder.classList.add('hidden');}else{img.removeAttribute('src');img.style.display='none';if(placeholder)placeholder.classList.remove('hidden');}
         const bills=Array.isArray(p.bills)?p.bills:[];document.getElementById('portal-order-count').textContent=bills.length;document.getElementById('portal-spent').textContent=fmt(bills.reduce((n,x)=>n+Number(x.total||0),0));document.getElementById('portal-rating').textContent='—';
         const billCards=bills.length?bills.map(o=>'<div class="rounded-xl border border-[#185e43] bg-[#04160f] p-2.5 space-y-1.5"><div class="flex justify-between gap-2"><b class="text-xs text-[#f4c430]">'+esc(o.order_code||o.id||'Bill')+'</b><b class="text-xs">'+fmt(o.total)+'</b></div><div class="rounded-lg border border-[#185e43] bg-[#08291c] p-2 text-[11px]"><div><span class="text-emerald-300">Customer:</span> <b class="text-white">'+esc(o.customer_name||p.name||'Customer')+'</b></div><div><span class="text-emerald-300">Shop:</span> <b class="text-white">'+esc(o.shop_name||p.business||'Shop')+'</b></div></div><div class="text-[10px] text-emerald-200">'+esc(o.time||'')+' · '+esc(marketplaceStatusLabels[String(o.status||'').toUpperCase()]||o.status||'')+' · '+esc(o.payment||'')+'</div><div class="text-[11px] mt-1">'+(o.items||[]).map(i=>esc(i.name)+' × '+Number(i.qty||0)+' · '+fmt(Number(i.line_total??(Number(i.price||0)*Number(i.qty||0))))).join('<br>')+'</div><div class="flex justify-between border-t border-[#185e43] pt-1 text-xs font-black"><span>Grand Total</span><span class="text-[#f4c430]">'+fmt(o.total)+'</span></div></div>').join(''):'<div class="text-xs">No purchase history in this link.</div>';
         document.getElementById('portal-purchases').innerHTML=billCards;
@@ -1992,7 +1997,7 @@
     function rateCustomerOrder(id,n){const o=biz().orders.find(x=>x.id===id);if(!o)return;o.rating=Math.max(1,Math.min(5,Number(n)||5));save();renderCustomerPortal();}
     function saveCustomerReview(id){const o=biz().orders.find(x=>x.id===id);if(!o)return;o.review=document.getElementById('portal-review-'+id)?.value.trim()||'';save();toast(cloudReady?'Rating saved on device · syncing online':'Rating saved on this device');renderCustomerPortal();}
     function openCustomerBillLink(id){const b=biz(),o=b.orders.find(x=>x.id===id);if(!o)return toast('Bill not found');openPrint(buildInvoiceHtml(b,o));}
-    document.getElementById('portal-customer-photo-file').addEventListener('change',e=>{const f=e.target.files?.[0],c=biz().customers.find(x=>x.id===customerPortalCid);if(!f||!c)return;compressImage(f,320,u=>{c.img=u;save();renderCustomerPortal();toast('Customer photo updated');});});
+    document.getElementById('portal-customer-photo-file').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;if(customerPortalShared){try{compressImage(file,320,async photo=>{try{const {data,error}=await sb.functions.invoke('customer-portal',{body:{action:'update_photo',business_id:customerPortalShared.businessId,customer_id:customerPortalShared.customerId,phone:customerPortalShared.phone,photo}});if(error)throw error;if(data?.error)throw new Error(data.error);customerPortalShared.photo=data.photo||photo;renderCustomerPortal();toast('Customer photo saved');}catch(err){toast('Photo not saved: '+(err.message||'Please retry'));}});}catch(err){toast('Could not prepare customer photo');}}else{const customer=biz().customers.find(x=>x.id===customerPortalCid);if(!customer)return;compressImage(file,320,u=>{customer.img=u;save();renderCustomerPortal();toast('Customer photo updated');});}e.target.value='';});
 
     function ensureDeliveryStaff(b){if(!Array.isArray(b.deliveryStaff))b.deliveryStaff=[];(b.porters||[]).forEach(name=>{if(!b.deliveryStaff.some(s=>s.name===name))b.deliveryStaff.push({id:'drv_'+Math.random().toString(36).slice(2,9),name,phone:'',address:'',hourlyRate:0,photo:'',duty:false,dutySessions:[],salaryPayments:[]});});b.porters=b.deliveryStaff.map(s=>s.name);b.deliveryStaff.forEach(s=>{if(!Array.isArray(s.dutySessions))s.dutySessions=[];if(!Array.isArray(s.salaryPayments))s.salaryPayments=[];if(!s.duty&&s.dutySessions.length===0)s.salaryPayments=[];});return b.deliveryStaff;}
     function deliveryTotals(s){const ms=(s.dutySessions||[]).reduce((n,x)=>n+Math.max(0,Number(x.end||Date.now())-Number(x.start||0)),0),hours=ms/3600000,earned=hours*Number(s.hourlyRate||0),paid=(s.salaryPayments||[]).reduce((n,x)=>n+Number(x.amount||0),0);return {hours,earned,paid,balance:Math.max(0,earned-paid)};}
