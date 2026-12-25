@@ -1083,10 +1083,13 @@
       const name=document.getElementById('marketplace-customer-header-name'),button=document.getElementById('marketplace-customer-auth-toggle'),photo=document.getElementById('marketplace-customer-header-photo');
       // Prefer the authenticated Marketplace Customer ID over a linked shop's
       // local customer label. QR-only customer links still show their own name.
-      const linkedShopCustomer=!!(customerPortalShared?.businessId&&customerPortalShared?.customerId);
-      const headerName=String(linkedShopCustomer?(customerPortalShared?.name||displayName||'Customer'):(saved?.name||displayName||'')).trim();
-      const headerPhoto=linkedShopCustomer?(customerPortalShared?.photo||photoSource||saved?.photo||''):(saved?.photo||photoSource||'');
-      const hasCustomerSession=!!(saved?.id||linkedShopCustomer);
+      const linkedShopCustomer=!!(customerPortalShared?.businessId&&customerPortalShared?.customerId&&customerPortalShared?.phone);
+      // A cached display name alone is not a login. Only a verified Customer ID
+      // profile (id + access key) or an explicit shop QR identity may be shown.
+      const validCustomerProfile=!!(saved?.id&&saved?.key);
+      const headerName=String(linkedShopCustomer?(customerPortalShared?.name||displayName||'Customer'):(validCustomerProfile?(saved?.name||'Customer'):'' )).trim();
+      const headerPhoto=linkedShopCustomer?(customerPortalShared?.photo||photoSource||''):(validCustomerProfile?(saved?.photo||photoSource||''):'');
+      const hasCustomerSession=validCustomerProfile||linkedShopCustomer;
       const identity=document.getElementById('marketplace-customer-identity');
       if(name)name.textContent=headerName?'Welcome, '+headerName:'Welcome, Guest Customer';
       if(identity)identity.textContent=linkedShopCustomer?'🏪 '+String(customerPortalShared.business||'Shop')+' · CUSTOMER':'🛍️ Shop & Buy · Online';
@@ -1838,13 +1841,13 @@
       marketplaceSetPanel('account');
       const linked=customerPortalShared?.businessId&&customerPortalShared?.customerId?customerPortalShared:null;
       const user=cloudUser?.user_metadata?.account_type==='marketplace_customer'?cloudUser:null;
-      const hasSavedCustomer=!!(saved?.id||saved?.name||saved?.phone);
+      const hasSavedCustomer=!!(saved?.id&&saved?.key);
       const name=document.getElementById('marketplace-account-name'),phone=document.getElementById('marketplace-account-phone'),shop=document.getElementById('marketplace-account-shop'),photo=document.getElementById('marketplace-account-photo'),message=document.getElementById('marketplace-account-message'),authButton=document.querySelector('#marketplace-account-panel button[onclick="toggleMarketplaceCustomerAuth()"]');
-      const customerName=user?(user.user_metadata?.full_name||user.user_metadata?.username||'Customer'):(saved?.name||linked?.name||'Guest Customer');
+      const customerName=user?(user.user_metadata?.full_name||user.user_metadata?.username||'Customer'):(hasSavedCustomer?saved.name:(linked?.name||'Guest Customer'));
       if(name)name.textContent=customerName;
       if(phone)phone.textContent=user?(user.phone||user.user_metadata?.phone||'Marketplace account'):(saved?.phone||linked?.phone||'Not signed in');
       if(shop)shop.textContent=linked?'🏪 '+(linked.business||'Shop')+' · linked shop customer':'';
-      const image=user?.user_metadata?.photo_url||saved?.photo||saved?.img||linked?.photo||'';
+      const image=user?.user_metadata?.photo_url||(hasSavedCustomer?(saved?.photo||saved?.img||''):'')||linked?.photo||'';
       if(photo&&image)photo.src=image;
       if(message)message.textContent=user?'Your Marketplace customer account is active.':(hasSavedCustomer||linked)?'Your customer profile is active. Your saved details and photo are shown here.':'You are browsing as a guest.';
       if(authButton){authButton.classList.toggle('hidden',!!(user||hasSavedCustomer||linked));}
