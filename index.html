@@ -633,7 +633,7 @@
   <div class="rounded-lg border border-[#185e43] bg-[#04160f] p-2"><div class="text-[10px] font-bold text-[#f4c430]">POS → Marketplace Catalog</div><p id="marketplace-catalog-status" class="text-[10px] text-emerald-200 mt-1">Checking synced products…</p><p class="text-[9px] text-emerald-300 mt-1">Add or edit products in Stock. Saving POS stock automatically updates the Marketplace catalog.</p></div>
   <div class="rounded-xl border border-[#24664c] bg-[#04160f] p-3 space-y-2">
     <h4 class="text-xs font-black text-[#f4c430]">📦 Marketplace Supply Records</h4>
-    <p class="text-[9px] text-emerald-300">Record stock/products supplied by this shop. This ledger does not change POS stock.</p>
+    <p class="text-[9px] text-emerald-300">Quantity is recorded automatically whenever POS stock is added or increased. No need to remember it. The form below is only for an older or manual supply record.</p>
     <input id="marketplace-supply-product" class="inp" maxlength="120" list="marketplace-supply-product-options" placeholder="Choose or type POS product" autocomplete="off" onchange="autofillMarketplaceSupplyProduct()" oninput="autofillMarketplaceSupplyProduct()"><datalist id="marketplace-supply-product-options"></datalist>
     <div class="grid grid-cols-2 gap-2"><input id="marketplace-supply-qty" class="inp" type="number" min="0.001" step="0.001" placeholder="Quantity"><input id="marketplace-supply-cost" class="inp" type="number" min="0" step="0.01" placeholder="Unit cost"></div>
     <input id="marketplace-supply-reference" class="inp" maxlength="100" placeholder="Reference / invoice (optional)">
@@ -1799,10 +1799,14 @@
       const b=biz(), id=document.getElementById('mp-id').value, name=document.getElementById('mp-name').value.trim();
       const sku=document.getElementById('mp-sku').value.trim()||'SKU';
       if(!name) return toast('Enter name');
+      const existing=id?b.products.find(x=>x.id===id):null,oldStock=Number(existing?.stock||0);
       const item={id:id||('p_'+Date.now()),name,sku,cat:document.getElementById('mp-cat').value.trim()||'General',buy:Number(document.getElementById('mp-buy').value||0),sell:Number(document.getElementById('mp-sell').value||0),stock:Number(document.getElementById('mp-stock').value||0),sold:0,img:tempProdImg};
-      if(id){ const i=b.products.findIndex(x=>x.id===id); if(i>=0){ item.sold=b.products[i].sold||0; b.products[i]=item; } }
+      if(existing){item.sold=existing.sold||0;const i=b.products.findIndex(x=>x.id===id);b.products[i]=item;}
       else b.products.unshift(item);
-      stopCam(); closeModal('modal-prod'); save(); render(); toast(cloudReady?'Saved on device · syncing online':'Saved on this device');
+      const supplied=Math.max(0,Number(item.stock)-oldStock);
+      stopCam(); closeModal('modal-prod'); save(); render();
+      if(supplied>0)recordMarketplaceAutoSupply(item,supplied,'POS stock added');
+      toast(cloudReady?'Saved on device · syncing online':'Saved on this device');
     }
     function viewProd(id){
       const p=biz().products.find(x=>x.id===id); if(!p) return;
@@ -1818,7 +1822,7 @@
       openModal('modal-prod-view');
     }
     function delProd(id){ if(!confirm('Delete this item?')) return; biz().products=biz().products.filter(x=>x.id!==id); save(); render(); toast('Deleted'); }
-    function restock(id){ const p=biz().products.find(x=>x.id===id); if(p){ p.stock+=5; save(); render(); } }
+    function restock(id){ const p=biz().products.find(x=>x.id===id); if(p){ p.stock+=5; save(); render(); recordMarketplaceAutoSupply(p,5,'POS quick restock +5'); } }
 
     let customerManageId='';
     function openCustModal(){document.getElementById('mc-name').value='';document.getElementById('mc-phone').value='';document.getElementById('mc-addr').value='';openModal('modal-cust');}
@@ -2616,6 +2620,15 @@
       const name=input.value.trim().toLocaleLowerCase(),products=Array.isArray(biz()?.products)?biz().products:[];
       const match=products.find(p=>String(p?.name||'').trim().toLocaleLowerCase()===name);
       if(match){cost.value=Number(match.buy||0).toFixed(2);const status=document.getElementById('marketplace-supply-status');if(status)status.textContent='POS product selected · buy cost filled automatically. Enter the quantity supplied.';}
+    }
+    async function recordMarketplaceAutoSupply(product,quantity,note){
+      if(!cloudReady||!cloudUser||!biz()?.id||!product||!(quantity>0))return;
+      try{
+        const {error}=await sb.from('marketplace_supply_records').insert({business_id:biz().id,product_name:String(product.name||'Product'),quantity:Number(quantity),unit_cost:Number(product.buy||0),reference:'AUTO-POS-STOCK',notes:note||'Automatically recorded from POS stock increase',recorded_by:cloudUser.id});
+        if(error)throw error;
+        const status=document.getElementById('marketplace-supply-status');if(status)status.textContent='Automatically recorded '+quantity+' supplied unit(s) from POS stock update.';
+        await loadMarketplaceSupplyRecords();
+      }catch(e){console.warn('Automatic Marketplace supply record:',e);const status=document.getElementById('marketplace-supply-status');if(status)status.textContent='POS stock saved; automatic supply sync pending: '+(e.message||'connect online');}
     }
     async function loadMarketplaceSupplyRecords(){const host=document.getElementById('marketplace-supply-list');if(!host)return;if(!cloudReady||!biz()?.id){host.textContent='Connect online to view supply records.';return;}host.textContent='Loading supply history…';try{const {data,error}=await sb.from('marketplace_supply_records').select('id,product_name,quantity,unit_cost,total_cost,supplied_at,reference').eq('business_id',biz().id).order('supplied_at',{ascending:false}).limit(50);if(error)throw error;host.innerHTML=(data||[]).length?(data||[]).map(x=>'<div class="rounded-lg border border-[#185e43] p-2"><div class="flex justify-between gap-2"><b>'+esc(x.product_name)+'</b><b>Qty '+Number(x.quantity).toLocaleString()+'</b></div><div class="text-emerald-200">Unit cost Rs '+Number(x.unit_cost).toFixed(2)+' · Total Rs '+Number(x.total_cost).toFixed(2)+'</div><div class="text-emerald-300">'+new Date(x.supplied_at).toLocaleString()+(x.reference?' · Ref '+esc(x.reference):'')+'</div></div>').join(''):'<p class="text-emerald-300">No supply records yet.</p>';}catch(e){host.textContent='Could not load supply history: '+(e.message||'Please retry.');console.warn('Marketplace supply records:',e);}}
     async function addMarketplaceSupplyRecord(){const status=document.getElementById('marketplace-supply-status'),button=document.getElementById('marketplace-supply-save'),product=document.getElementById('marketplace-supply-product').value.trim(),quantity=Number(document.getElementById('marketplace-supply-qty').value),unitCost=Number(document.getElementById('marketplace-supply-cost').value||0),reference=document.getElementById('marketplace-supply-reference').value.trim(),notes=document.getElementById('marketplace-supply-notes').value.trim();if(!cloudReady||!cloudUser||!biz()?.id){if(status)status.textContent='Sign in online as this shop owner/admin first.';return;}if(product.length<2||product.length>120||!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(unitCost)||unitCost<0){if(status)status.textContent='Enter a product name, positive quantity and valid unit cost.';return;}button.disabled=true;button.textContent='Saving…';if(status)status.textContent='Saving supply record…';try{const {error}=await sb.from('marketplace_supply_records').insert({business_id:biz().id,product_name:product,quantity,unit_cost:unitCost,reference:reference||null,notes:notes||null,recorded_by:cloudUser.id});if(error)throw error;document.getElementById('marketplace-supply-product').value='';document.getElementById('marketplace-supply-qty').value='';document.getElementById('marketplace-supply-cost').value='';document.getElementById('marketplace-supply-reference').value='';document.getElementById('marketplace-supply-notes').value='';if(status)status.textContent='Supply record saved.';await loadMarketplaceSupplyRecords();toast('Supply record saved');}catch(e){if(status)status.textContent='Save failed: '+(e.message||'Please retry.');console.warn('Marketplace supply save:',e);}finally{button.disabled=false;button.textContent='Save Supply Record';}}
