@@ -469,6 +469,12 @@
           </div>
         </div>
       </div>
+      <div id="marketplace-rating-panel" class="marketplace-panel hidden space-y-2">
+        <div class="card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">⭐ Rate your purchase</h3><p id="marketplace-rating-help" class="text-xs text-emerald-200">Your completed shop purchases will appear here for rating.</p><div id="marketplace-rating-slot"></div></div>
+      </div>
+      <div id="marketplace-chat-panel" class="marketplace-panel hidden space-y-2">
+        <div class="card-3d p-3 space-y-2"><h3 class="text-sm font-black text-[#f4c430]">💬 Shop Chat</h3><p id="marketplace-chat-help" class="text-xs text-emerald-200">Open a conversation with a shop after placing an order.</p><div id="marketplace-chat-slot"></div></div>
+      </div>
     </section>
     <!-- MORE -->
     <section id="view-more" class="view hidden space-y-2.5">
@@ -1861,11 +1867,21 @@
       if(user||hasSavedCustomer||linked){const auth=document.getElementById('marketplace-customer-auth-slot');if(auth)auth.classList.add('hidden');}
       if(linked&&!linked.photo){loadSharedCustomerPortal().then(()=>{const current=document.getElementById('marketplace-account-photo');if(current&&customerPortalShared?.photo)current.src=customerPortalShared.photo;});}
     }
-    function openMarketplaceCustomerFeature(feature){
+    async function openMarketplaceCustomerFeature(feature){
+      const panel=feature==='rating'?'rating':'chat';
       if(!customerPortalShared){try{const saved=JSON.parse(localStorage.getItem('bp_market_last_shop_customer')||'null');if(saved?.businessId&&saved?.customerId&&saved?.phone)customerPortalShared=saved;}catch(e){}}
-      if(!customerPortalShared){toast('Place your first Marketplace order to open your shop bills, rating and chat.');return;}
-      const panel=({bill:'bills',rating:'ratings',chat:'chat',dashboard:'home'})[feature]||'home';
-      openLinkedCustomerDashboard(panel);
+      marketplaceSetPanel(panel);
+      const slot=document.getElementById(panel==='rating'?'marketplace-rating-slot':'marketplace-chat-slot');
+      const help=document.getElementById(panel==='rating'?'marketplace-rating-help':'marketplace-chat-help');
+      if(!slot)return;
+      if(!customerPortalShared?.businessId||!customerPortalShared?.customerId||!customerPortalShared?.phone){
+        slot.innerHTML='<div class="rounded-xl border border-dashed border-[#185e43] p-3 text-xs text-emerald-200">This feature becomes available after you place an order with a shop. Your shop conversation and purchase rating will appear here.</div>';
+        return;
+      }
+      const source=document.getElementById(panel==='rating'?'cpanel-ratings':'cpanel-chat');
+      if(source){slot.appendChild(source);source.classList.remove('hidden');source.classList.remove('customer-panel');}
+      if(help)help.textContent=panel==='rating'?'Select stars and submit a review for your shop purchase.':'Send a message directly to the shop for this purchase.';
+      try{await loadSharedCustomerPortal();}catch(e){console.warn('Marketplace customer feature load:',e);}
     }
     function openLinkedCustomerDashboard(panel='home'){
       if(!customerPortalShared){toast('Place your first Marketplace order to open your shop Customer Dashboard automatically.');return;}
@@ -2614,7 +2630,7 @@
       for(const [id,value] of fields){const el=document.getElementById(id);if(el&&!el.value.trim()&&String(value||'').trim())el.value=String(value).trim();}
     }
     function marketplaceSetPanel(panel){
-      const ids={shop:'marketplace-shop-panel',cart:'marketplace-cart-panel',orders:'marketplace-orders-panel',bills:'marketplace-bills-panel',account:'marketplace-account-panel'};
+      const ids={shop:'marketplace-shop-panel',cart:'marketplace-cart-panel',orders:'marketplace-orders-panel',bills:'marketplace-bills-panel',rating:'marketplace-rating-panel',chat:'marketplace-chat-panel',account:'marketplace-account-panel'};
       Object.values(ids).forEach(id=>document.getElementById(id)?.classList.add('hidden'));
       document.getElementById(ids[panel]||ids.shop)?.classList.remove('hidden');
       document.querySelectorAll('[data-market-panel]').forEach(btn=>{const active=btn.dataset.marketPanel===panel;btn.classList.toggle('text-[#f4c430]',active);btn.classList.toggle('text-emerald-100',!active);btn.classList.toggle('bg-[#174a34]',active);});
@@ -2697,8 +2713,8 @@
       <button data-market-panel="cart" onclick="marketplaceSetPanel('cart')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">🛒<span id="marketplace-nav-cart-count" class="block">Cart</span></button>
       <button data-market-panel="orders" onclick="marketplaceSetPanel('orders')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">📦<span class="block">Status</span></button>
       <button data-market-panel="bills" onclick="marketplaceSetPanel('bills')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">🧾<span class="block">Bills</span></button>
-      <button onclick="openMarketplaceCustomerFeature('rating')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">⭐<span class="block">Rating</span></button>
-      <button onclick="openMarketplaceCustomerFeature('chat')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">💬<span class="block">Chat</span></button>
+      <button data-market-panel="rating" onclick="openMarketplaceCustomerFeature('rating')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">⭐<span class="block">Rating</span></button>
+      <button data-market-panel="chat" onclick="openMarketplaceCustomerFeature('chat')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">💬<span class="block">Chat</span></button>
       <button onclick="openMarketplaceAccountPanel()" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">👤<span class="block">Account</span></button>
     </div>
   </nav>
