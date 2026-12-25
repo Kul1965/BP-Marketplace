@@ -562,6 +562,15 @@
       </div>
 
       <div id="m-settings" class="m-panel hidden card-3d p-3.5 space-y-3"><h3 class="text-sm font-black text-[#f4c430]">Shop &amp; App Settings</h3>
+<div class="rounded-xl border border-[#2dd4bf] bg-[#04160f] p-3 space-y-2">
+  <div class="flex items-center justify-between gap-2"><div><h4 class="text-xs font-black text-[#f4c430]">👤 KP Marketplace · One Customer Dashboard QR</h4><p class="text-[10px] text-emerald-200 mt-1">एक ही QR सभी customers के लिए। Customer scan करके KP Marketplace खोलेगा और अपना Login / Register करेगा।</p></div><button type="button" id="universal-customer-qr-toggle" onclick="toggleUniversalCustomerQr()" class="btn-gold px-3 py-2 text-[10px] whitespace-nowrap">Show QR</button></div>
+  <div id="universal-customer-qr-panel" class="hidden space-y-2">
+    <div id="universal-customer-qr-code" class="mx-auto w-fit rounded-xl bg-white p-3"></div>
+    <p id="universal-customer-qr-link" class="break-all rounded-lg border border-[#185e43] bg-[#08291c] p-2 text-[10px] text-emerald-100"></p>
+    <button type="button" onclick="copyUniversalCustomerDashboardLink()" class="btn-mint w-full py-2 text-xs">🔗 Copy Customer Dashboard Link</button>
+    <p class="text-[9px] text-emerald-300">यह shared QR है—हर customer के लिए अलग QR बनाने की जरूरत नहीं। Existing customer orders और bills सुरक्षित रहेंगे।</p>
+  </div>
+</div>
 <label class="block text-xs">App name (header &amp; browser tab)<input id="set-app-name" class="inp mt-1" maxlength="40" placeholder="My POS App"></label><label class="block text-xs">Admin name<input id="set-admin-name" class="inp mt-1" maxlength="60" placeholder="Enter admin name"></label><label class="block text-xs">Shop name<input id="set-shop-name" class="inp mt-1"></label><label class="block text-xs">Tagline<input id="set-shop-tag" class="inp mt-1"></label><label class="block text-xs">Phone<input id="set-shop-phone" class="inp mt-1"></label><label class="block text-xs">Address<input id="set-shop-address" class="inp mt-1"></label>
 <div class="border border-[#24664c] rounded-xl p-3 space-y-2">
   <div><h4 class="text-xs font-black text-[#f4c430]">🛍️ Marketplace Pickup Location</h4><p class="text-[10px] text-emerald-200 mt-1">Set this business location so nearby customers and the automatic pickup system can find this shop. Existing POS stock stays in this business.</p></div>
@@ -1752,14 +1761,30 @@
           </div>
         </div>`).join('');
     }
+    function universalCustomerDashboardUrl(){return location.origin+location.pathname+'?market=1';}
+    function renderUniversalCustomerDashboardQr(){
+      const link=universalCustomerDashboardUrl(),host=document.getElementById('universal-customer-qr-code'),url=document.getElementById('universal-customer-qr-link');
+      if(url)url.textContent=link;
+      if(host){host.innerHTML='';try{if(typeof QRCode==='undefined')throw new Error('QR library unavailable');new QRCode(host,{text:link,width:230,height:230,correctLevel:QRCode.CorrectLevel.M});if(!host.querySelector('canvas, img'))throw new Error('QR not rendered');}catch(e){host.innerHTML='<div class="max-w-[230px] text-center text-xs text-rose-700 p-3">QR unavailable. Copy the customer link below.</div>';console.warn('Universal customer QR:',e);}}
+    }
+    function toggleUniversalCustomerQr(){
+      const panel=document.getElementById('universal-customer-qr-panel'),button=document.getElementById('universal-customer-qr-toggle');
+      if(!panel||!button)return;
+      const show=panel.classList.contains('hidden');
+      panel.classList.toggle('hidden',!show);
+      button.textContent=show?'Hide QR':'Show QR';
+      if(show)renderUniversalCustomerDashboardQr();
+    }
+    function copyUniversalCustomerDashboardLink(){
+      const value=universalCustomerDashboardUrl();
+      if(navigator.clipboard?.writeText)navigator.clipboard.writeText(value).then(()=>toast('Shared Customer Dashboard link copied')).catch(()=>prompt('Copy customer dashboard link',value));
+      else prompt('Copy customer dashboard link',value);
+    }
     function openCustomerDashboardQr(customerId){
-      const b=biz(),c=(b.customers||[]).find(x=>String(x.id)===String(customerId));
-      if(!c)return toast('Customer not found');
-      if(!b.id)return toast('Shop ID unavailable');
-      const payload={businessId:b.id,customerId:c.id,name:String(c.name||'Customer').slice(0,40),phone:String(c.phone||'').slice(0,20)};
-      const link=location.origin+location.pathname+'?customer='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(payload)))));
-      const title=document.getElementById('customer-qr-title'),url=document.getElementById('customer-qr-link'),host=document.getElementById('customer-qr-code');
-      if(title)title.textContent=(c.name||'Customer')+' · Customer Dashboard';
+      const customer=(biz().customers||[]).find(x=>String(x.id)===String(customerId));
+      if(!customer)return toast('Customer not found');
+      const title=document.getElementById('customer-qr-title'),url=document.getElementById('customer-qr-link'),host=document.getElementById('customer-qr-code'),link=universalCustomerDashboardUrl();
+      if(title)title.textContent='KP Marketplace · Shared Customer Dashboard';
       if(url)url.textContent=link;
       if(host){host.innerHTML='';try{if(typeof QRCode==='undefined')throw new Error('QR library unavailable');new QRCode(host,{text:link,width:230,height:230,correctLevel:QRCode.CorrectLevel.M});if(!host.querySelector('canvas, img'))throw new Error('QR not rendered');}catch(e){host.innerHTML='<div class="text-center text-xs text-rose-700 p-3">QR unavailable. Use Copy Customer Link below.</div>';console.warn('Customer QR generation:',e);}}
       document.getElementById('modal-customer-qr')?.classList.remove('hidden');
