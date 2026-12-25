@@ -403,11 +403,12 @@
             <div class="w-10 h-10 shrink-0 rounded-xl bg-[#f4c430] text-[#062217] flex items-center justify-center text-xl font-black">KP</div>
             <div class="min-w-0 flex-1">
               <h2 class="text-base sm:text-lg font-black whitespace-nowrap" style="color:#ffd54a;letter-spacing:.01em;text-shadow:0 1px 0 #9a6500,0 2px 0 #754900,0 3px 5px rgba(0,0,0,.85),0 0 12px rgba(255,190,35,.35);">KP Marketplace</h2>
-              <div class="text-[9px] font-bold uppercase tracking-wider text-emerald-300">Shop &amp; Buy · Online</div>
+              <p id="marketplace-customer-header-name" class="text-[10px] font-semibold text-emerald-100 whitespace-nowrap overflow-hidden text-ellipsis">Welcome, Guest Customer</p>
+              <div class="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-emerald-300"><span aria-hidden="true">🛍️</span><span>Shop &amp; Buy · Online</span></div>
             </div>
           </div>
           <div class="flex items-center justify-between gap-2">
-            <p id="marketplace-customer-header-name" class="min-w-0 flex-1 text-[10px] text-emerald-100">Welcome, Guest Customer</p>
+            <div class="min-w-0 flex-1"></div>
             <div class="flex flex-nowrap items-center gap-1 shrink-0">
               <img id="marketplace-customer-header-photo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%2308291c'/%3E%3Ctext x='32' y='43' font-size='32' text-anchor='middle'%3E%F0%9F%91%A4%3C/text%3E%3C/svg%3E" alt="Customer photo" class="w-8 h-8 shrink-0 rounded-full object-cover border-2 border-[#f4c430] bg-[#08291c]">
               <button id="marketplace-customer-auth-toggle" onclick="toggleMarketplaceCustomerAuth()" class="btn-gold px-2 py-2 text-[9px] whitespace-nowrap">Login / Register</button>
