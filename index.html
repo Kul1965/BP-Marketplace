@@ -112,7 +112,7 @@
   </section>
 
   <section id="customer-profile-dashboard" class="hidden min-h-screen max-w-2xl mx-auto px-3 py-5 space-y-3">
-    <div class="card-3d p-4 flex items-center justify-between gap-3"><div><div class="text-[10px] uppercase tracking-widest text-emerald-300">KP Marketplace · Customer</div><h1 class="text-xl font-black text-[#f4c430]">My Dashboard</h1><p class="text-xs text-emerald-100">Welcome, <span id="cpd-name">Customer</span></p><div id="cpd-success" class="hidden mt-2 rounded-xl border border-[#2dd4bf] bg-[#073c2d] px-3 py-2 text-xs font-bold text-[#99f6e4]" role="status" aria-live="polite">✓ Login successful. Welcome to your Customer Dashboard!</div></div><button type="button" onclick="logoutMarketplaceCustomerProfile()" class="btn-dark px-3 py-2 text-xs">Logout</button></div>
+    <div class="card-3d p-4 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="relative w-16 h-16 shrink-0"><img id="cpd-photo" alt="Customer photo" class="hidden w-16 h-16 rounded-full object-cover border-2 border-[#f4c430] bg-[#072619]" referrerpolicy="no-referrer"><div id="cpd-photo-placeholder" class="w-16 h-16 rounded-full border-2 border-[#f4c430] bg-[#072619] flex items-center justify-center text-2xl">👤</div></div><div class="min-w-0"><div class="text-[10px] uppercase tracking-widest text-emerald-300">KP Marketplace · Customer</div><h1 class="text-xl font-black text-[#f4c430]">My Dashboard</h1><p class="text-xs text-emerald-100">Welcome, <span id="cpd-name">Customer</span></p><div id="cpd-success" class="hidden mt-2 rounded-xl border border-[#2dd4bf] bg-[#073c2d] px-3 py-2 text-xs font-bold text-[#99f6e4]" role="status" aria-live="polite">✓ Login successful. Welcome to your Customer Dashboard!</div></div></div><button type="button" onclick="logoutMarketplaceCustomerProfile()" class="btn-dark px-3 py-2 text-xs">Logout</button></div>
     <div class="card-3d p-4 space-y-2"><div class="text-xs text-emerald-200">Your Customer ID</div><div id="cpd-id" class="text-2xl font-black tracking-wide text-[#f4c430]">—</div><p class="text-[11px] text-emerald-200">Your ID and password are saved in Supabase. Keep your password private.</p></div>
     <div class="grid grid-cols-2 gap-2"><a href="./?market=1" class="btn-gold text-center py-3 text-sm font-black rounded-xl">🛍️ Shop Marketplace</a><button type="button" onclick="editCustomerProfileName()" class="btn-dark py-3 text-sm font-black">✏️ Update Name</button></div>
     <div class="grid grid-cols-3 gap-2"><div class="card-3d p-2 text-center"><b id="cpd-total-orders" class="block text-xl text-[#f4c430]">0</b><span class="text-[10px] text-emerald-200">Orders</span></div><div class="card-3d p-2 text-center"><b id="cpd-active-orders" class="block text-xl text-[#f4c430]">0</b><span class="text-[10px] text-emerald-200">Active</span></div><div class="card-3d p-2 text-center"><b id="cpd-total-spent" class="block text-sm text-[#f4c430]">Rs 0</b><span class="text-[10px] text-emerald-200">Total spent</span></div></div>
@@ -1004,6 +1004,15 @@
       finally{button.disabled=false;}
     }
     let customerProfileShops=[];
+    function setCustomerProfilePhoto(source){
+      const img=document.getElementById('cpd-photo'),placeholder=document.getElementById('cpd-photo-placeholder');
+      if(!img||!placeholder)return;
+      const value=typeof source==='string'?source.trim():'';
+      if(!value){img.removeAttribute('src');img.classList.add('hidden');placeholder.classList.remove('hidden');return;}
+      img.onload=()=>{img.classList.remove('hidden');placeholder.classList.add('hidden');};
+      img.onerror=()=>{img.removeAttribute('src');img.classList.add('hidden');placeholder.classList.remove('hidden');};
+      img.src=value;
+    }
     async function openCustomerProfileDashboard(saved){
       // Always open the authenticated Customer ID owner dashboard first.
       // A linked shop customer record may have a different name; never replace
@@ -1017,6 +1026,7 @@
       const name=document.getElementById('cpd-name');
       const code=document.getElementById('cpd-id');
       if(name)name.textContent=saved?.name||'Customer';
+      setCustomerProfilePhoto(saved?.photo||'');
       if(code)code.textContent=saved?.code||'—';
       document.getElementById('customer-profile-dashboard')?.classList.remove('hidden');
       document.getElementById('cpd-success')?.classList.remove('hidden');
@@ -1038,8 +1048,9 @@
         // Every shop entry here was explicitly linked to this Customer ID
         // by verified customer QR + phone. Use the first available linked portrait;
         // shop customer display names can legitimately differ from the account name.
-        const ownPhoto=customerProfileShops.find(p=>typeof p.photo==='string'&&p.photo.trim())?.photo||'';
-        if(ownPhoto&&!saved.photo){saved.photo=ownPhoto;try{localStorage.setItem('bp_market_customer_profile',JSON.stringify(saved));}catch(e){}}
+        const ownPhoto=customerProfileShops.find(p=>typeof p.photo==='string'&&p.photo.trim())?.photo||String(data?.customer?.photo||'');
+        if(ownPhoto){saved.photo=ownPhoto;try{localStorage.setItem('bp_market_customer_profile',JSON.stringify(saved));}catch(e){}}
+        setCustomerProfilePhoto(ownPhoto||saved.photo||'');
         setMarketplaceCustomerHeader(saved,null,ownPhoto||saved.photo||'');
         const allOrders=customerProfileShops.flatMap(p=>Array.isArray(p.orders)?p.orders:[]);
         const active=allOrders.filter(o=>!['SERVED','COMPLETED','CANCELLED','DELIVERED'].includes(String(o.delivery_status||o.status||'').toUpperCase()));
