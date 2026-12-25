@@ -1830,19 +1830,26 @@
     function openCustomerMarketplaceOrders(){const base=customerMarketplaceUrl();location.href=base+(base.includes('?')?'&':'?')+'orders=1';}
     function openCustomerMarketplaceCart(){const base=customerMarketplaceUrl();location.href=base+(base.includes('?')?'&':'?')+'cart=1';}
     function openMarketplaceAccountPanel(){
-      let saved=null;try{saved=JSON.parse(localStorage.getItem('bp_market_customer_profile')||'null');}catch(e){}
+      let saved=null,lastShop=null;
+      try{saved=JSON.parse(localStorage.getItem('bp_market_customer_profile')||'null');}catch(e){}
+      try{lastShop=JSON.parse(localStorage.getItem('bp_market_last_shop_customer')||'null');}catch(e){}
       if(saved?.id&&saved?.key){openCustomerProfileDashboard(saved);return;}
+      if(!customerPortalShared&&lastShop?.businessId&&lastShop?.customerId&&lastShop?.phone)customerPortalShared=lastShop;
       marketplaceSetPanel('account');
       const linked=customerPortalShared?.businessId&&customerPortalShared?.customerId?customerPortalShared:null;
       const user=cloudUser?.user_metadata?.account_type==='marketplace_customer'?cloudUser:null;
-      const name=document.getElementById('marketplace-account-name'),phone=document.getElementById('marketplace-account-phone'),shop=document.getElementById('marketplace-account-shop'),photo=document.getElementById('marketplace-account-photo'),message=document.getElementById('marketplace-account-message');
-      if(name)name.textContent=user?(user.user_metadata?.full_name||user.user_metadata?.username||'Customer'):(linked?.name||'Guest Customer');
-      if(phone)phone.textContent=user?(user.phone||user.user_metadata?.phone||'Marketplace account'):(linked?.phone||'Not signed in');
+      const hasSavedCustomer=!!(saved?.id||saved?.name||saved?.phone);
+      const name=document.getElementById('marketplace-account-name'),phone=document.getElementById('marketplace-account-phone'),shop=document.getElementById('marketplace-account-shop'),photo=document.getElementById('marketplace-account-photo'),message=document.getElementById('marketplace-account-message'),authButton=document.querySelector('#marketplace-account-panel button[onclick="toggleMarketplaceCustomerAuth()"]');
+      const customerName=user?(user.user_metadata?.full_name||user.user_metadata?.username||'Customer'):(saved?.name||linked?.name||'Guest Customer');
+      if(name)name.textContent=customerName;
+      if(phone)phone.textContent=user?(user.phone||user.user_metadata?.phone||'Marketplace account'):(saved?.phone||linked?.phone||'Not signed in');
       if(shop)shop.textContent=linked?'🏪 '+(linked.business||'Shop')+' · linked shop customer':'';
-      const image=user?.user_metadata?.photo_url||linked?.photo||'';
+      const image=user?.user_metadata?.photo_url||saved?.photo||saved?.img||linked?.photo||'';
       if(photo&&image)photo.src=image;
-      if(message)message.textContent=user?'Your Marketplace customer account is active.':linked?'This is your linked shop customer profile. Login / Register to create or connect your Marketplace account.':'You are browsing as a guest. Login or register to manage your account.';
-      if(user){const auth=document.getElementById('marketplace-customer-auth-slot');if(auth)auth.classList.add('hidden');}
+      if(message)message.textContent=user?'Your Marketplace customer account is active.':(hasSavedCustomer||linked)?'Your customer profile is active. Your saved details and photo are shown here.':'You are browsing as a guest.';
+      if(authButton){authButton.classList.toggle('hidden',!!(user||hasSavedCustomer||linked));}
+      if(user||hasSavedCustomer||linked){const auth=document.getElementById('marketplace-customer-auth-slot');if(auth)auth.classList.add('hidden');}
+      if(linked&&!linked.photo){loadSharedCustomerPortal().then(()=>{const current=document.getElementById('marketplace-account-photo');if(current&&customerPortalShared?.photo)current.src=customerPortalShared.photo;});}
     }
     function openMarketplaceCustomerFeature(feature){
       if(!customerPortalShared){try{const saved=JSON.parse(localStorage.getItem('bp_market_last_shop_customer')||'null');if(saved?.businessId&&saved?.customerId&&saved?.phone)customerPortalShared=saved;}catch(e){}}
