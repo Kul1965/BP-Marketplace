@@ -437,10 +437,10 @@
           <h3 class="text-sm font-black text-[#f4c430]">🚚 Delivery Details</h3>
           <div id="marketplace-guest-name-wrap"><label class="block text-[10px] text-emerald-200">Customer name</label><input id="marketplace-customer-name" class="inp" maxlength="100" autocomplete="name" placeholder="Customer full name"></div>
           <div id="marketplace-guest-phone-wrap"><label class="block text-[10px] text-emerald-200">Mobile number</label><input id="marketplace-customer-phone" class="inp" type="tel" maxlength="20" autocomplete="tel" placeholder="Mobile number"></div>
-          <div id="marketplace-signed-customer" class="hidden rounded-xl border border-[#2dd4bf] bg-[#04160f] p-2 text-xs text-emerald-100 space-y-2"><div><label class="block text-[10px] text-emerald-300">Customer name</label><b id="marketplace-signed-customer-name" class="block text-[#f4c430]"></b></div><div><label class="block text-[10px] text-emerald-300">Mobile number</label><span id="marketplace-signed-customer-phone" class="block"></span></div><span class="block text-[10px] text-emerald-300">Logged-in customer details used automatically</span></div>
-          <div class="space-y-1"><label id="marketplace-address-label" class="block text-[10px] text-emerald-200">Delivery address</label><textarea id="marketplace-customer-address" class="inp" rows="2" maxlength="500" autocomplete="street-address" placeholder="Full delivery address / landmark"></textarea><button type="button" id="marketplace-edit-address-btn" class="hidden text-[10px] font-bold text-[#f4c430] underline" onclick="editMarketplaceDeliveryAddress()">Edit delivery address</button></div>
+          <div id="marketplace-signed-customer" class="hidden rounded-xl border border-[#2dd4bf] bg-[#04160f] p-2 text-xs text-emerald-100 space-y-2"><div><label class="block text-[10px] text-emerald-300">Customer name</label><b id="marketplace-signed-customer-name" class="block text-[#f4c430]"></b></div><div><label class="block text-[10px] text-emerald-300">Mobile number</label><span id="marketplace-signed-customer-phone" class="block"></span></div><span class="block text-[10px] text-emerald-300">Saved customer details</span><button type="button" onclick="editMarketplaceCustomerDetails()" class="text-[10px] font-bold text-[#f4c430] underline">Edit name / mobile for this order</button></div>
+          <div class="space-y-1"><label id="marketplace-address-label" class="block text-[10px] text-emerald-200">Delivery address</label><textarea id="marketplace-customer-address" class="inp" rows="2" maxlength="500" autocomplete="street-address" placeholder="Type house, street, area and landmark manually"></textarea><button type="button" id="marketplace-edit-address-btn" class="hidden text-[10px] font-bold text-[#f4c430] underline" onclick="editMarketplaceDeliveryAddress()">Edit delivery address</button></div>
           <button type="button" id="marketplace-use-location-btn" onclick="captureMarketplaceDeliveryLocation()" class="btn-dark w-full py-2 text-xs font-black">📍 Use my current location</button>
-          <p id="marketplace-location-status" class="text-[10px] text-emerald-200" role="status" aria-live="polite">Optional: share GPS location to help the delivery partner find you.</p>
+          <p id="marketplace-location-status" class="text-[10px] text-emerald-200" role="status" aria-live="polite">GPS is optional. You can type your full address and landmark manually; GPS is not required.</p>
           <div class="rounded-xl bg-[#04160f] border border-[#185e43] p-2 text-[10px] text-emerald-200">Payment: Cash on Delivery. Each shop receives its own order. Stock is checked when you place the order.</div>
           <button id="marketplace-checkout-btn" onclick="checkoutMarketplace()" class="btn-gold w-full py-3 text-sm">Confirm Order · Cash on Delivery</button>
           <p id="marketplace-checkout-status" class="text-xs text-emerald-200" role="status" aria-live="polite"></p>
@@ -2669,8 +2669,9 @@
       }
       const meta=user?.user_metadata||{},detail=profileLoggedIn?await loadSavedCustomerProfileDetails():{name:String(meta.full_name||meta.username||user.email||'Customer'),phone:String(user.phone||meta.phone||''),address:String(meta.delivery_address||meta.address||'')};
       const name=String(detail?.name||saved?.name||meta.full_name||'Customer').trim(),phone=String(detail?.phone||'').trim(),savedAddress=String(detail?.address||'').trim();
-      document.getElementById('marketplace-customer-name').value=name;document.getElementById('marketplace-customer-phone').value=phone;
-      nameWrap?.classList.add('hidden');phoneWrap?.classList.add('hidden');identity?.classList.remove('hidden');
+      const nameInput=document.getElementById('marketplace-customer-name'),phoneInput=document.getElementById('marketplace-customer-phone'),manualDetails=nameWrap?.dataset.editing==='1'||phoneWrap?.dataset.editing==='1';
+      if(!manualDetails){nameInput.value=name;phoneInput.value=phone;nameWrap?.classList.add('hidden');phoneWrap?.classList.add('hidden');identity?.classList.remove('hidden');}
+      else{identity?.classList.add('hidden');nameWrap?.classList.remove('hidden');phoneWrap?.classList.remove('hidden');}
       const nameEl=document.getElementById('marketplace-signed-customer-name'),phoneEl=document.getElementById('marketplace-signed-customer-phone');
       if(nameEl)nameEl.textContent=name;if(phoneEl)phoneEl.textContent=phone||'Mobile number not saved';
       if(address&&!address.dataset.editing)address.value=savedAddress;
@@ -2678,10 +2679,15 @@
       if(addressLabel)addressLabel.textContent=savedAddress?'Saved delivery address':'Add delivery address (first order only)';
       if(editAddress)editAddress.classList.toggle('hidden',!savedAddress||!!address?.dataset.editing);
     }
+    function editMarketplaceCustomerDetails(){
+      const nameWrap=document.getElementById('marketplace-guest-name-wrap'),phoneWrap=document.getElementById('marketplace-guest-phone-wrap'),identity=document.getElementById('marketplace-signed-customer');
+      nameWrap.dataset.editing='1';phoneWrap.dataset.editing='1';nameWrap.classList.remove('hidden');phoneWrap.classList.remove('hidden');identity?.classList.add('hidden');
+      document.getElementById('marketplace-customer-name')?.focus();
+    }
     function editMarketplaceDeliveryAddress(){
       const address=document.getElementById('marketplace-customer-address'),button=document.getElementById('marketplace-edit-address-btn');
       if(!address)return;address.readOnly=false;address.dataset.editing='1';address.focus();if(button)button.classList.add('hidden');
-      const label=document.getElementById('marketplace-address-label');if(label)label.textContent='Update delivery address';
+      const label=document.getElementById('marketplace-address-label');if(label)label.textContent='Enter / update delivery address manually';
     }
     function marketplaceSetPanel(panel){
       const ids={shop:'marketplace-shop-panel',cart:'marketplace-cart-panel',orders:'marketplace-orders-panel',bills:'marketplace-bills-panel',rating:'marketplace-rating-panel',chat:'marketplace-chat-panel',account:'marketplace-account-panel'};
