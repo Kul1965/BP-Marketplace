@@ -1097,13 +1097,12 @@
       }
       location.href='./';
     }
-    function setMarketplaceCustomerHeader(saved,displayName,photoSource){
+    function setMarketplaceCustomerHeader(saved,displayName,photoSource,verifiedShopCustomer=false){
       const name=document.getElementById('marketplace-customer-header-name'),button=document.getElementById('marketplace-customer-auth-toggle'),photo=document.getElementById('marketplace-customer-header-photo');
-      // Never expose a shop customer's saved identity merely because a QR URL
-      // contains a customer token. Personal details require a verified Customer ID login.
       const validCustomerProfile=!!(saved?.id&&saved?.key);
-      const headerName=String(validCustomerProfile?(saved?.name||'Customer'):'').trim();
-      const headerPhoto=validCustomerProfile?(saved?.photo||photoSource||''):'';
+      const linkedVerified=!!verifiedShopCustomer;
+      const headerName=String(validCustomerProfile?(saved?.name||'Customer'):(linkedVerified?(displayName||'Customer'):'')).trim();
+      const headerPhoto=validCustomerProfile?(saved?.photo||photoSource||''):(linkedVerified?(photoSource||''):'');
       const hasCustomerSession=validCustomerProfile;
       const identity=document.getElementById('marketplace-customer-identity');
       if(name)name.textContent=headerName?'Welcome, '+headerName:'Welcome, Guest Customer';
@@ -1984,7 +1983,8 @@
       try{
         const {data,error}=await sb.functions.invoke('customer-portal',{body:{action:'read',business_id:p.businessId,customer_id:p.customerId,phone:p.phone}});
         if(error)throw error;if(data?.error)throw new Error(data.error);
-        p.name=data.customer?.name||p.name;p.phone=data.customer?.phone||p.phone;p.address=data.customer?.address||p.address;p.photo=data.customer?.photo||p.photo;
+        p.name=data.customer?.name||p.name;p.phone=data.customer?.phone||p.phone;p.address=data.customer?.address||p.address;p.photo=data.customer?.photo||p.photo;p.shopCustomerVerified=true;
+        setMarketplaceCustomerHeader(null,p.name,p.photo,true);
         p.business=data.business?.name||p.business;p.esewaQr=data.business?.esewaQr||'';p.esewaMerchant=data.business?.esewaMerchant||'';p.esewaId=data.business?.esewaId||'';
         p.bills=(data.orders||[]).map(o=>({id:o.id||o.order_id||o.order_code,order_code:o.order_code||o.id||o.order_id,customerId:p.customerId,customer_name:o.customer_name||o.customerName||p.name,shop_name:o.shop_name||o.business_name||o.shopName||p.business,time:o.time||o.created_at,status:o.status||'NEW',delivery_status:o.delivery_status||o.deliveryStatus||(String(o.status||'').toUpperCase()==='ON_THE_WAY'?'PICKED_UP':''),delivery_staff:o.delivery_staff||o.deliveryStaff||o.porter||'',porter:o.porter||o.delivery_staff||'',delivery_otp:o.delivery_otp||o.deliveryOtp||o.otp||'',total:o.total??o.subtotal,payment:o.payment||o.payment_method,rating:o.rating,review:o.review,items:(o.items||[]).map(i=>({name:i.name||i.product_name||'Item',qty:i.qty??i.quantity??0,price:i.price??i.unit_price??0,line_total:i.line_total??(Number(i.price??i.unit_price??0)*Number(i.qty??i.quantity??0))}))}));
         p.chat=Array.isArray(data.chat)?data.chat:[];
@@ -2019,7 +2019,7 @@
     function renderCustomerPortal(){
       if(customerPortalShared){
         const p=customerPortalShared,sel=document.getElementById('portal-customer-select');sel.classList.add('hidden');document.getElementById('portal-customer-profile-row').classList.remove('hidden');document.getElementById('portal-customer-photo-label').classList.remove('hidden');document.getElementById('portal-customer-photo-file').classList.remove('hidden');
-        const verifiedProfile=(()=>{try{const v=JSON.parse(localStorage.getItem('bp_market_customer_profile')||'null');return !!(v?.id&&v?.key);}catch(e){return false;}})();
+        const verifiedProfile=!!p.shopCustomerVerified||(()=>{try{const v=JSON.parse(localStorage.getItem('bp_market_customer_profile')||'null');return !!(v?.id&&v?.key);}catch(e){return false;}})();
         document.getElementById('portal-customer-name').textContent=verifiedProfile?(p.name||'Customer'):'Guest Customer';
         document.getElementById('portal-customer-phone').textContent=verifiedProfile?(p.phone||''):'';
         document.getElementById('portal-customer-address').textContent=verifiedProfile?(p.address||''):'';
