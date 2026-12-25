@@ -1957,8 +1957,11 @@
       finally{if(button){button.disabled=false;button.textContent='Send';}}
     }
     function exitLinkedCustomerDashboard(){
+      // A linked shop-customer logout must also clear any Marketplace customer
+      // profile cached on this device; otherwise the next page still says KP Acharya.
+      try{localStorage.removeItem('bp_market_customer_profile');}catch(e){}
       customerPortalShared=null;
-      const clean=location.origin+location.pathname+'?market=1';
+      const clean=location.origin+location.pathname+'?market=1&loggedOut=1';
       location.replace(clean);
     }
     function renderCustomerPortal(){
