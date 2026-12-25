@@ -4,40 +4,66 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#051d14"><title>KP Marketplace · Mobile Barcode Scanner</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#0d3f2c,#051d14 70%);color:#ecfdf5;font:16px system-ui,sans-serif;min-height:100vh;padding:18px}.card{max-width:520px;margin:5vh auto;background:#0d3e2b;border:1px solid #2a7652;border-radius:24px;padding:20px;box-shadow:0 15px 45px #0008}h1{color:#f4c430;font-size:25px;margin:0 0 8px}p{color:#b7e4c7;line-height:1.5}#status{background:#041c12;border:1px solid #185e43;border-radius:13px;padding:12px;margin:14px 0}video{width:100%;max-height:55vh;object-fit:cover;background:#000;border-radius:16px;border:1px solid #287452}button{width:100%;padding:14px;border:1px solid #fde047;border-radius:13px;background:#f4c430;color:#062217;font-weight:900;font-size:16px;margin-top:12px}small{color:#8fc9a9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;padding:14px 12px 28px;background:radial-gradient(circle at top,#0d3f2c 0%,#051d14 72%);color:#ecfdf5;font:16px system-ui,-apple-system,sans-serif}
+.wrap{width:min(100%,620px);margin:2vh auto;display:grid;gap:14px}
+.card{background:linear-gradient(155deg,#0d3e2b,#08291c);border:1px solid #287452;border-radius:25px;padding:18px;box-shadow:0 12px 32px #0007}
+h1{color:#f4c430;font-size:25px;line-height:1.2;margin:0 0 12px;font-weight:900}
+h2{font-size:20px;margin:0 0 16px;font-weight:900}
+p{color:#c1e7d1;line-height:1.45;margin:8px 0 14px}
+.status{background:#071b13;border:1px solid #1d6044;border-radius:14px;padding:13px;font-weight:700;line-height:1.4}
+label{display:block;font-weight:800;margin:10px 0 8px}
+input{width:100%;padding:14px 15px;border-radius:14px;background:#101d18;color:#fff;border:1px solid #347a59;font:inherit;font-weight:700;outline:none}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+button{min-height:58px;padding:12px 10px;border-radius:15px;font-size:16px;font-weight:900;border:1px solid #fde047;background:linear-gradient(180deg,#ffe77b,#f4c430);color:#382900}
+button.secondary{background:#0c3b2b;border:1px solid #347a59;color:#c9f4dc}
+button:disabled{opacity:.48}
+.camera{width:100%;height:min(58vh,460px);min-height:250px;display:block;object-fit:cover;background:#020604;border:1px solid #287452;border-radius:22px}
+.note{font-size:13px;color:#b6d8c4;margin-top:12px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/@zxing/browser@0.1.5/umd/index.min.js"></script>
 </head>
-<body><main class="card">
-<h1>KP Marketplace · Barcode Scanner</h1>
-<p>This phone is the wireless barcode scanner. Keep this page open while scanning products.</p>
-<div id="status">Connecting securely to Main POS…</div>
-<video id="camera" playsinline muted autoplay></video>
-<button id="start" type="button">Start / Retry Camera</button>
-<p><small>Allow camera permission when asked. Use the rear camera.</small></p>
+<body><main class="wrap">
+<section class="card">
+<h1>📱 Wireless POS Scanner</h1>
+<p>Connect this phone to the POS billing screen. Scan a product barcode and it will be added to the other phone's bill.</p>
+<div id="status" class="status">🟡 Connecting to POS…</div>
+</section>
+<section class="card">
+<h2>1. Connect this phone</h2>
+<label for="scanner-name">Scanner name</label>
+<input id="scanner-name" type="text" maxlength="40" value="Mobile Scanner" autocomplete="off">
+<div class="actions">
+<button id="start" type="button">Start Scanner Camera</button>
+<button id="stop" type="button" class="secondary" disabled>Stop</button>
+</div>
+<video id="camera" class="camera" playsinline muted autoplay></video>
+<div id="camera-note" class="status" style="margin-top:12px">Camera has not started. Tap Start Scanner Camera.</div>
+<p class="note">Allow camera permission when asked. Use the rear camera. Keep this page open while scanning.</p>
+</section>
 </main>
 <script>
 (()=> {
 const SUPABASE_URL='https://tnutibwpozkhsbogqtlo.supabase.co';
 const SUPABASE_KEY='sb_publishable_ik0XqPkIr9KIFud1Mvjysg_ZP-XXG3Z';
 const code=new URLSearchParams(location.search).get('code')||'';
-const status=document.getElementById('status'),video=document.getElementById('camera'),button=document.getElementById('start');
-const setStatus=s=>status.textContent=s;
+const status=document.getElementById('status'),video=document.getElementById('camera'),button=document.getElementById('start'),stopButton=document.getElementById('stop'),cameraNote=document.getElementById('camera-note');
+const setStatus=s=>status.textContent=s;const setCameraNote=s=>cameraNote.textContent=s;
 if(!/^\\d{8}$/.test(code)){setStatus('Invalid pairing link. Scan a fresh Pair QR from Main POS.');button.disabled=true;return;}
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 let channel=null,pc=null,dataChannel=null,scanTimer=null,stream=null,reader=null,connected=false,lastSku='',lastAt=0;
 const room='bp-scan-'+code;
-function cleanupCamera(){if(scanTimer){clearInterval(scanTimer);scanTimer=null;}if(reader){try{reader.reset()}catch(e){}reader=null;}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}video.srcObject=null;}
-function sendSku(sku){const now=Date.now();if(!sku||dataChannel?.readyState!=='open')return;if(sku!==lastSku||now-lastAt>2200){lastSku=sku;lastAt=now;dataChannel.send(JSON.stringify({sku}));setStatus('Scanned '+sku+' · sent to Main POS');}}
-async function startCamera(){if(!connected){setStatus('Waiting for secure connection to Main POS…');return;}cleanupCamera();try{setStatus('Requesting rear camera permission…');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});video.srcObject=stream;await video.play();if('BarcodeDetector' in window){let detector;try{detector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','upc_e','itf','qr_code']});}catch(e){detector=new BarcodeDetector();}setStatus('Camera ready · point at product barcode');let busy=false;scanTimer=setInterval(async()=>{if(busy||video.readyState<2)return;busy=true;try{const hits=await detector.detect(video);const sku=hits[0]?.rawValue?.trim();if(sku)sendSku(sku);}catch(e){}finally{busy=false;}},350);return;}
-if(window.ZXingBrowser?.BrowserMultiFormatReader){reader=new ZXingBrowser.BrowserMultiFormatReader();setStatus('Camera ready · barcode scanner active');await reader.decodeFromVideoElement(video,(result)=>{if(result)sendSku(result.getText().trim());});return;}
-setStatus('Camera is open, but this browser lacks barcode decoding. Open in Chrome for scanning.');
-}catch(e){setStatus('Camera permission/error: '+(e?.message||e)+'. Tap Start / Retry Camera and allow camera access.');}}
-button.addEventListener('click',startCamera);
-function makePeer(){if(pc)pc.close();pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]});pc.onconnectionstatechange=()=>{if(pc.connectionState==='connected'){connected=true;setStatus('Connected to Main POS · opening rear camera…');startCamera();}else if(pc.connectionState==='failed'||pc.connectionState==='disconnected')setStatus('Connection '+pc.connectionState+' · keep both phones online and retry QR.');};return pc;}
+function cleanupCamera(){if(scanTimer){clearInterval(scanTimer);scanTimer=null;}if(reader){try{reader.reset()}catch(e){}reader=null;}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}video.srcObject=null;stopButton.disabled=true;button.disabled=false;}
+function sendSku(sku){const now=Date.now();if(!sku||dataChannel?.readyState!=='open')return;if(sku!==lastSku||now-lastAt>2200){lastSku=sku;lastAt=now;dataChannel.send(JSON.stringify({sku}));setCameraNote('Scanned '+sku+' · sent to POS');}}
+async function startCamera(){if(!connected){setStatus('Waiting for secure connection to Main POS…');return;}cleanupCamera();try{setCameraNote('Requesting rear camera permission…');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});video.srcObject=stream;await video.play();if('BarcodeDetector' in window){let detector;try{detector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','upc_e','itf','qr_code']});}catch(e){detector=new BarcodeDetector();}setCameraNote('🟢 Camera ready · point at a product barcode');stopButton.disabled=false;button.disabled=true;let busy=false;scanTimer=setInterval(async()=>{if(busy||video.readyState<2)return;busy=true;try{const hits=await detector.detect(video);const sku=hits[0]?.rawValue?.trim();if(sku)sendSku(sku);}catch(e){}finally{busy=false;}},350);return;}
+if(window.ZXingBrowser?.BrowserMultiFormatReader){reader=new ZXingBrowser.BrowserMultiFormatReader();setCameraNote('🟢 Camera ready · barcode scanner active');stopButton.disabled=false;button.disabled=true;await reader.decodeFromVideoElement(video,(result)=>{if(result)sendSku(result.getText().trim());});return;}
+setCameraNote('Camera is open, but barcode decoding is unavailable in this browser. Try Chrome.');
+}catch(e){setCameraNote('Camera permission/error: '+(e?.message||e)+'. Tap Start Scanner Camera and allow access.');}}
+button.addEventListener('click',startCamera);stopButton.addEventListener('click',()=>{cleanupCamera();setCameraNote('Camera stopped. Tap Start Scanner Camera to scan again.');});
+function makePeer(){if(pc)pc.close();pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]});pc.onconnectionstatechange=()=>{if(pc.connectionState==='connected'){connected=true;setStatus('🟢 Connected to POS. This phone can send barcode scans.');setCameraNote('Connection ready. Tap Start Scanner Camera.');}else if(pc.connectionState==='failed'||pc.connectionState==='disconnected')setStatus('Connection '+pc.connectionState+' · keep both phones online and retry QR.');};return pc;}
 async function sendAnswer(description){if(channel)await channel.send({type:'broadcast',event:'signal',payload:{type:'answer',description,from:'scanner',code}});}
-async function handleOffer(p){if(pc?.remoteDescription)return;try{const peer=makePeer();peer.ondatachannel=e=>{dataChannel=e.channel;dataChannel.onopen=()=>{connected=true;setStatus('Connected to Main POS · opening rear camera…');startCamera();};};await peer.setRemoteDescription(p.description);const answer=await peer.createAnswer();await peer.setLocalDescription(answer);await new Promise(resolve=>{if(peer.iceGatheringState==='complete')return resolve();const fn=()=>{if(peer.iceGatheringState==='complete'){peer.removeEventListener('icegatheringstatechange',fn);resolve();}};peer.addEventListener('icegatheringstatechange',fn);setTimeout(resolve,9000);});await sendAnswer(peer.localDescription);setStatus('Pair accepted · connecting camera to Main POS…');}catch(e){setStatus('Pairing failed: '+e.message);}}
+async function handleOffer(p){if(pc?.remoteDescription)return;try{const peer=makePeer();peer.ondatachannel=e=>{dataChannel=e.channel;dataChannel.onopen=()=>{connected=true;setStatus('🟢 Connected to POS. This phone can send barcode scans.');setCameraNote('Connection ready. Tap Start Scanner Camera.');};};await peer.setRemoteDescription(p.description);const answer=await peer.createAnswer();await peer.setLocalDescription(answer);await new Promise(resolve=>{if(peer.iceGatheringState==='complete')return resolve();const fn=()=>{if(peer.iceGatheringState==='complete'){peer.removeEventListener('icegatheringstatechange',fn);resolve();}};peer.addEventListener('icegatheringstatechange',fn);setTimeout(resolve,9000);});await sendAnswer(peer.localDescription);setStatus('🟢 Connected to POS. This phone can send barcode scans.');setCameraNote('Connection ready. Tap Start Scanner Camera.');}catch(e){setStatus('Pairing failed: '+e.message);}}
 channel=sb.channel(room,{config:{broadcast:{self:false}}});
 channel.on('broadcast',{event:'signal'},msg=>{const p=msg?.payload;if(p?.type==='offer'&&p?.code===code)handleOffer(p);});
 channel.subscribe(state=>{if(state==='SUBSCRIBED')setStatus('Connected to pairing service · waiting for Main POS…');else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT')setStatus('Pairing service '+state+'. Check internet and scan a fresh QR.');});
