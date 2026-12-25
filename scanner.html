@@ -22,7 +22,7 @@ button:disabled{opacity:.48}
 .note{font-size:13px;color:#b6d8c4;margin-top:12px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://unpkg.com/@zxing/browser@0.1.5/umd/index.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/index.min.js"></script>
 </head>
 <body><main class="wrap">
 <section class="card">
@@ -56,6 +56,15 @@ let channel=null,pc=null,dataChannel=null,scanTimer=null,stream=null,reader=null
 const room='bp-scan-'+code;
 function cleanupCamera(){if(scanTimer){clearInterval(scanTimer);scanTimer=null;}if(reader){try{reader.reset()}catch(e){}reader=null;}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}video.srcObject=null;stopButton.disabled=true;button.disabled=false;}
 function sendSku(sku){const now=Date.now();if(!sku||dataChannel?.readyState!=='open')return;if(sku!==lastSku||now-lastAt>2200){lastSku=sku;lastAt=now;dataChannel.send(JSON.stringify({sku}));setCameraNote('Scanned '+sku+' · sent to POS');}}
+async function ensureBarcodeDecoder(){
+ if(window.ZXingBrowser?.BrowserMultiFormatReader||window.ZXing?.BrowserMultiFormatReader)return true;
+ const urls=['https://unpkg.com/@zxing/browser@0.1.5/umd/index.min.js','https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/index.min.js'];
+ for(const src of urls){
+  try{await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error('Decoder library failed to load'));document.head.appendChild(script);setTimeout(()=>reject(new Error('Decoder library timed out')),12000);});}catch(e){}
+  if(window.ZXingBrowser?.BrowserMultiFormatReader||window.ZXing?.BrowserMultiFormatReader)return true;
+ }
+ return false;
+}
 let cameraStarting=false;
 async function startCamera(){
  if(!connected){setStatus('Waiting for secure connection to Main POS…');setCameraNote('Pair with Main POS first.');return;}
@@ -94,14 +103,18 @@ async function startCamera(){
    stopButton.disabled=false;
    let busy=false;
    scanTimer=setInterval(async()=>{if(busy||video.readyState<2)return;busy=true;try{const hits=await detector.detect(video);const sku=hits[0]?.rawValue?.trim();if(sku)sendSku(sku);}catch(e){}finally{busy=false;}},350);
-  }else if(window.ZXingBrowser?.BrowserMultiFormatReader){
-   reader=new ZXingBrowser.BrowserMultiFormatReader();
-   setCameraNote('🟢 Camera ready · barcode scanner active');
-   stopButton.disabled=false;
-   await reader.decodeFromVideoElement(video,(result)=>{if(result)sendSku(result.getText().trim());});
   }else{
-   setCameraNote('Camera is open, but barcode decoding is unavailable. Try Chrome.');
-   stopButton.disabled=false;
+   const decoderReady=await ensureBarcodeDecoder();
+   const Reader=window.ZXingBrowser?.BrowserMultiFormatReader||window.ZXing?.BrowserMultiFormatReader;
+   if(decoderReady&&Reader){
+    reader=new Reader();
+    setCameraNote('🟢 Camera ready · barcode scanner active');
+    stopButton.disabled=false;
+    await reader.decodeFromVideoElement(video,(result)=>{if(result)sendSku(result.getText().trim());});
+   }else{
+    setCameraNote('Camera opened, but barcode decoder could not load. Check internet, then tap Start Scanner Camera again.');
+    stopButton.disabled=false;
+   }
   }
  }catch(e){
   cleanupCamera();
