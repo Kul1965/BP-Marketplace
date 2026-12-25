@@ -974,37 +974,25 @@
     }
     let customerProfileShops=[];
     async function openCustomerProfileDashboard(saved){
-      if(document.body.classList.contains('marketplace-public')){
-        document.body.classList.remove('auth-locked','customer-profile-authenticated','marketplace-customer-authenticated');
-        document.getElementById('auth-gate')?.classList.remove('show');
-        setMarketplaceCustomerHeader(saved);hideMarketplaceCustomerAuth();
-        toast('Welcome to KP Marketplace, '+(saved.name||'Customer'));return;
-      }
-      document.body.classList.remove('auth-locked','customer-profile-authenticated','marketplace-customer-authenticated');
+      // Always open the authenticated Customer ID owner dashboard first.
+      // A linked shop customer record may have a different name; never replace
+      // the signed-in Customer ID identity with the first linked shop's customer.
+      document.body.classList.remove('auth-locked','marketplace-customer-authenticated','customer-public');
+      document.body.classList.add('customer-profile-authenticated');
       document.getElementById('auth-gate')?.classList.remove('show');
-      document.getElementById('cpd-name').textContent=saved.name||'Customer';
-      document.getElementById('cpd-id').textContent=saved.code||'—';
-      const success=document.getElementById('cpd-success');if(success)success.classList.remove('hidden');
-      document.getElementById('customer-profile-dashboard').classList.remove('hidden');
+      document.getElementById('marketplace-customer-auth')?.classList.add('hidden');
+      if(document.body.classList.contains('marketplace-public'))setMarketplaceCustomerHeader(saved);
+      hideMarketplaceCustomerAuth();
+      const name=document.getElementById('cpd-name');
+      const code=document.getElementById('cpd-id');
+      if(name)name.textContent=saved?.name||'Customer';
+      if(code)code.textContent=saved?.code||'—';
+      document.getElementById('customer-profile-dashboard')?.classList.remove('hidden');
+      document.getElementById('cpd-success')?.classList.remove('hidden');
       await loadCustomerProfileDashboard(saved);
-      if(document.body.classList.contains('marketplace-public')&&customerProfileShops.length){
-        const customerPhoto=customerProfileShops.find(p=>p?.photo)?.photo||'';
-        if(customerPhoto){saved.photo=customerPhoto;localStorage.setItem('bp_market_customer_profile',JSON.stringify(saved));setMarketplaceCustomerHeader(saved);}
-      }
-      if(customerProfileShops.length){
-        const p=customerProfileShops[0];
-        customerPortalShared={businessId:p.businessId,customerId:p.customerId,phone:p.phone,name:p.name,address:p.address,photo:p.photo,business:p.business,esewaQr:p.esewaQr,esewaMerchant:p.esewaMerchant,esewaId:p.esewaId,bills:p.orders||[],chat:p.chat||[]};
-        customerPortalCid='';
-        document.getElementById('customer-profile-dashboard').classList.add('hidden');
-        document.body.classList.add('customer-public');
-        restoreCustomerMarketplaceCart();
-        const dashBtn=document.getElementById('marketplace-customer-dashboard-btn');if(dashBtn)dashBtn.classList.remove('hidden');
-        await loadSharedCustomerPortal();
-        switchTab('customer');
-      }else{
-        document.body.classList.add('customer-profile-authenticated');
-        document.getElementById('customer-profile-dashboard').scrollIntoView({block:'start'});
-      }
+      // Linked shops are listed below; the customer explicitly chooses which
+      // shop-specific bills/chat/rating view to open.
+      document.getElementById('customer-profile-dashboard')?.scrollIntoView({block:'start'});
     }
     async function loadCustomerProfileDashboard(savedArg){
       let saved=savedArg;try{if(!saved)saved=JSON.parse(localStorage.getItem('bp_market_customer_profile')||'null');}catch(e){}
