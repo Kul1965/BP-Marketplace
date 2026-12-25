@@ -2418,6 +2418,13 @@
       const deletedCodes=new Set(results.filter(r=>r.deleted).map(r=>r.local.code));
       if(deletedCodes.size){history=history.filter(x=>!deletedCodes.has(x.code));saveMarketplaceOrderHistory(history);}
       const visibleResults=results.filter(r=>!r.deleted);
+      if(!visibleResults.length){
+        const emptyAfterDelete='<div class="rounded-xl border border-dashed border-[#185e43] p-4 text-center text-xs text-emerald-200">Abhi koi active/saved order nahi hai.</div>';
+        if(host)host.innerHTML=emptyAfterDelete;
+        if(home)home.textContent='No saved Marketplace orders.';
+        if(dashboardHome)dashboardHome.textContent='No saved Marketplace orders.';
+        return;
+      }
       const cards=visibleResults.map(r=>r.order?marketplaceTrackingCard(r.order,r.local):'<article class="rounded-lg border border-[#185e43] bg-[#04160f] px-3 py-2 text-[11px]"><b class="text-[#f4c430]">'+esc(r.local.code)+'</b><span class="ml-2 text-amber-200">Status temporarily unavailable · '+esc(r.error||'Status unavailable')+'</span></article>');
       if(host)host.innerHTML=cards.join('');
       const latest=visibleResults[visibleResults.length-1];
