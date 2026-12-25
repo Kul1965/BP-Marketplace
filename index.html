@@ -1762,6 +1762,17 @@
     function openCustomerMarketplace(){location.href=customerMarketplaceUrl();}
     function openCustomerMarketplaceOrders(){const base=customerMarketplaceUrl();location.href=base+(base.includes('?')?'&':'?')+'orders=1';}
     function openCustomerMarketplaceCart(){const base=customerMarketplaceUrl();location.href=base+(base.includes('?')?'&':'?')+'cart=1';}
+    function openMarketplaceAccountPanel(){
+      let saved=null;try{saved=JSON.parse(localStorage.getItem('bp_market_customer_profile')||'null');}catch(e){}
+      if(saved?.id&&saved?.key){openCustomerProfileDashboard(saved);return;}
+      if(cloudUser?.user_metadata?.account_type==='marketplace_customer'){
+        const edit=document.getElementById('mca-account-edit');
+        if(edit?.classList.contains('hidden'))toggleCustomerAccountEdit();
+        document.getElementById('mca-account-edit')?.scrollIntoView({behavior:'smooth',block:'center'});
+        return;
+      }
+      openMarketplaceCustomerFeature('dashboard');
+    }
     function openMarketplaceCustomerFeature(feature){
       if(!customerPortalShared){try{const saved=JSON.parse(localStorage.getItem('bp_market_last_shop_customer')||'null');if(saved?.businessId&&saved?.customerId&&saved?.phone)customerPortalShared=saved;}catch(e){}}
       if(!customerPortalShared){toast('Place your first Marketplace order to open your shop bills, rating and chat.');return;}
@@ -2570,7 +2581,7 @@
       <button data-market-panel="bills" onclick="marketplaceSetPanel('bills')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">🧾<span class="block">Bills</span></button>
       <button onclick="openMarketplaceCustomerFeature('rating')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">⭐<span class="block">Rating</span></button>
       <button onclick="openMarketplaceCustomerFeature('chat')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">💬<span class="block">Chat</span></button>
-      <button onclick="openMarketplaceCustomerFeature('dashboard')" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">👤<span class="block">Account</span></button>
+      <button onclick="openMarketplaceAccountPanel()" class="rounded-xl py-2 px-0.5 text-[9px] sm:text-[10px] font-black text-emerald-100">👤<span class="block">Account</span></button>
     </div>
   </nav>
 </body></html>
