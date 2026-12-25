@@ -1047,7 +1047,7 @@
       const headerName=String(displayName||saved?.name||'').trim(),headerPhoto=photoSource||saved?.photo||'';
       if(name)name.textContent=headerName?'Welcome, '+headerName:'Welcome, Guest Customer';
       if(photo){
-        if(headerPhoto&&(String(headerPhoto).startsWith('data:image/')||/^https?:\\/\\//i.test(String(headerPhoto)))){photo.src=headerPhoto;photo.classList.remove('hidden');}
+        if(headerPhoto&&(String(headerPhoto).startsWith('data:image/')||(String(headerPhoto).startsWith('https://')||String(headerPhoto).startsWith('http://')))){photo.src=headerPhoto;photo.classList.remove('hidden');}
         else{photo.removeAttribute('src');photo.classList.add('hidden');}
       }
       if(button){button.textContent=saved?.id?'Logout':'Login / Register';button.onclick=saved?.id?logoutMarketplaceCustomerProfile:toggleMarketplaceCustomerAuth;}
