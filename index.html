@@ -634,7 +634,7 @@
   <div class="rounded-xl border border-[#24664c] bg-[#04160f] p-3 space-y-2">
     <h4 class="text-xs font-black text-[#f4c430]">📦 Marketplace Supply Records</h4>
     <p class="text-[9px] text-emerald-300">Quantity is recorded automatically whenever POS stock is added or increased. No need to remember it. The form below is only for an older or manual supply record.</p>
-    <input id="marketplace-supply-product" class="inp" maxlength="120" list="marketplace-supply-product-options" placeholder="Choose or type POS product" autocomplete="off" onchange="autofillMarketplaceSupplyProduct()" oninput="autofillMarketplaceSupplyProduct()"><datalist id="marketplace-supply-product-options"></datalist>
+    <select id="marketplace-supply-product" class="inp" onchange="autofillMarketplaceSupplyProduct()"><option value="">Loading POS products…</option></select>
     <div class="grid grid-cols-2 gap-2"><input id="marketplace-supply-qty" class="inp" type="number" min="0.001" step="0.001" placeholder="Quantity"><input id="marketplace-supply-cost" class="inp" type="number" min="0" step="0.01" placeholder="Unit cost"></div>
     <input id="marketplace-supply-reference" class="inp" maxlength="100" placeholder="Reference / invoice (optional)">
     <textarea id="marketplace-supply-notes" class="inp" rows="2" maxlength="500" placeholder="Notes (optional)"></textarea>
@@ -2618,16 +2618,30 @@
     }
     function captureMarketplaceLocation(){if(!navigator.geolocation)return toast('This device/browser does not provide GPS location');const status=document.getElementById('marketplace-location-status');if(status)status.textContent='Getting shop location…';navigator.geolocation.getCurrentPosition(async pos=>{document.getElementById('marketplace-lat').value=pos.coords.latitude.toFixed(6);document.getElementById('marketplace-lng').value=pos.coords.longitude.toFixed(6);if(!document.getElementById('marketplace-address').value)document.getElementById('marketplace-address').value=biz().address||'';if(status)status.textContent='GPS captured. Saving Marketplace location automatically…';await saveMarketplaceSettings();},err=>{if(status)status.textContent=err.code===1?'Location permission was denied. Allow location access and try again.':'Could not get location. Check GPS and try again.';},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});}
     async function saveMarketplaceSettings(){if(!cloudReady||!cloudUser)return toast('Connect online and sign in first');const b=biz(),latRaw=document.getElementById('marketplace-lat').value.trim(),lngRaw=document.getElementById('marketplace-lng').value.trim(),lat=Number(latRaw),lng=Number(lngRaw),radius=Number(document.getElementById('marketplace-radius').value||15),commission=Number(document.getElementById('marketplace-commission-percent').value||0);if(!latRaw||!lngRaw||!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lng)||lng < -180||lng > 180)return toast('Capture or enter a valid shop GPS location');if(!Number.isFinite(radius)||radius<1||radius>100)return toast('Delivery radius must be 1–100 km');if(!Number.isFinite(commission)||commission<0||commission>100)return toast('Commission must be between 0 and 100%');const status=document.getElementById('marketplace-location-status');if(status)status.textContent='Saving Marketplace settings…';const payload={business_id:b.id,address:document.getElementById('marketplace-address').value.trim()||b.address||'',latitude:lat,longitude:lng,is_listed:document.getElementById('marketplace-enabled').checked,pickup_enabled:document.getElementById('marketplace-pickup').checked,delivery_radius_km:radius,...(isPlatformAdmin?{commission_percent:commission}:{}),updated_by:cloudUser.id,updated_at:new Date().toISOString()};try{const {error}=await sb.from('marketplace_business_settings').upsert(payload,{onConflict:'business_id'});if(error)throw error;if(status)status.textContent=payload.is_listed?'Location and commission saved · business is listed for Marketplace.':'Location and commission saved · listing remains off.';toast('Marketplace settings saved online');}catch(e){if(status)status.textContent='Save failed: '+(e.message||'unknown error');toast('Marketplace settings save failed');console.warn('Marketplace settings save:',e);}}
-    function refreshMarketplaceSupplyProductOptions(){
-      const input=document.getElementById('marketplace-supply-product'),list=document.getElementById('marketplace-supply-product-options');if(!input||!list)return;
-      const products=Array.isArray(biz()?.products)?biz().products:[];
-      list.innerHTML=products.filter(p=>String(p?.name||'').trim()).map(p=>'<option value="'+esc(String(p.name).trim())+'">'+esc('Stock '+Number(p.stock||0)+' · Buy Rs '+Number(p.buy||0).toFixed(2))+'</option>').join('');
+    async function refreshMarketplaceSupplyProductOptions(){
+      const select=document.getElementById('marketplace-supply-product');if(!select)return;
+      select.innerHTML='<option value="">Loading POS products…</option>';
+      const businessId=biz()?.id;if(!businessId){select.innerHTML='<option value="">Select a shop first</option>';return;}
+      try{
+        const {data,error}=await sb.from('business_state').select('state').eq('business_id',businessId).maybeSingle();
+        if(error)throw error;
+        const remote=data?.state?.business?.products;
+        const local=biz()?.products;
+        const products=Array.isArray(remote)&&remote.length?remote:(Array.isArray(local)?local:[]);
+        const unique=[...new Map(products.filter(p=>String(p?.name||'').trim()).map(p=>[String(p.name).trim().toLocaleLowerCase(),p])).values()];
+        select.innerHTML='<option value="">Select a POS product</option>'+unique.map((p,i)=>'<option value="'+esc(String(p.name).trim())+'" data-buy="'+Number(p.buy||0)+'" data-stock="'+Number(p.stock||0)+'">'+esc(String(p.name).trim())+' · Stock '+Number(p.stock||0)+'</option>').join('');
+        if(!unique.length)select.innerHTML='<option value="">No POS products found for this shop</option>';
+      }catch(e){
+        const products=Array.isArray(biz()?.products)?biz().products:[];
+        select.innerHTML='<option value="">Select a POS product</option>'+products.filter(p=>String(p?.name||'').trim()).map(p=>'<option value="'+esc(String(p.name).trim())+'" data-buy="'+Number(p.buy||0)+'">'+esc(String(p.name).trim())+'</option>').join('');
+        if(!products.length)select.innerHTML='<option value="">Could not load POS products · Refresh</option>';
+        console.warn('Marketplace supply products:',e);
+      }
     }
     function autofillMarketplaceSupplyProduct(){
-      const input=document.getElementById('marketplace-supply-product'),cost=document.getElementById('marketplace-supply-cost');if(!input||!cost)return;
-      const name=input.value.trim().toLocaleLowerCase(),products=Array.isArray(biz()?.products)?biz().products:[];
-      const match=products.find(p=>String(p?.name||'').trim().toLocaleLowerCase()===name);
-      if(match){cost.value=Number(match.buy||0).toFixed(2);const status=document.getElementById('marketplace-supply-status');if(status)status.textContent='POS product selected · buy cost filled automatically. Enter the quantity supplied.';}
+      const select=document.getElementById('marketplace-supply-product'),cost=document.getElementById('marketplace-supply-cost');if(!select||!cost)return;
+      const option=select.options[select.selectedIndex];
+      if(option&&option.value){cost.value=Number(option.dataset.buy||0).toFixed(2);const status=document.getElementById('marketplace-supply-status');if(status)status.textContent='POS product selected · buy cost filled automatically.';}
     }
     async function recordMarketplaceAutoSupply(product,quantity,note){
       if(!cloudReady||!cloudUser||!biz()?.id||!product||!(quantity>0))return;
