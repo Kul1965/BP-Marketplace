@@ -2629,10 +2629,10 @@
     async function loadSavedCustomerProfileDetails(){
       let saved=null;try{saved=JSON.parse(localStorage.getItem('bp_market_customer_profile')||'null');}catch(e){}
       if(!saved?.id||!saved?.key)return null;
-      let detail={name:String(saved.name||'Customer'),phone:String(customerPortalShared?.phone||''),address:String(customerPortalShared?.address||localStorage.getItem('kp_market_delivery_address')||'')};
+      let detail={name:String(saved.name||saved.full_name||'Customer'),phone:String(customerPortalShared?.phone||saved.phone||saved.mobile||''),address:String(customerPortalShared?.address||saved.delivery_address||saved.address||localStorage.getItem('kp_market_delivery_address')||'')};
       if(!detail.address&&!marketplaceProfileDetailsPromise){
         marketplaceProfileDetailsPromise=sb.functions.invoke('customer-profile',{body:{action:'dashboard',id:saved.id,access_key:saved.key}})
-          .then(({data,error})=>{if(error)throw error;if(data?.error)throw new Error(data.error);const shops=Array.isArray(data?.shops)?data.shops:[];const first=shops.find(p=>p?.address||p?.phone)||{};return {name:String(data?.customer?.full_name||saved.name||'Customer'),phone:String(data?.customer?.phone||first.phone||''),address:String(data?.customer?.delivery_address||data?.customer?.address||first.address||'')};})
+          .then(({data,error})=>{if(error)throw error;if(data?.error)throw new Error(data.error);const shops=Array.isArray(data?.shops)?data.shops:[];const first=shops.find(p=>p?.address||p?.phone)||{};return {name:String(data?.customer?.full_name||saved.name||'Customer'),phone:String(data?.customer?.phone||data?.customer?.mobile||saved.phone||saved.mobile||first.phone||''),address:String(data?.customer?.delivery_address||data?.customer?.address||saved.delivery_address||saved.address||first.address||'')};})
           .catch(error=>{console.warn('Customer checkout profile lookup:',error);return detail;});
       }
       if(marketplaceProfileDetailsPromise)detail={...detail,...await marketplaceProfileDetailsPromise};
