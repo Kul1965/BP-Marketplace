@@ -2625,18 +2625,27 @@
         if(status)status.textContent=msg;if(btn){btn.disabled=false;btn.textContent='📍 Try location again';}
       },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
     }
-    let marketplaceProfileDetailsPromise=null;
     async function loadSavedCustomerProfileDetails(){
       let saved=null;try{saved=JSON.parse(localStorage.getItem('bp_market_customer_profile')||'null');}catch(e){}
       if(!saved?.id||!saved?.key)return null;
-      let detail={name:String(saved.name||saved.full_name||'Customer'),phone:String(customerPortalShared?.phone||saved.phone||saved.mobile||''),address:String(customerPortalShared?.address||saved.delivery_address||saved.address||localStorage.getItem('kp_market_delivery_address')||'')};
-      if(!detail.address&&!marketplaceProfileDetailsPromise){
-        marketplaceProfileDetailsPromise=sb.functions.invoke('customer-profile',{body:{action:'dashboard',id:saved.id,access_key:saved.key}})
-          .then(({data,error})=>{if(error)throw error;if(data?.error)throw new Error(data.error);const shops=Array.isArray(data?.shops)?data.shops:[];const first=shops.find(p=>p?.address||p?.phone)||{};return {name:String(data?.customer?.full_name||saved.name||'Customer'),phone:String(data?.customer?.phone||data?.customer?.mobile||saved.phone||saved.mobile||first.phone||''),address:String(data?.customer?.delivery_address||data?.customer?.address||saved.delivery_address||saved.address||first.address||'')};})
-          .catch(error=>{console.warn('Customer checkout profile lookup:',error);return detail;});
-      }
-      if(marketplaceProfileDetailsPromise)detail={...detail,...await marketplaceProfileDetailsPromise};
-      return detail;
+      const fallback={name:String(saved.name||saved.full_name||'Customer'),phone:String(customerPortalShared?.phone||saved.phone||saved.mobile||''),address:String(customerPortalShared?.address||saved.delivery_address||saved.address||localStorage.getItem('kp_market_delivery_address')||'')};
+      try{
+        // Always read the verified Customer ID dashboard: phone/address usually
+        // live on its linked shop-customer record, not on the global profile row.
+        const {data,error}=await sb.functions.invoke('customer-profile',{body:{action:'dashboard',id:saved.id,access_key:saved.key}});
+        if(error)throw error;if(data?.error)throw new Error(data.error);
+        const shops=Array.isArray(data?.shops)?data.shops:[];
+        const linked=shops.find(p=>String(p?.phone||'').trim()||String(p?.address||'').trim())||{};
+        const detail={
+          name:String(data?.customer?.full_name||fallback.name||'Customer'),
+          phone:String(linked.phone||data?.customer?.phone||data?.customer?.mobile||fallback.phone||'').trim(),
+          address:String(data?.customer?.delivery_address||data?.customer?.address||linked.address||fallback.address||'').trim()
+        };
+        if(detail.phone){saved.phone=detail.phone;saved.mobile=detail.phone;}
+        if(detail.address){saved.address=detail.address;saved.delivery_address=detail.address;try{localStorage.setItem('kp_market_delivery_address',detail.address);}catch(e){}}
+        try{localStorage.setItem('bp_market_customer_profile',JSON.stringify(saved));}catch(e){}
+        return detail;
+      }catch(error){console.warn('Customer checkout profile lookup:',error);return fallback;}
     }
     async function prefillMarketplaceCustomerDetails(){
       const fields=['marketplace-customer-name','marketplace-customer-phone','marketplace-customer-address'];
