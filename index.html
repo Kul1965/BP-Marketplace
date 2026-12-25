@@ -1007,6 +1007,7 @@
         // Restore only a portrait belonging to the signed-in Customer ID name.
         const ownPhoto=customerProfileShops.find(p=>String(p.name||'').trim().toLowerCase()===String(saved.name||'').trim().toLowerCase()&&p.photo)?.photo;
         if(ownPhoto&&!saved.photo){saved.photo=ownPhoto;try{localStorage.setItem('bp_market_customer_profile',JSON.stringify(saved));}catch(e){}}
+        if(ownPhoto)setMarketplaceCustomerHeader(saved);
         const allOrders=customerProfileShops.flatMap(p=>Array.isArray(p.orders)?p.orders:[]);
         const active=allOrders.filter(o=>!['SERVED','COMPLETED','CANCELLED','DELIVERED'].includes(String(o.delivery_status||o.status||'').toUpperCase()));
         const spent=allOrders.reduce((n,o)=>n+Number(o.total||0),0);
