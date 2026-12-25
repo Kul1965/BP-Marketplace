@@ -2395,8 +2395,10 @@
               items:(o.items||[]).map(i=>({name:i.name,qty:Number(i.quantity||0),price:Number(i.unit_price||0)})),
               cloudOrder:{...o,checkout_id:purchase.checkout_id,created_at:purchase.created_at,payment_method:purchase.payment_method}
             })));
-            const byCode=new Map(cloud.map(x=>[x.code,x]));
-            history=[...cloud,...history.filter(x=>!byCode.has(x.code))].slice(0,40);
+            // The account RPC is the source of truth. Do not append stale browser-only
+            // order codes after an admin has permanently deleted an order.
+            history=cloud.slice(0,40);
+            saveMarketplaceOrderHistory(history.map(x=>({code:x.code,phone:'',name:x.name,shop:x.shop,subtotal:x.subtotal,createdAt:x.createdAt,items:x.items})));
           }
         }
       }catch(e){console.warn('Marketplace customer order list:',e);}
@@ -2410,10 +2412,15 @@
       }
       if(host)host.innerHTML='<p class="text-xs text-emerald-200">Aapke orders ka latest status check ho raha hai…</p>';
       if(home)home.textContent='Checking your latest order…';
-      const results=await Promise.all(history.map(async x=>{if(x.cloudOrder)return {local:x,order:x.cloudOrder,error:null};try{const {data,error}=await sb.rpc('marketplace_track_order',{p_order_code:x.code,p_customer_phone:x.phone});if(error)throw error;return {local:x,order:data?.found?data.order:null,error:null};}catch(e){return {local:x,order:null,error:e.message||'Status unavailable'};}}));
-      const cards=results.map(r=>r.order?marketplaceTrackingCard(r.order,r.local):'<article class="rounded-lg border border-[#185e43] bg-[#04160f] px-3 py-2 text-[11px]"><b class="text-[#f4c430]">'+esc(r.local.code)+'</b><span class="ml-2 text-amber-200">Status temporarily unavailable · '+esc(r.error||'Order not found')+'</span></article>');
+      const results=await Promise.all(history.map(async x=>{if(x.cloudOrder)return {local:x,order:x.cloudOrder,error:null,deleted:false};try{const {data,error}=await sb.rpc('marketplace_track_order',{p_order_code:x.code,p_customer_phone:x.phone});if(error)throw error;return {local:x,order:data?.found?data.order:null,error:null,deleted:!data?.found};}catch(e){return {local:x,order:null,error:e.message||'Status unavailable',deleted:false};}}));
+      // A definitive server "not found" means this order was deleted. Purge it from
+      // this device's saved history instead of displaying a dead tracking card.
+      const deletedCodes=new Set(results.filter(r=>r.deleted).map(r=>r.local.code));
+      if(deletedCodes.size){history=history.filter(x=>!deletedCodes.has(x.code));saveMarketplaceOrderHistory(history);}
+      const visibleResults=results.filter(r=>!r.deleted);
+      const cards=visibleResults.map(r=>r.order?marketplaceTrackingCard(r.order,r.local):'<article class="rounded-lg border border-[#185e43] bg-[#04160f] px-3 py-2 text-[11px]"><b class="text-[#f4c430]">'+esc(r.local.code)+'</b><span class="ml-2 text-amber-200">Status temporarily unavailable · '+esc(r.error||'Status unavailable')+'</span></article>');
       if(host)host.innerHTML=cards.join('');
-      const latest=results[results.length-1];
+      const latest=visibleResults[visibleResults.length-1];
       if(dashboardHome){
         if(latest?.order){
           const o=latest.order,st=String(o.delivery_status||o.status||'PENDING').toUpperCase();
